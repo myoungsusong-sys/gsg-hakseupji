@@ -1,5 +1,5 @@
 import type { Problem, Diff } from '../types'
-import { CONCEPTS } from '../data/concepts'
+import { CONCEPTS, type Concept } from '../data/concepts'
 import { CURRICULA } from '../data/curriculum'
 import { buildSixSet, subUnitMap } from './sixSet'
 import { autoPickable } from './pickable'
@@ -303,7 +303,9 @@ function borrowedSubIds(typeId: string): string[] {
   return out
 }
 
-export function conceptBlanks(typeId: string): ConceptBlank[] {
+/** 이 유형에 붙는 개념카드 — 소단원 카드, 없으면 영어 교과서 과정은 공통 과정 카드를 빌린다(유형마다 늘 같은 카드).
+ *  개념 빈칸(0층)과 📝 백지 시험(2026-11-23)이 같은 카드를 쓴다. */
+export function conceptCardsFor(typeId: string): Concept[] {
   const sid = subIdOf(typeId)
   let cards = sid ? CONCEPTS.filter((x) => x.subId === sid) : []
   if (!cards.length) {
@@ -315,6 +317,11 @@ export function conceptBlanks(typeId: string): ConceptBlank[] {
       cards = [pool[h % pool.length]]      // 유형마다 하나씩 — 같은 유형이면 늘 같은 카드
     }
   }
+  return cards
+}
+
+export function conceptBlanks(typeId: string): ConceptBlank[] {
+  const cards = conceptCardsFor(typeId)
   if (!cards.length) return []
   const terms: ConceptBlank[] = []
   const formulas: ConceptBlank[] = []

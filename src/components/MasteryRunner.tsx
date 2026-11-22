@@ -85,7 +85,7 @@ function hintOf(p: Problem, typeId: string): string {
  */
 
 export default function MasteryRunner({
-  typeId, typeName, base, pool, studentId, initial, onChange, onClose, onSkip, skipLabel, course, onPrint, startFloor, onGrade,
+  typeId, typeName, base, pool, studentId, initial, onChange, onClose, onSkip, skipLabel, course, onPrint, startFloor, onGrade, onBlank,
 }: {
   typeId: string
   typeName: string
@@ -107,6 +107,8 @@ export default function MasteryRunner({
   startFloor?: number
   /** ✏️ 선생님 화면 — 종이에 푼 답 채점으로 바로 (2026-11-29 윤자혜 선생님 «선생님이 채점하려면 어디로 들어가야 하는지 모름») */
   onGrade?: () => void
+  /** 📝 백지 시험 열기(2026-11-23) */
+  onBlank?: () => void
 }) {
   // 🔴 저장된 상태는 빈 칸을 채워서 쓴다(normalizeMastery) — 덜 찬 상태로 화면이 죽던 것(2026-10-02 최다혜)
   // 처음 여는 유형인가(아직 한 문제도 안 푼 기록) — 아래 «시작 방식 고르기»와 같은 판정
@@ -379,7 +381,7 @@ export default function MasteryRunner({
     // 🎉 막 마스터한 순간(event '마스터')에만 색종이·축하음 — 다시 들어올 때는 조용히(2026-11-26 명수쌤 «성취감을 느낄수있게»)
     const fresh = event === '마스터'
     return (
-      <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade}>
+      <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade} onBlank={onBlank}>
         {fresh && <Celebrate />}
         <div className="py-10 text-center">
           <div className={`text-5xl ${fresh ? 'animate-bounce' : ''}`}>🏆</div>
@@ -392,7 +394,7 @@ export default function MasteryRunner({
   }
   if (state.needsTeacher) {
     return (
-      <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade}>
+      <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade} onBlank={onBlank}>
         <div className="py-8 text-center">
           <div className="text-3xl">🙋</div>
           <p className="mt-3 text-base font-black text-amber">선생님을 불러 주세요</p>
@@ -412,7 +414,7 @@ export default function MasteryRunner({
   // ── 🔁 재확인 차례 ────────────────────────────────────────────────────
   if (dueItem && recheckP) {
     return (
-      <Frame typeName={typeName} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint}>
+      <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade} onBlank={onBlank}>
         <div className="mb-3 rounded-lg border border-amber bg-amber/10 px-3 py-2 text-xs font-semibold text-amber">
           📅 {dueItem.day}일 전에 «{dueItem.tag}»로 틀렸던 유형이에요. 힌트 없이 혼자 풀어 보세요.
         </div>
@@ -427,7 +429,7 @@ export default function MasteryRunner({
   //    개념 빈칸(0층)보다는 «앞»이다. 상한에 닿았는데 새 유형의 개념만 계속 넘기게 두면 끊은 뜻이 없다.
   if (capped && judged === null && !revealed) {
     return (
-      <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade}>
+      <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade} onBlank={onBlank}>
         <div className="py-8 text-center">
           <div className="text-3xl">🌙</div>
           <p className="mt-3 text-base font-black text-pine-dark">오늘 몫을 다 풀었어요</p>
@@ -459,14 +461,14 @@ export default function MasteryRunner({
   // ── 0층: 개념 빈칸 ────────────────────────────────────────────────────
   if (state.floor === 0 && lecture === undefined) {
     return (
-      <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade}>
+      <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade} onBlank={onBlank}>
         <div className="py-10 text-center text-sm text-ink2">개념 강의를 불러오는 중…</div>
       </Frame>
     )
   }
   if (state.floor === 0 && lecture && lecStage === 'lec') {
     return (
-      <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade}>
+      <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade} onBlank={onBlank}>
         {msg && <Banner event={event} msg={msg} />}
         <TypeLecture lecture={lecture} watched={!!state.lecDone} startAt={lecStart} onProgress={onLecProgress}
           onWatched={() => setState((s) => (s.lecDone ? s : { ...s, lecDone: true }))}
@@ -477,7 +479,7 @@ export default function MasteryRunner({
   if (state.floor === 0) {
     const b: ConceptBlank | undefined = blanks[blankIdx] ?? blanks[0]
     return (
-      <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade}>
+      <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade} onBlank={onBlank}>
         {msg && <Banner event={event} msg={msg} />}
         {!b ? (
           <div className="py-8 text-center text-sm text-ink2">
@@ -544,7 +546,7 @@ export default function MasteryRunner({
 
   // ── 1~4층: 문제 풀이 ──────────────────────────────────────────────────
   return (
-    <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade}>
+    <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade} onBlank={onBlank}>
       {msg && <Banner event={event} msg={msg} />}
       {!current ? (
         <div className="py-10 text-center text-sm text-ink2">
@@ -872,10 +874,10 @@ function HintBox({ hint, onSteps }: { hint: string; onSteps: () => void }) {
 
 // ── 껍데기 ────────────────────────────────────────────────────────────────
 
-function Frame({ typeName, studentId, typeId, state, top, sets, onClose, onPrint, onGrade, children }: {
+function Frame({ typeName, studentId, typeId, state, top, sets, onClose, onPrint, onGrade, onBlank, children }: {
   typeName: string; studentId: string; typeId: string; state: MasteryState; top: Floor
   sets?: TodaySet                      // 🪜 오늘 몫 — 몇 세트째 · 오늘 몇/몇 문제
-  onClose?: () => void; onPrint?: () => void; onGrade?: () => void; children: React.ReactNode
+  onClose?: () => void; onPrint?: () => void; onGrade?: () => void; onBlank?: () => void; children: React.ReactNode
 }) {
   const pct = progressPercent(state, top)
   const steps = Array.from({ length: top + 1 }, (_, i) => i as Floor)
@@ -901,15 +903,21 @@ function Frame({ typeName, studentId, typeId, state, top, sets, onClose, onPrint
             ✏️ 종이 답 채점
           </button>
         )}
+        {onBlank && (
+          <button type="button" onClick={onBlank} title="개념 정리의 숫자·식을 가리고 직접 적어 보기"
+            className={`${onGrade ? '' : 'ml-auto '}shrink-0 rounded-lg border border-pine px-2.5 py-1 text-xs font-bold text-pine hover:bg-pine-soft`}>
+            📝 백지로 외워 보기
+          </button>
+        )}
         {onPrint && (
           <button type="button" onClick={onPrint} title="이 유형 문항을 종이 문제지로 인쇄"
-            className={`${onGrade ? '' : 'ml-auto '}shrink-0 rounded-lg border border-line px-2.5 py-1 text-xs font-bold text-ink2 hover:bg-paper2`}>
+            className={`${onGrade || onBlank ? '' : 'ml-auto '}shrink-0 rounded-lg border border-line px-2.5 py-1 text-xs font-bold text-ink2 hover:bg-paper2`}>
             🖨 문제지 출력
           </button>
         )}
         {onClose && (
           <button type="button" onClick={onClose}
-            className={`${onPrint || onGrade ? '' : 'ml-auto '}rounded-lg px-2 py-1 text-ink2 hover:bg-paper2`}>✕</button>
+            className={`${onPrint || onGrade || onBlank ? '' : 'ml-auto '}rounded-lg px-2 py-1 text-ink2 hover:bg-paper2`}>✕</button>
         )}
       </div>
 
