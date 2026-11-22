@@ -606,6 +606,11 @@ export default function StudentSolve() {
             ⏱ {leftSec === null ? '무제한' : fmtClock(leftSec)}
           </div>
         )}
+        {/* ⏱ 실전 모드(2026-11-23) — 시간 제한·제출 잠금·이탈 기록. 선생님 «시험»은 응시 뒤에만(시험 중엔 숨김) */}
+        {!exam && (
+          <button onClick={() => nav(`/student/real/${ws.id}`)} title="시험장처럼 시간을 재고 풀기 — 기록은 숙제 채점과 따로"
+            className="rounded-lg border border-clay/50 px-3 py-2 text-sm font-bold text-clay hover:bg-red-50">⏱ 실전 모드</button>
+        )}
         {/* 학습지를 종이로 받고 싶을 때 — 문제만 담긴 PDF */}
         <button onClick={() => nav(`/student/print/${ws.id}`)} title="학습지를 PDF 로 받기"
           className="rounded-lg border border-line px-3 py-2 text-sm font-bold text-ink2 hover:text-ink">📄 PDF</button>

@@ -10,6 +10,7 @@ import VideoModal from '../../components/VideoModal'
 import AskProblemButton from '../../components/student/AskProblemButton'
 import MathText from '../../components/MathText'
 import { useStudentSelf } from './StudentShell'
+import { readReal, leaveLine } from '../../lib/realExam'
 import { latestGradingFor, statusOf, summaryOf, AnswerText, isImgAnswer, usePreview, examOf } from './common'
 import { useSupplement, supplementKindOf, SUPPLEMENT_RULE_MSG, WRONG_DONE_MSG, ONE_CLICK_OFF_MSG } from './supplement'
 
@@ -253,6 +254,18 @@ export default function StudentResult() {
               <span className="text-ink2">|</span>
               <span className="font-semibold text-pine-dark">맞은 문제 {sum.correct}</span>
               {sum.skipped > 0 && <span className="text-xs text-ink2">미입력 {sum.skipped}문제는 채점에서 뺐어요</span>}
+              {(() => {
+                // ⏱ 실전 모드로도 풀었으면 결과지에 «이탈 n회» 한 줄(실전 기록은 이 채점과 따로 — 읽기만)
+                const real = readReal(me.id, ws.id)
+                const r0 = real?.rounds[0]
+                if (!real || !r0?.endedAt) return null
+                const right = r0.ids.filter(id => r0.results?.[id] === true).length
+                return (
+                  <span className="rounded-lg bg-red-50 px-3 py-1.5 text-xs font-bold text-clay" data-testid="result-real-line">
+                    ⏱ 실전 모드 {r0.ids.length}문제 중 {right}문제 · {leaveLine(real)}
+                  </span>
+                )
+              })()}
               {(() => {
                 // ⏱ 문항별 풀이 시간 합계 — 기록이 있는 문항이 하나라도 있을 때만
                 const tot = g.results.reduce((a, r) => a + (r.sec ?? 0), 0)
