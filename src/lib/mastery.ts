@@ -59,6 +59,35 @@ export const UP_STREAK = 2
 /** 같은 층에서 이만큼 틀리면 선생님을 부른다 */
 export const STUCK_LIMIT = 3
 
+/** 틀린 이유 — 오답 때 학생이 한 번 눌러 고른다 */
+export const WRONG_TAGS = ['계산 실수', '공식 적용 실수', '개념 이해 부족', '신유형'] as const
+export type WrongTag = (typeof WRONG_TAGS)[number]
+export const isWrongTag = (v: unknown): v is WrongTag => typeof v === 'string' && (WRONG_TAGS as readonly string[]).includes(v)
+
+export interface SoloRec {
+  at: string
+  kind: '혼자' | '재확인'
+  problemId: string
+  correct: boolean
+  floor?: Floor
+  tag?: WrongTag
+  /** 재확인이면 며칠째 확인인가 */
+  day?: 1 | 3 | 7
+}
+export interface RecheckItem {
+  /** 이 날짜(ISO) 이후에 낸다 */
+  due: string
+  day: 1 | 3 | 7
+  tag: WrongTag
+  /** 처음 틀린 문제 — 재확인은 이 문제와 «다른» 같은 유형 문제로 낸다 */
+  fromId: string
+  done: boolean
+  /** 틀려서 다시 잡은 횟수 */
+  tries?: number
+}
+/** 재확인 간격(일) */
+export const RECHECK_DAYS = [1, 3, 7] as const
+
 export interface MasteryState {
   studentId: string
   typeId: string
@@ -79,8 +108,16 @@ export interface MasteryState {
   missStreak: number
   /** 이미 낸 문항 — 같은 문제를 두 번 내지 않는다 */
   servedIds: string[]
-  /** 층별 시도 기록 — 선생님이 어디서 막혔는지 본다 */
-  log: { at: string; floor: Floor; problemId: string; correct: boolean }[]
+  /** 층별 시도 기록 — 선생님이 어디서 막혔는지 본다. tag = 틀린 이유(학생이 누른 것) */
+  log: { at: string; floor: Floor; problemId: string; correct: boolean; tag?: WrongTag }[]
+  /**
+   * 🧍 혼자 푼 문제 기록 — 오답 뒤 «힌트 없이 숫자만 바뀐 같은 유형 1문제»(kind '혼자')와
+   * 1·3·7일 뒤 «재확인 문제»(kind '재확인')의 결과. **숙제 정답률(log)과 섞지 않고 따로 쌓는다**(2026-11-23 유튜브 조사 반영).
+   * log 에 넣으면 연속 정답·승급 판정이 «힌트 본 뒤 푼 결과»로 오염되고 학부모 정답률도 부풀려진다.
+   */
+  solo?: SoloRec[]
+  /** 🔁 틀린 이유 태그가 붙은 오답의 재확인 일정 — 1일·3일·7일 뒤. 끝나지 않은 것이 있으면 승급을 멈춘다 */
+  recheck?: RecheckItem[]
   mastered: boolean
   /** 선생님 호출이 걸린 상태인가 */
   needsTeacher: boolean
@@ -116,6 +153,12 @@ export function normalizeMastery(raw: unknown, studentId: string, typeId: string
       : [],
     mastered: !!r.mastered,
     needsTeacher: !!r.needsTeacher,
+    solo: Array.isArray(r.solo)
+      ? r.solo.filter((x): x is SoloRec => !!x && typeof x === 'object' && typeof (x as SoloRec).at === 'string' && typeof (x as SoloRec).problemId === 'string')
+      : undefined,
+    recheck: Array.isArray(r.recheck)
+      ? r.recheck.filter((x): x is RecheckItem => !!x && typeof x === 'object' && typeof (x as RecheckItem).due === 'string' && isWrongTag((x as RecheckItem).tag))
+      : undefined,
   }
 }
 
@@ -430,16 +473,24 @@ export function step(
   now: string,
   /** 이 유형의 꼭대기 층 — topFloorOf() 로 구한다. 주지 않으면 종전대로 4층 */
   top: Floor = 4,
+  /** 틀렸을 때 학생이 고른 «틀린 이유» */
+  tag?: WrongTag,
 ): StepResult {
   const s: MasteryState = {
     ...state,
     servedIds: [...state.servedIds, problemId],
-    log: [...state.log, { at: now, floor: state.floor, problemId, correct }],
+    log: [...state.log, { at: now, floor: state.floor, problemId, correct, ...(!correct && tag ? { tag } : {}) }],
   }
 
   if (correct) {
     s.streak = state.streak + 1
     s.missStreak = 0                     // 맞히면 연속 오답은 끊긴다
+    // 🔁 재확인 결과를 보지 않고 승급시키지 않는다(2026-11-23) — 연속 정답은 채워 두되 층·마스터는 재확인 뒤로 미룬다
+    const hold = recheckHold(s, now, s.floor >= top)
+    if (s.streak >= UP_STREAK && hold) {
+      s.streak = UP_STREAK
+      return { next: s, event: '유지', message: hold }
+    }
     if (s.streak < UP_STREAK) {
       return { next: s, event: '유지',
         message: `맞았습니다. ${FLOOR_NAME[s.floor]} 단계에서 ${UP_STREAK - s.streak}문제만 더 맞히면 올라갑니다.` }
@@ -459,6 +510,9 @@ export function step(
   s.streak = 0
   s.missAtFloor = state.missAtFloor + 1
   s.missStreak = state.missStreak + 1
+
+  // 🏷 틀린 이유를 골랐으면 1·3·7일 뒤 같은 유형 재확인을 예약한다
+  if (tag) s.recheck = [...(s.recheck ?? []), ...scheduleRechecks(now, tag, problemId)]
 
   // 막힘 판정은 **연속 오답**으로 — 층을 내려가며 계속 틀리는 경우를 잡아야 한다
   if (s.missStreak >= STUCK_LIMIT || s.missAtFloor >= STUCK_LIMIT) {
@@ -485,4 +539,85 @@ export function passConcept(state: MasteryState): StepResult {
 export function progressPercent(s: MasteryState, top: Floor = 4): number {
   if (s.mastered) return 100
   return Math.round(((s.floor + s.streak / UP_STREAK) / (top + 1)) * 100)
+}
+
+
+// ── 🧍 혼자 풀기 · 🔁 재확인 (2026-11-23 유튜브 조사 반영) ───────────────────────
+
+const DAY_MS = 24 * 3600 * 1000
+
+/** 틀린 이유가 붙은 오답 하나 → 1일·3일·7일 뒤 재확인 세 건 */
+export function scheduleRechecks(now: string, tag: WrongTag, fromId: string): RecheckItem[] {
+  const t = new Date(now).getTime()
+  return RECHECK_DAYS.map((day) => ({ due: new Date(t + day * DAY_MS).toISOString(), day, tag, fromId, done: false }))
+}
+
+/** 아직 안 끝난 재확인 */
+export const pendingRechecks = (s: MasteryState): RecheckItem[] => (s.recheck ?? []).filter((r) => !r.done)
+
+/** 오늘 낼 차례가 된 재확인 — 가장 이른 날짜 하나 */
+export function dueRecheck(s: MasteryState, now: string): RecheckItem | undefined {
+  return pendingRechecks(s).filter((r) => r.due <= now).sort((a, b) => a.due.localeCompare(b.due))[0]
+}
+
+/**
+ * 승급을 멈출 까닭 — 없으면 null.
+ *  · 층 올림: 차례가 된 재확인이 남았을 때 멈춘다.
+ *  · 마스터: 끝나지 않은 재확인이 하나라도 있으면 멈춘다(아직 날짜가 안 된 것 포함).
+ */
+export function recheckHold(s: MasteryState, now: string, finalStep: boolean): string | null {
+  const due = dueRecheck(s, now)
+  if (due) return `재확인 문제(${due.day}일 뒤 확인)를 먼저 풀어야 올라갈 수 있어요.`
+  if (finalStep) {
+    const left = pendingRechecks(s)
+    if (left.length) {
+      const next = left.map((r) => r.due).sort()[0]
+      const days = Math.max(1, Math.ceil((new Date(next).getTime() - new Date(now).getTime()) / DAY_MS))
+      return `마스터 전에 재확인 ${left.length}번이 남았어요. 가장 가까운 확인은 ${days}일 뒤예요.`
+    }
+  }
+  return null
+}
+
+/** 혼자 푼 결과를 따로 쌓는다 — log·연속 정답·층에는 손대지 않는다 */
+export function addSolo(state: MasteryState, rec: SoloRec): MasteryState {
+  return { ...state, solo: [...(state.solo ?? []), rec] }
+}
+
+/** 재확인 한 건을 끝낸다. 맞으면 끝(done), 틀리면 하루 뒤로 다시 잡는다(승급은 계속 멈춘 채) */
+export function finishRecheck(state: MasteryState, item: RecheckItem, problemId: string, correct: boolean, now: string, floor?: Floor): MasteryState {
+  const rec: SoloRec = { at: now, kind: '재확인', problemId, correct, day: item.day, tag: item.tag, ...(floor !== undefined ? { floor } : {}) }
+  const recheck = (state.recheck ?? []).map((r) => {
+    if (r !== item && !(r.due === item.due && r.day === item.day && r.fromId === item.fromId)) return r
+    return correct ? { ...r, done: true }
+      : { ...r, due: new Date(new Date(now).getTime() + DAY_MS).toISOString(), tries: (r.tries ?? 0) + 1 }
+  })
+  return { ...state, solo: [...(state.solo ?? []), rec], recheck }
+}
+
+/** 혼자 풀기·재확인에 낼 «같은 유형 다른 문제» — 이미 푼 것·방금 틀린 것은 피하고, 같은 난이도를 먼저 */
+export function pickSolo(typeId: string, pool: Problem[], fromId: string, state: MasteryState): Problem | null {
+  const used = new Set([fromId, ...state.servedIds.slice(-6), ...(state.solo ?? []).map((x) => x.problemId)])
+  const origin = pool.find((p) => p.id === fromId)
+  const cands = pool.filter((p) => p.typeId === typeId && autoPickable(p) && p.id !== fromId)
+  const fresh = cands.filter((p) => !used.has(p.id))
+  const list = fresh.length ? fresh : cands
+  if (!list.length) return null
+  const d = origin?.diff
+  // 같은 난이도 → 가까운 난이도, 그 안에서는 id 로 고정(새로고침해도 같은 문제)
+  return [...list].sort((a, b) =>
+    (d === undefined ? 0 : Math.abs(a.diff - d) - Math.abs(b.diff - d)) || a.id.localeCompare(b.id))[0]
+}
+
+/** 틀린 이유별 개수 — 약점 목록용 */
+export function tagCounts(s?: Pick<MasteryState, 'log'> | null): Partial<Record<WrongTag, number>> {
+  const out: Partial<Record<WrongTag, number>> = {}
+  for (const l of s?.log ?? []) if (!l.correct && l.tag) out[l.tag] = (out[l.tag] ?? 0) + 1
+  return out
+}
+
+/** 혼자 푼 결과 요약 — 결과지 «혼자 푼 문제» 줄 */
+export function soloSummary(s: Pick<MasteryState, 'solo'> | null | undefined, onDate?: (iso: string) => boolean): { n: number; ok: number } {
+  const list = (s?.solo ?? []).filter((x) => !onDate || onDate(x.at))
+  return { n: list.length, ok: list.filter((x) => x.correct).length }
 }

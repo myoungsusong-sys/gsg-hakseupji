@@ -11,6 +11,7 @@ import { SUPABASE_ON, authHeaders, supabase } from '../../lib/supabase'
 import { dateKey, monthKey, todayKey, krDateLabel, nextClassDate } from '../../lib/dates'
 import { resultTypeId } from '../../lib/drill'
 import { typeName, typeUnitName, subjectOfType } from '../../data/curriculum'
+import { soloSummary } from '../../lib/mastery'
 
 // ── 수업 > 보고서: 일일 보고지 + 월간 보고서 (즉석 실시간 생성 + 저장 목록 레이어) ──────────
 
@@ -172,17 +173,18 @@ function DailyReport({ student, subject, initialDate }: { student: Student; subj
   //    masteries 는 `<학생id>|<유형id>` 키에 MasteryState 를 담고, log 에 푼 기록이 시각과 함께 쌓인다.
   //    🔴 log 의 at 은 UTC ISO 라 앞 10자를 그냥 자르면 한국 새벽(0~9시) 기록이 전날로 샌다 → dateKey 로 **로컬 날짜**로 바꿔 센다.
   const ladders = useMemo(() => {
-    const out: { name: string; from: number; to: number; solved: number; correct: number; mastered: boolean; stuck: boolean }[] = []
+    const out: { name: string; from: number; to: number; solved: number; correct: number; mastered: boolean; stuck: boolean; soloN: number; soloOk: number }[] = []
     for (const [k, st] of Object.entries(masteries ?? {})) {
       const bar = k.indexOf('|')
       if (bar < 0 || k.slice(0, bar) !== student.id) continue
       const typeId = k.slice(bar + 1)
       if (subjectOfType(typeId) !== subject) continue          // 과목별 보고서 — 다른 과목 유형은 뺀다
       const today = (st?.log ?? []).filter(l => l?.at && dateKey(new Date(l.at)) === date)
-      if (!today.length) continue
+      const solo = soloSummary(st, iso => dateKey(new Date(iso)) === date)   // 🧍 혼자 푼 문제 — 숙제 정답률과 따로
+      if (!today.length && !solo.n) continue
       out.push({
         name: typeName(typeId) || typeId,
-        from: today[0].floor, to: st.floor,
+        from: today[0]?.floor ?? st.floor, to: st.floor, soloN: solo.n, soloOk: solo.ok,
         solved: today.length, correct: today.filter(l => l.correct).length,
         mastered: !!st.mastered, stuck: !!st.needsTeacher,
       })
@@ -1350,7 +1352,7 @@ function ReportCard({ student, brand, subject, dateKr, bookRows, sheetRows, tota
   totalSolved: number; totalCorrect: number; totalUnknown: number; overall: number
   weekAvg: number | null; weekDelta: number | null; streak: number
   wrongTypes: { name: string; n: number }[]; covered: { name: string; n: number }[]
-  ladders: { name: string; from: number; to: number; solved: number; correct: number; mastered: boolean; stuck: boolean }[]
+  ladders: { name: string; from: number; to: number; solved: number; correct: number; mastered: boolean; stuck: boolean; soloN: number; soloOk: number }[]
   pendingToday: number
   hasDrill: boolean; comment: string; nextPlan: string
   nextSession: { key: string; label: string; isMakeup: boolean } | null; checkIn: string; checkOut: string
@@ -1491,6 +1493,16 @@ function ReportCard({ student, brand, subject, dateKr, bookRows, sheetRows, tota
               {ladders.length > 5 && (
                 <div style={{ fontSize: 11, color: C.ink2 }}>외 {ladders.length - 5}개 유형</div>
               )}
+              {/* 🧍 혼자 푼 문제 — 힌트 없이 푼 결과. 위 «N문제»(숙제 정답률)와 섞지 않는다 */}
+              {(() => {
+                const n = ladders.reduce((a, t) => a + t.soloN, 0), ok = ladders.reduce((a, t) => a + t.soloOk, 0)
+                return n > 0 ? (
+                  <div style={{ fontSize: 11.5, fontWeight: 800, marginTop: 2 }}>
+                    🧍 혼자 푼 문제 <span style={{ color: ok === n ? C.green : C.amber }}>{n}문제 중 {ok}문제 정답</span>
+                    <span style={{ color: C.ink2, fontWeight: 500 }}> (힌트 없이 푼 결과)</span>
+                  </div>
+                ) : null
+              })()}
             </div>
           </div>
         )}

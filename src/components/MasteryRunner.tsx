@@ -17,15 +17,33 @@ import { useStore } from '../lib/store'
 import { dateKey } from '../lib/dates'
 import { todaySet, type TodaySet } from '../lib/masterySet'
 import MathAnswerField, { levelFromCourse } from './student/MathAnswerField'
+import SoloSolve from './student/SoloSolve'
 import { answerUnit } from '../lib/mathAnswer'
 import {
   newMastery, normalizeMastery, step, passConcept, pickForFloor, conceptBlanks, topFloorOf,
   FLOOR_NAME, FLOOR_DESC, UP_STREAK, progressPercent,
-  type MasteryState, type ConceptBlank, type Floor,
+  WRONG_TAGS, dueRecheck, pickSolo, addSolo, finishRecheck,
+  type MasteryState, type ConceptBlank, type Floor, type WrongTag,
 } from '../lib/mastery'
 import HoedokPanel, { useHoedok } from './HoedokPanel'
 import SolutionText from './SolutionText'
 import { HOEDOK_PASS, canSkip, problemNo } from '../lib/hoedok'
+
+/** 오답 뒤 흐름 — 틀린 이유 고르기 → 힌트 한 단계 → 단계별 풀이(정답은 여기서 처음 보인다) → 혼자 다시 풀어 보기 */
+type WrongStage = 'tag' | 'hint' | 'steps' | 'solo'
+
+/** 힌트 한 단계 — 풀이 첫 줄(정답이 들어 있으면 쓰지 않는다), 없으면 이 유형 개념 빈칸 문장, 그것도 없으면 일반 안내 */
+function hintOf(p: Problem, typeId: string): string {
+  const ans = String(p.answer ?? '').trim()
+  const sol = typeof p.solution === 'string' && !p.solution.startsWith('http') ? p.solution : ''
+  const first = sol.split(/\n+/).map((x) => x.trim()).find((x) => x.length >= 4) ?? ''
+  if (first && !(ans && ans.length >= 1 && first.includes(ans) && ans.length > 1) && !/^(답|정답)\s*[:：]/.test(first)) {
+    return first.length > 90 ? first.slice(0, 90) + '…' : first
+  }
+  const b = conceptBlanks(typeId)[0]
+  if (b) return `${b.title} — ${b.text}`
+  return '문제에서 «구하는 것»과 «주어진 것»에 밑줄을 긋고, 어떤 공식·개념을 쓸지 먼저 정해 보세요.'
+}
 
 /**
  * 🪜 유형 마스터 — 학생 화면 (2026-09-05 명수쌤 지시)
@@ -95,6 +113,10 @@ export default function MasteryRunner({
   const [revealed, setRevealed] = useState(false)
   const [msg, setMsg] = useState<string>('')
   const [event, setEvent] = useState<string>('')
+  // 🧍 오답 뒤 흐름(2026-11-23) — 정답은 단계별 풀이에서야 처음 보인다
+  const [wrongStage, setWrongStage] = useState<WrongStage>('tag')
+  const [wrongTag, setWrongTag] = useState<WrongTag | null>(null)
+  const [soloDone, setSoloDone] = useState(false)
 
   // ✏️ 문제 위 필기 (2026-10-09 명수쌤 「학생이 수학 승강제풀이를 패드로 하는데 풀이를 쓸 수 없대」)
   //    학습지 풀이 화면(StudentSolve)에는 펜 필기가 있는데 **승강제 화면에는 쓸 자리가 아예 없었다.**
@@ -180,6 +202,7 @@ export default function MasteryRunner({
       return
     }
     setPicked(null); setRevealed(false); setInput(''); setSel(''); setPartVals([]); setJudged(null)
+    setWrongStage('tag'); setWrongTag(null); setSoloDone(false)
     // 오늘 몫을 다 썼으면 다음 문제를 뽑지 않는다 — 뽑아 두면 servedIds 에 들어가 내일 그 문제를 잃는다
     if (cappedRef.current) { setCurrent(null); return }
     const kept = curKey ? readSticky<{ floor: number; n: number; pid: string }>(curKey) : undefined
@@ -261,11 +284,30 @@ export default function MasteryRunner({
     if (pid && pid === current.id) mark(false)
   }, [current?.id])   // eslint-disable-line react-hooks/exhaustive-deps
 
-  function mark(correct: boolean) {
+  function mark(correct: boolean, tag?: WrongTag, base: MasteryState = state) {
     if (!current) return
     if (pendKey) try { localStorage.removeItem(pendKey) } catch { /* 무시 */ }
-    apply(step(state, current.id, correct, new Date().toISOString(), top))
+    apply(step(base, current.id, correct, new Date().toISOString(), top, tag))
   }
+
+  // 🧍 혼자 다시 풀어 보기에 낼 «같은 유형 다른 문제» (숫자·조건이 다른 쌍둥이 문항)
+  const soloP = useMemo(
+    () => (current && judged === false ? pickSolo(typeId, pool, current.id, state) : null),
+    [current?.id, judged]    // eslint-disable-line react-hooks/exhaustive-deps
+  )
+  const hint = useMemo(() => (current ? hintOf(current, typeId) : ''), [current?.id, typeId])   // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 🔁 1·3·7일 뒤 재확인 — 차례가 된 것이 있으면 문제 풀이보다 먼저 낸다
+  const nowIso = new Date().toISOString()
+  const dueItem = judged === null ? dueRecheck(state, nowIso) : undefined
+  const recheckP = useMemo(
+    () => (dueItem ? pickSolo(typeId, pool, dueItem.fromId, state) : null),
+    [dueItem?.due, dueItem?.day, dueItem?.fromId, state.solo?.length]   // eslint-disable-line react-hooks/exhaustive-deps
+  )
+  // 낼 문제가 아예 없는 재확인은 승급을 영원히 막지 않도록 조용히 닫는다
+  useEffect(() => {
+    if (dueItem && !recheckP) setState((st) => ({ ...st, recheck: (st.recheck ?? []).map((r) => (r.due === dueItem.due && r.day === dueItem.day && r.fromId === dueItem.fromId ? { ...r, done: true } : r)) }))
+  }, [dueItem?.due, dueItem?.day, recheckP?.id])   // eslint-disable-line react-hooks/exhaustive-deps
 
   /** 학생 답을 채점한다. **맞으면 곧바로 다음 단계로 넘어간다.**
    *  틀렸을 때만 정답·해설을 띄우고 [다음 문제로] 를 한 번 누르게 한다 —
@@ -336,6 +378,19 @@ export default function MasteryRunner({
             설명 들었습니다 — 이어서 풀기
           </button>
         </div>
+      </Frame>
+    )
+  }
+
+  // ── 🔁 재확인 차례 ────────────────────────────────────────────────────
+  if (dueItem && recheckP) {
+    return (
+      <Frame typeName={typeName} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint}>
+        <div className="mb-3 rounded-lg border border-amber bg-amber/10 px-3 py-2 text-xs font-semibold text-amber">
+          📅 {dueItem.day}일 전에 «{dueItem.tag}»로 틀렸던 유형이에요. 힌트 없이 혼자 풀어 보세요.
+        </div>
+        <SoloSolve key={recheckP.id + dueItem.day} p={recheckP} course={course} doneLabel="확인 끝 — 이어서 풀기"
+          onDone={(ok) => setState((st) => finishRecheck(st, dueItem, recheckP.id, ok, new Date().toISOString(), st.floor))} />
       </Frame>
     )
   }
@@ -492,9 +547,9 @@ export default function MasteryRunner({
             )}
             {/* ❓ 학생 화면에서만 보인다(선생님 화면의 승강제는 학생 컨텍스트가 없어 버튼이 안 그려진다) */}
             <span className="ml-auto">
-              <AskProblemButton p={current} where="승강제" label={`${typeName} · ${FLOOR_NAME[state.floor]}`}
+              {!(judged === false && (wrongStage === 'tag' || wrongStage === 'hint')) && <AskProblemButton p={current} where="승강제" label={`${typeName} · ${FLOOR_NAME[state.floor]}`}
                 studentAnswer={judged !== null ? (picked !== null ? '①②③④⑤⑥⑦⑧⑨⑩'[picked] : sel || input.trim() || undefined) : undefined}
-                correct={judged === null ? undefined : judged === true} />
+                correct={judged === null ? undefined : judged === true} />}
             </span>
           </div>
 
@@ -683,26 +738,81 @@ export default function MasteryRunner({
             )
           )}
 
-          {/* 틀렸을 때만 멈춰서 정답·해설을 보여 준다 */}
+          {/* 🧍 틀렸을 때 — 정답부터 보여 주지 않는다(2026-11-23 유튜브 조사 반영).
+              ① 틀린 이유 한 번 누르기 → ② 힌트 보기 → ③ 단계별 풀이 보기(정답은 여기서) → ④ 혼자 다시 풀어 보기(힌트 없이 같은 유형 1문제) */}
           {judged === false && (
             <div className="mt-3 rounded-xl border border-clay/40 bg-red-50/60 p-3">
               <p className="text-sm font-bold text-clay">✕ 틀렸습니다</p>
-              <div className="mt-2 text-sm">
-                <b>정답</b>{' '}
-                {isImgAnswer(String(current.answer ?? ''))
-                  ? <img src={String(current.answer)} alt="정답" className="inline-block max-h-6 align-middle" />
-                  : <MathText text={String(current.answer ?? '')} />}
-              </div>
-              {current.solution && !current.solution.startsWith('http') && (
-                <SolutionText typeId={typeId} solution={current.solution} />
+
+              {wrongStage === 'tag' && (
+                <div className="mt-2">
+                  <p className="text-xs text-ink2">왜 틀렸을까요? 가장 가까운 것을 하나만 눌러 주세요.</p>
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    {WRONG_TAGS.map((t) => (
+                      <button key={t} type="button" onClick={() => { setWrongTag(t); setWrongStage('hint') }}
+                        className="rounded-lg border border-clay/40 bg-white py-2.5 text-sm font-bold text-clay hover:bg-red-50">
+                        {t}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               )}
-              {current.solution?.startsWith('http') && (
-                <img src={current.solution} alt="해설" className="mt-2 w-full max-w-[430px]" />
+
+              {wrongStage !== 'tag' && wrongTag && (
+                <p className="mt-1 text-[11px] text-ink2">틀린 이유: <b>{wrongTag}</b></p>
               )}
-              <button type="button" onClick={() => mark(false)}
-                className="mt-3 w-full rounded-lg bg-clay py-2.5 text-sm font-bold text-white">
-                해설을 봤습니다 — 개념으로 내려가기
-              </button>
+
+              {wrongStage === 'hint' && (
+                <div className="mt-2">
+                  <p className="text-xs text-ink2">정답은 아직 안 보여 드려요. 힌트를 보고 한 번 더 생각해 보세요.</p>
+                  <HintBox hint={hint} onSteps={() => setWrongStage('steps')} />
+                </div>
+              )}
+
+              {(wrongStage === 'steps' || wrongStage === 'solo') && (
+                <div className="mt-2">
+                  <div className="rounded-lg bg-white p-2 text-xs"><span className="font-bold text-pine-dark">힌트 </span>{hint}</div>
+                  <div className="mt-2 text-sm">
+                    <b>정답</b>{' '}
+                    {isImgAnswer(String(current.answer ?? ''))
+                      ? <img src={String(current.answer)} alt="정답" className="inline-block max-h-6 align-middle" />
+                      : <MathText text={String(current.answer ?? '')} />}
+                  </div>
+                  {current.solution && !current.solution.startsWith('http') && (
+                    <SolutionText typeId={typeId} solution={current.solution} />
+                  )}
+                  {current.solution?.startsWith('http') && (
+                    <img src={current.solution} alt="해설" className="mt-2 w-full max-w-[430px]" />
+                  )}
+                </div>
+              )}
+
+              {wrongStage === 'steps' && (
+                soloP ? (
+                  <button type="button" onClick={() => setWrongStage('solo')}
+                    className="mt-3 w-full rounded-lg bg-pine py-2.5 text-sm font-bold text-paper hover:bg-pine-dark">
+                    혼자 다시 풀어 보기 — 힌트 없이 같은 유형 1문제
+                  </button>
+                ) : (
+                  <button type="button" onClick={() => mark(false, wrongTag ?? undefined)}
+                    className="mt-3 w-full rounded-lg bg-clay py-2.5 text-sm font-bold text-white">
+                    풀이를 봤습니다 — 개념부터 다시
+                  </button>
+                )
+              )}
+
+              {wrongStage === 'solo' && soloP && !soloDone && (
+                <div className="mt-3 border-t border-clay/30 pt-3">
+                  <p className="mb-2 text-xs font-bold text-pine-dark">🧍 혼자 다시 풀어 보기 — 힌트도 해설도 없어요</p>
+                  <SoloSolve key={soloP.id} p={soloP} course={course} doneLabel="결과 기록하고 개념부터 다시"
+                    onDone={(ok) => {
+                      setSoloDone(true)
+                      const now = new Date().toISOString()
+                      const withSolo = addSolo(state, { at: now, kind: '혼자', problemId: soloP.id, correct: ok, floor: state.floor, ...(wrongTag ? { tag: wrongTag } : {}) })
+                      mark(false, wrongTag ?? undefined, withSolo)
+                    }} />
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -715,6 +825,22 @@ export default function MasteryRunner({
 function noAnswerText(answer: unknown): boolean {
   const a = String(answer ?? '').trim()
   return a === '' || a === '.' || /^(해설|풀이)\s*참조\.?$/.test(a)
+}
+
+function HintBox({ hint, onSteps }: { hint: string; onSteps: () => void }) {
+  const [shown, setShown] = useState(false)
+  return !shown ? (
+    <button type="button" onClick={() => setShown(true)}
+      className="mt-2 w-full rounded-lg border border-pine bg-white py-2.5 text-sm font-bold text-pine hover:bg-pine-soft">힌트 보기</button>
+  ) : (
+    <div className="mt-2">
+      <div className="rounded-lg bg-white p-2.5 text-sm"><span className="font-bold text-pine-dark">힌트 </span>{hint}</div>
+      <button type="button" onClick={onSteps}
+        className="mt-2 w-full rounded-lg border border-line bg-white py-2.5 text-sm font-bold text-ink2 hover:bg-paper2">
+        그래도 모르겠어요 — 단계별 풀이 보기
+      </button>
+    </div>
+  )
 }
 
 // ── 껍데기 ────────────────────────────────────────────────────────────────
