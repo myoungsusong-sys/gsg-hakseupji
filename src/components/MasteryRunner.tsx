@@ -32,14 +32,41 @@ import { HOEDOK_PASS, canSkip, problemNo } from '../lib/hoedok'
 /** 오답 뒤 흐름 — 틀린 이유 고르기 → 힌트 한 단계 → 단계별 풀이(정답은 여기서 처음 보인다) → 혼자 다시 풀어 보기 */
 type WrongStage = 'tag' | 'hint' | 'steps' | 'solo'
 
-/** 힌트 한 단계 — 풀이 첫 줄(정답이 들어 있으면 쓰지 않는다), 없으면 이 유형 개념 빈칸 문장, 그것도 없으면 일반 안내 */
-function hintOf(p: Problem, typeId: string): string {
+/** 힌트 한 단계 — 풀이 **첫 문장**(정답 값이 들어 있으면 쓰지 않는다), 없으면 이 유형 개념 빈칸 문장, 그것도 없으면 일반 안내.
+ *  🔴 2026-11-23 화면 검수: 예전엔 «풀이 첫 줄»을 통째로 써서, 풀이가 한 줄짜리면 «…가장 큰 수는 9» 처럼 정답이 힌트에 샜다.
+ *     객관식은 정답이 ⑤ 라 문자열 비교로는 못 잡았다 → 보기 글(9)로 바꿔 숫자 경계까지 보고 거른다. */
+const CIRCLED = '①②③④⑤⑥⑦⑧⑨'
+const normMath = (x: string) => x.replace(/\$/g, '').replace(/\\[a-zA-Z]+/g, '').replace(/[{}\s]/g, '')
+function answerValues(p: Problem): string[] {
   const ans = String(p.answer ?? '').trim()
+  if (!ans) return []
+  const out = [ans]
+  const picks = [...ans].map((ch) => CIRCLED.indexOf(ch)).filter((i) => i >= 0)
+  if (picks.length && p.choices?.length) for (const i of picks) if (p.choices[i]) out.push(String(p.choices[i]))
+  return out.map(normMath).filter((v) => v.length > 0)
+}
+function leaksAnswer(sentence: string, vals: string[]): boolean {
+  const s = normMath(sentence)
+  return vals.some((v) => {
+    // 숫자 답은 «식의 한 조각»(9+□, 2×9)이면 정답 노출로 보지 않는다 — «…는 9이다»·«=9» 처럼 결론 자리일 때만
+    if (/^-?\d+(\.\d+)?$/.test(v)) return new RegExp(`(^|[^0-9.+\\-×÷*/^(])${v.replace('.', '\\.')}(?![0-9.+\\-×÷*/^□a-zA-Z(])`).test(s)
+    return s.includes(v)
+  })
+}
+function hintOf(p: Problem, typeId: string): string {
   const sol = typeof p.solution === 'string' && !p.solution.startsWith('http') ? p.solution : ''
-  const first = sol.split(/\n+/).map((x) => x.trim()).find((x) => x.length >= 4) ?? ''
-  if (first && !(ans && ans.length >= 1 && first.includes(ans) && ans.length > 1) && !/^(답|정답)\s*[:：]/.test(first)) {
-    return first.length > 90 ? first.slice(0, 90) + '…' : first
+  // 문장 단위로 자르되 $…$ 수식 안의 마침표는 건드리지 않는다
+  const sentences: string[] = []
+  let buf = '', inMath = false
+  for (const ch of sol) {
+    if (ch === '$') inMath = !inMath
+    buf += ch
+    if (!inMath && (ch === '\n' || ch === '.')) { if (buf.trim()) sentences.push(buf.trim()); buf = '' }
   }
+  if (buf.trim()) sentences.push(buf.trim())
+  const first = sentences.find((x) => x.replace(/\$/g, '').length >= 4) ?? ''
+  const vals = answerValues(p)
+  if (first && first.length <= 140 && !leaksAnswer(first, vals) && !/^(답|정답|따라서)/.test(first)) return first
   const b = conceptBlanks(typeId)[0]
   if (b) return `${b.title} — ${b.text}`
   return '문제에서 «구하는 것»과 «주어진 것»에 밑줄을 긋고, 어떤 공식·개념을 쓸지 먼저 정해 보세요.'
@@ -771,7 +798,7 @@ export default function MasteryRunner({
 
               {(wrongStage === 'steps' || wrongStage === 'solo') && (
                 <div className="mt-2">
-                  <div className="rounded-lg bg-white p-2 text-xs"><span className="font-bold text-pine-dark">힌트 </span>{hint}</div>
+                  <div className="rounded-lg bg-white p-2 text-xs"><span className="font-bold text-pine-dark">힌트 </span><MathText text={hint} /></div>
                   <div className="mt-2 text-sm">
                     <b>정답</b>{' '}
                     {isImgAnswer(String(current.answer ?? ''))
@@ -834,7 +861,7 @@ function HintBox({ hint, onSteps }: { hint: string; onSteps: () => void }) {
       className="mt-2 w-full rounded-lg border border-pine bg-white py-2.5 text-sm font-bold text-pine hover:bg-pine-soft">힌트 보기</button>
   ) : (
     <div className="mt-2">
-      <div className="rounded-lg bg-white p-2.5 text-sm"><span className="font-bold text-pine-dark">힌트 </span>{hint}</div>
+      <div className="rounded-lg bg-white p-2.5 text-sm"><span className="font-bold text-pine-dark">힌트 </span><MathText text={hint} /></div>
       <button type="button" onClick={onSteps}
         className="mt-2 w-full rounded-lg border border-line bg-white py-2.5 text-sm font-bold text-ink2 hover:bg-paper2">
         그래도 모르겠어요 — 단계별 풀이 보기
