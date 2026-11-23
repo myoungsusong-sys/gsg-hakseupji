@@ -59,6 +59,20 @@ export const UP_STREAK = 2
 /** 같은 층에서 이만큼 틀리면 선생님을 부른다 */
 export const STUCK_LIMIT = 3
 
+/**
+ * 🧍 승강 정답률 — **혼자 푼 문항만** 센다 (2026-11-24 유튜브 조사 반영, 대표 판단으로 기존 사다리 위에 얹음)
+ *   · 힌트를 보고 푼 문항(log 의 hinted)은 분자·분모 모두에서 뺀다 — 힌트 받은 정답으로 올라가면 실력보다 일찍 올라간다
+ *   · 이 유형에서 최근 혼자 푼 SOLO_WINDOW 문항으로 잰다
+ *   · 올림: 연속 2문제(명수쌤 9/05)에 더해 혼자 정답률 RATE_UP(90%) 이상일 때만
+ *   · 유지: RATE_DOWN(70%) 이상 90% 미만 — 영상 기준 «80~90% 유지», 70~80% 는 기준이 비어 있어 유지로 둔다(대표 판단)
+ *   · 내림: 70% 미만이 되기 전에 **틀리는 순간 개념으로**(명수쌤 10/29)가 먼저 걸린다 — 회장 규칙이 더 엄해서 그대로 둔다
+ *   · 옛 기록(hinted 칸 없음)은 «혼자 푼 것»으로 센다 — 11/23 까지는 풀기 전에 힌트를 볼 길이 없었다(힌트는 오답 뒤에만)
+ */
+export const SOLO_WINDOW = 10
+export const RATE_UP = 0.9
+export const RATE_DOWN = 0.7
+export const SOLO_RULE_MSG = '혼자 푼 문제만 승강에 들어갑니다'
+
 /** 틀린 이유 — 오답 때 학생이 한 번 눌러 고른다 */
 export const WRONG_TAGS = ['계산 실수', '공식 적용 실수', '개념 이해 부족', '신유형'] as const
 export type WrongTag = (typeof WRONG_TAGS)[number]
@@ -109,7 +123,7 @@ export interface MasteryState {
   /** 이미 낸 문항 — 같은 문제를 두 번 내지 않는다 */
   servedIds: string[]
   /** 층별 시도 기록 — 선생님이 어디서 막혔는지 본다. tag = 틀린 이유(학생이 누른 것) */
-  log: { at: string; floor: Floor; problemId: string; correct: boolean; tag?: WrongTag }[]
+  log: { at: string; floor: Floor; problemId: string; correct: boolean; tag?: WrongTag; hinted?: boolean }[]
   /**
    * 🧍 혼자 푼 문제 기록 — 오답 뒤 «힌트 없이 숫자만 바뀐 같은 유형 1문제»(kind '혼자')와
    * 1·3·7일 뒤 «재확인 문제»(kind '재확인')의 결과. **숙제 정답률(log)과 섞지 않고 따로 쌓는다**(2026-11-23 유튜브 조사 반영).
@@ -482,11 +496,19 @@ export function step(
   top: Floor = 4,
   /** 틀렸을 때 학생이 고른 «틀린 이유» */
   tag?: WrongTag,
+  /** 풀기 전에 힌트를 봤나 — 보고 맞힌 문항은 연속 정답·승강 정답률에 넣지 않는다(2026-11-24) */
+  hinted = false,
 ): StepResult {
   const s: MasteryState = {
     ...state,
     servedIds: [...state.servedIds, problemId],
-    log: [...state.log, { at: now, floor: state.floor, problemId, correct, ...(!correct && tag ? { tag } : {}) }],
+    log: [...state.log, { at: now, floor: state.floor, problemId, correct, ...(!correct && tag ? { tag } : {}), ...(hinted ? { hinted: true } : {}) }],
+  }
+
+  // 💡 힌트 보고 맞힘 — 기록만 남기고 층·연속 정답은 그대로(빼고 센다). 틀리면 아래 «틀렸다»로 똑같이 간다
+  if (correct && hinted) {
+    return { next: s, event: '유지',
+      message: `힌트를 보고 맞혔어요. ${SOLO_RULE_MSG} — 다음 문제는 힌트 없이 풀어 보세요.` }
   }
 
   if (correct) {
@@ -501,6 +523,14 @@ export function step(
     if (s.streak < UP_STREAK) {
       return { next: s, event: '유지',
         message: `맞았습니다. ${FLOOR_NAME[s.floor]} 단계에서 ${UP_STREAK - s.streak}문제만 더 맞히면 올라갑니다.` }
+    }
+    // 🧍 혼자 푼 정답률이 90% 에 못 미치면 연속 정답을 채워도 유지(2026-11-24)
+    const r = soloRate(s)
+    if (r.n > 0 && r.rate < RATE_UP) {
+      s.streak = UP_STREAK
+      const need = needForUp(s)
+      return { next: s, event: '유지',
+        message: `혼자 푼 정답률 ${pctOf(r.rate)}%(최근 ${r.n}문제 중 ${r.ok}문제) — 90% 이상이어야 올라가요. ${need ? `혼자 ${need}문제 더 맞히면 올라갑니다.` : ''} ${SOLO_RULE_MSG}.`.replace(/\s+/g, ' ').trim() }
     }
     if (s.floor >= top) {
       s.mastered = true
@@ -627,4 +657,31 @@ export function tagCounts(s?: Pick<MasteryState, 'log'> | null): Partial<Record<
 export function soloSummary(s: Pick<MasteryState, 'solo'> | null | undefined, onDate?: (iso: string) => boolean): { n: number; ok: number } {
   const list = (s?.solo ?? []).filter((x) => !onDate || onDate(x.at))
   return { n: list.length, ok: list.filter((x) => x.correct).length }
+}
+
+// ── 🧍 승강 정답률(혼자 푼 문항만) · 2026-11-24 ─────────────────────────────
+
+const pctOf = (r: number) => Math.round(r * 100)
+
+/** 최근 혼자 푼(힌트 안 본) 문항의 정답률 — 이 유형 기준, 최근 SOLO_WINDOW 문항 */
+export function soloRate(s: Pick<MasteryState, 'log'> | null | undefined): { n: number; ok: number; rate: number; hinted: number } {
+  const all = s?.log ?? []
+  const solo = all.filter((l) => !l.hinted).slice(-SOLO_WINDOW)
+  const ok = solo.filter((l) => l.correct).length
+  return { n: solo.length, ok, rate: solo.length ? ok / solo.length : 0, hinted: all.filter((l) => l.hinted).length }
+}
+
+/** 지금 정답률 판정 — 화면 안내용 */
+export function rateVerdict(rate: number): '올림' | '유지' | '내림' {
+  return rate >= RATE_UP ? '올림' : rate >= RATE_DOWN ? '유지' : '내림'
+}
+
+/** 앞으로 혼자 몇 문제를 연달아 맞혀야 정답률 90% 에 닿나(최근 SOLO_WINDOW 창이 밀려 나가는 것까지 셈) */
+export function needForUp(s: Pick<MasteryState, 'log'>): number {
+  const solo = (s.log ?? []).filter((l) => !l.hinted).map((l) => l.correct)
+  for (let k = 0; k <= SOLO_WINDOW; k++) {
+    const w = [...solo, ...Array(k).fill(true)].slice(-SOLO_WINDOW)
+    if (w.length && w.filter(Boolean).length / w.length >= RATE_UP) return k
+  }
+  return SOLO_WINDOW
 }

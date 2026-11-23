@@ -42,6 +42,8 @@ export interface AiVerdict {
   score?: number; maxScore?: number
   criteria?: { text: string; weight: number; got: number }[]
   feedback?: string          // 학생이 읽는 첨삭 (reason 은 선생님용)
+  basis?: string             // 학생용 점수 근거 한 줄(2026-11-24)
+  missing?: string[]         // 학생 답에 빠진 핵심 낱말(2026-11-24)
   rubric?: Omit<Rubric, 'id' | 'at' | 'by'>   // 이번에 새로 만들어진 루브릭 → 캐시에 저장한다
 }
 
@@ -79,6 +81,8 @@ export async function requestAiGrade(
     maxScore: typeof j.maxScore === 'number' ? j.maxScore : undefined,
     criteria: Array.isArray(j.criteria) ? j.criteria : undefined,
     feedback: j.feedback ? String(j.feedback) : undefined,
+    basis: j.basis ? String(j.basis) : undefined,
+    missing: Array.isArray(j.missing) ? j.missing.map((x: unknown) => String(x)) : undefined,
     rubric: j.rubric ?? undefined,
   }
 }
