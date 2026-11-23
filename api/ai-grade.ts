@@ -130,8 +130,13 @@ const SYSTEM_GRADE_R = `너는 한국 수학·과학 학원의 1차 채점관이
 만점이면 2)3)을 빼고 3~4문장으로 줄인다. 없는 실수를 지어내지 마라.
 판정 불가(verdict=null)면 feedback 을 빈 문자열로 둔다.
 
+[basis — 학생이 읽는 «점수 근거 한 줄» (2026-11-24 유튜브 조사 반영)]
+40자 안팎 한 문장. 어느 기준에서 몇 점을 받고 어디서 깎였는지만. 존댓말. 예: "원인은 맞게 썼지만 결과 설명이 빠져 2점이 깎였어요."
+[missing — 학생 답에 빠진 핵심 낱말]
+기준표·모범답안에 꼭 들어가야 하는데 학생 답에 **없는** 핵심 낱말(명사·용어·수치) 0~5개. 학생이 이미 쓴 말(뜻이 같은 다른 말 포함)은 넣지 마라. 만점이면 빈 배열.
+
 반드시 아래 JSON 한 줄로만 답한다(설명·코드블록 없이):
-{"verdict":false,"score":4,"got":[2,2,0,0],"reason":"판정 근거","confidence":"high","feedback":"학생용 첨삭"}`
+{"verdict":false,"score":4,"got":[2,2,0,0],"reason":"판정 근거","confidence":"high","feedback":"학생용 첨삭","basis":"점수 근거 한 줄","missing":["빠진 낱말"]}`
 
 // ══ 채점 규칙 2판 (2026-11-29 명수쌤 «정확도 수정») ══════════════════════════════
 // 대기 143건을 클로드가 직접 채점해 대 보니(보고서 .claude/작업현황/써밋온_정밀점검_1128/AI채점비교/)
@@ -580,6 +585,9 @@ export default async function handler(req: any, res: any) {
           out.maxScore = max
           out.criteria = rb!.criteria.map((c, i) => ({ text: c.text, weight: c.weight, got: okGot ? got[i] : 0 }))
           out.feedback = String(j.feedback ?? '').slice(0, 1200)
+          // ✍️ 점수 근거 한 줄·빠진 핵심 낱말(2026-11-24) — 없으면 화면이 기준표로 대신 만든다
+          if (j.basis) out.basis = String(j.basis).slice(0, 120)
+          if (Array.isArray(j.missing)) out.missing = j.missing.map((x: any) => String(x).slice(0, 20)).filter(Boolean).slice(0, 5)
           if (!rubric) out.rubric = rb   // 새로 만든 것만 돌려준다 → 클라이언트가 캐시에 저장
         }
       } catch { /* fallthrough */ }

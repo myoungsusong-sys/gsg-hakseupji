@@ -18,6 +18,8 @@ export interface AiMark {
   criteria?: { text: string; weight: number; got: number }[]
   feedback?: string         // 학생이 읽는 첨삭
   rubricAt?: string
+  basis?: string            // 점수 근거 한 줄(2026-11-24)
+  missing?: string[]        // 빠진 핵심 낱말(2026-11-24)
 }
 import { coursesForWorksheet, typeName } from '../../data/curriculum'
 import { problemCoursesOf } from '../../data/problemCourses'
@@ -36,6 +38,7 @@ import { fetchNote, clearNote, pushLive, type TeacherNote } from '../../lib/live
 import { pushReplay, type ReplaySession } from '../../lib/replay'
 import { noteSheet } from '../../lib/progFeed'
 import { authHeaders } from '../../lib/supabase'
+import EssayVerdict from '../../components/EssayVerdict'
 
 // ── 학습지 풀기 — 매쓰플랫 학생앱 풀이 화면 구조 ──────────────────
 // · 1문제씩 페이징: [←] N번 문제 / 총 M 문제 [→] + 문제 풀이 현황 토글(번호 칩 점프)
@@ -497,7 +500,8 @@ export default function StudentSolve() {
         if (done) {
           ai = { verdict: done.verdict, reason: done.reason, confidence: done.confidence, at: done.at }
           sc = { score: done.score, maxScore: done.maxScore, criteria: done.criteria,
-                 feedback: done.feedback, feedbackBy: done.feedback ? 'ai' : undefined, rubricAt: done.rubricAt }
+                 feedback: done.feedback, feedbackBy: done.feedback ? 'ai' : undefined, rubricAt: done.rubricAt,
+                 basis: done.basis, missing: done.missing }
         }
         // 관리 > 학생앱 설정의 「🤖 AI 1차 채점」 스위치를 실제로 따른다.
         // 🔴 예전에는 이 값을 읽는 코드가 없어서, 꺼둔 상태로도 AI 가 계속 호출됐다 (2026-08-13 수리).
@@ -505,7 +509,7 @@ export default function StudentSolve() {
           const { v, rubricAt } = await gradeWithRubric(q, a, workImg)
           ai = { verdict: v.verdict, reason: v.reason, confidence: v.confidence, at: new Date().toISOString() }
           sc = { score: v.score, maxScore: v.maxScore, criteria: v.criteria,
-                 feedback: v.feedback, feedbackBy: v.feedback ? 'ai' : undefined, rubricAt }
+                 feedback: v.feedback, feedbackBy: v.feedback ? 'ai' : undefined, rubricAt, basis: v.basis, missing: v.missing }
         } catch { /* AI 실패 — 판정 없이 선생님 승인 대기로 */ }
         results.push({
           itemId: q.id, typeId: q.typeId, studentAnswer: a, workImg, sec,
@@ -1032,6 +1036,7 @@ function WsSelfCheck({ p, value, onMark, onText, ai, onGraded, showAnswer = true
       const m: AiMark = {
         verdict: v.verdict, reason: v.reason, confidence: v.confidence, at: new Date().toISOString(),
         score: v.score, maxScore: v.maxScore, criteria: v.criteria, feedback: v.feedback, rubricAt,
+        basis: v.basis, missing: v.missing,
       }
       onGraded?.(m)
       setRevealed(true)
@@ -1079,40 +1084,11 @@ function WsSelfCheck({ p, value, onMark, onText, ai, onGraded, showAnswer = true
           {!!err && <span className="text-[11px] font-semibold text-clay">{err}</span>}
         </div>
       )}
-      {/* 채점 결과 — 맞았는지 틀렸는지 바로 알려준다 */}
+      {/* 채점 결과 — «AI 초벌 → 근거 한 줄 → 빠진 낱말 → 선생님 확정» 순서(2026-11-24 유튜브 조사 반영).
+          풀기 화면에서는 아직 제출 전이라 늘 «채점 보조(선생님 확인 전)» */}
       {ai && (
-        <div className={`grid gap-1 rounded-xl px-3 py-2 ${
-          ai.verdict === true ? 'bg-pine-soft' : ai.verdict === false ? 'bg-red-50' : 'bg-amber-soft'}`}>
-          <div className="flex flex-wrap items-center gap-2">
-            <b className={`text-sm ${
-              ai.verdict === true ? 'text-pine-dark' : ai.verdict === false ? 'text-clay' : 'text-amber'}`}>
-              {ai.verdict === true ? '○ 정답이에요!' : ai.verdict === false ? '✕ 틀렸어요' : '? AI가 판정하지 못했어요 — 선생님이 확인해요'}
-            </b>
-            {/* 부분점수 — 루브릭이 있을 때만. 옛 기록은 score 가 없어 이 뱃지가 안 뜬다 */}
-            {ai.score != null && ai.maxScore != null && (
-              <span className="rounded-lg bg-white px-2 py-0.5 text-sm font-black text-ink">
-                {ai.score} <span className="text-xs font-bold text-ink2">/ {ai.maxScore}점</span>
-              </span>
-            )}
-          </div>
-          {/* 기준별 획득 — 어디서 깎였는지 학생이 스스로 안다 */}
-          {!!ai.criteria?.length && (
-            <div className="grid gap-0.5 rounded-lg bg-white/70 px-2.5 py-1.5">
-              {ai.criteria.map((c, i) => (
-                <div key={i} className="flex items-start gap-1.5 text-[11px] leading-relaxed">
-                  <span className={c.got >= c.weight ? 'text-pine' : c.got > 0 ? 'text-amber' : 'text-clay'}>
-                    {c.got >= c.weight ? '○' : c.got > 0 ? '△' : '✕'}
-                  </span>
-                  <span className="grow text-ink2">{c.text}</span>
-                  <span className="shrink-0 font-bold text-ink2">{c.got}/{c.weight}</span>
-                </div>
-              ))}
-            </div>
-          )}
-          {/* 첨삭이 있으면 첨삭을, 없으면 예전처럼 판정 근거를 보여준다 */}
-          {!!(ai.feedback || ai.reason) && (
-            <span className="text-[11px] leading-relaxed text-ink2">{ai.feedback || ai.reason}</span>
-          )}
+        <div className="grid gap-1">
+          <EssayVerdict p={p} studentAnswer={typed} v={ai} />
           {ai.verdict === false && (
             <div className="mt-0.5 grid gap-1.5">
               <b className="text-xs text-clay">🖍 아래 정답을 <u>빨간펜으로 문제집에 직접</u> 적으세요.</b>

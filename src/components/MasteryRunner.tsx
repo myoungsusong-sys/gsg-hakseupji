@@ -22,7 +22,7 @@ import { answerUnit } from '../lib/mathAnswer'
 import {
   newMastery, normalizeMastery, step, passConcept, pickForFloor, conceptBlanks, topFloorOf,
   FLOOR_NAME, FLOOR_DESC, UP_STREAK, progressPercent,
-  WRONG_TAGS, dueRecheck, pickSolo, addSolo, finishRecheck,
+  WRONG_TAGS, dueRecheck, pickSolo, addSolo, finishRecheck, soloRate, rateVerdict, SOLO_RULE_MSG,
   type MasteryState, type ConceptBlank, type Floor, type WrongTag,
 } from '../lib/mastery'
 import HoedokPanel, { useHoedok } from './HoedokPanel'
@@ -146,6 +146,8 @@ export default function MasteryRunner({
   const [wrongStage, setWrongStage] = useState<WrongStage>('tag')
   const [wrongTag, setWrongTag] = useState<WrongTag | null>(null)
   const [soloDone, setSoloDone] = useState(false)
+  // 💡 풀기 전에 힌트를 봤나(2026-11-24) — 보고 맞히면 승강(연속 정답·혼자 정답률)에 안 들어간다
+  const [preHint, setPreHint] = useState(false)
 
   // ✏️ 문제 위 필기 (2026-10-09 명수쌤 「학생이 수학 승강제풀이를 패드로 하는데 풀이를 쓸 수 없대」)
   //    학습지 풀이 화면(StudentSolve)에는 펜 필기가 있는데 **승강제 화면에는 쓸 자리가 아예 없었다.**
@@ -231,7 +233,7 @@ export default function MasteryRunner({
       return
     }
     setPicked(null); setRevealed(false); setInput(''); setSel(''); setPartVals([]); setJudged(null)
-    setWrongStage('tag'); setWrongTag(null); setSoloDone(false)
+    setWrongStage('tag'); setWrongTag(null); setSoloDone(false); setPreHint(false)
     // 오늘 몫을 다 썼으면 다음 문제를 뽑지 않는다 — 뽑아 두면 servedIds 에 들어가 내일 그 문제를 잃는다
     if (cappedRef.current) { setCurrent(null); return }
     const kept = curKey ? readSticky<{ floor: number; n: number; pid: string }>(curKey) : undefined
@@ -316,7 +318,7 @@ export default function MasteryRunner({
   function mark(correct: boolean, tag?: WrongTag, base: MasteryState = state) {
     if (!current) return
     if (pendKey) try { localStorage.removeItem(pendKey) } catch { /* 무시 */ }
-    apply(step(base, current.id, correct, new Date().toISOString(), top, tag))
+    apply(step(base, current.id, correct, new Date().toISOString(), top, tag, preHint))
   }
 
   // 🧍 혼자 다시 풀어 보기에 낼 «같은 유형 다른 문제» (숫자·조건이 다른 쌍둥이 문항)
@@ -689,6 +691,24 @@ export default function MasteryRunner({
             )}
           </div>
 
+          {/* 💡 풀기 전 힌트(2026-11-24) — 봐도 되지만, 보고 맞힌 문제는 승강에 안 들어간다 */}
+          {judged === null && (
+            !preHint ? (
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <button type="button" data-testid="pre-hint" onClick={() => setPreHint(true)}
+                  className="rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-bold text-ink2 hover:bg-paper2">
+                  💡 막히면 힌트 보기
+                </button>
+                <span className="text-[11px] text-ink2">힌트를 보고 맞힌 문제는 승강에 안 들어가요 — {SOLO_RULE_MSG}</span>
+              </div>
+            ) : (
+              <div data-testid="pre-hint-box" className="mt-3 rounded-lg border border-amber/40 bg-amber/5 p-2.5 text-sm">
+                <span className="font-bold text-amber">힌트 </span><MathText text={hint} />
+                <p className="mt-1 text-[11px] text-ink2">이 문제는 힌트를 봤어요 — 맞혀도 연속 정답·혼자 푼 정답률에 들어가지 않아요.</p>
+              </div>
+            )
+          )}
+
           {/* 채점 — 학생이 답을 넣으면 **자동으로** 맞는지 보고 단계를 옮긴다 */}
           {judged === null && !isChoice && !isSelfGraded(current) && nParts > 0 && (
             <form className="mt-3 flex items-end gap-2"
@@ -890,6 +910,18 @@ function Frame({ typeName, studentId, typeId, state, top, sets, onClose, onPrint
             {top + 1}단계 중 {state.floor + 1}단계 · {FLOOR_NAME[state.floor]} · 연속 {state.streak}/{UP_STREAK}
             {state.log.length > 0 && ` · 지금까지 ${state.log.length}문제`}
           </p>
+          {(() => {
+            const r = soloRate(state)
+            if (!r.n) return null
+            const v = rateVerdict(r.rate)
+            return (
+              <p data-testid="solo-rate" className="text-[11px] text-ink2">
+                🧍 혼자 푼 정답률 <b className={v === '올림' ? 'text-pine-dark' : v === '유지' ? 'text-amber' : 'text-clay'}>{Math.round(r.rate * 100)}%</b>
+                {` (최근 ${r.n}문제 중 ${r.ok}문제${r.hinted ? ` · 힌트 보고 푼 ${r.hinted}문제 뺌` : ''})`}
+                {' · 90% 이상 올림 · 70~90% 유지 · 틀리면 개념부터'}
+              </p>
+            )
+          })()}
           {sets && (
             <p className="mt-0.5 text-[11px] font-semibold text-pine-dark">
               {sets.setNo}세트 · 오늘 {sets.done}/{sets.cap}문제
