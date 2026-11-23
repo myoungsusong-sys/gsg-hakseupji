@@ -115,8 +115,13 @@ def nz(s):
     s = str(s or '')
     s = re.sub(r'\$|\\(text|mathrm|left|right|,)|[{}]', '', s)
     s = s.replace('\\times', '×').replace('\\div', '÷').replace('\\pi', 'π').replace('\\circ', '°').replace('^\\circ', '°')
+    s = s.replace('−', '-').replace('－', '-').replace('＋', '+')
+    s = re.sub(r'\s*(와|과|및)\s*', ',', s) if re.fullmatch(r'[A-Za-z∠]{1,4}\s*(와|과|및)\s*[A-Za-z∠]{1,4}', s.strip()) else s
     s = re.sub(r'\s+', '', s).lower()
-    s = re.sub(r'(cm|㎝|m|kg|g|개|명|번|도|°|%|원|초|분|시간)$', '', s)
+    s = re.sub(r'(?<=\d)(cm|㎝|m|kg|g|개|명|번|도|°|%|원|초|분|시간)$', '', s)   # 수 뒤의 단위만 뗀다(«시간» 같은 낱말 답은 그대로)
+    m = re.fullmatch(r'∠([a-z])([a-z])([a-z])', s)
+    if m and m.group(1) > m.group(3):
+        s = '∠' + m.group(3) + m.group(2) + m.group(1)                            # ∠DAB = ∠BAD
     return s.strip('.。')
 
 
@@ -137,8 +142,34 @@ def words(s):
     return {re.sub(r'(은|는|이|가|을|를|의|에|로|와|과|도|이다|한다|된다|에서|으로)$', '', w) for w in ws}
 
 
+def kor_num(s):
+    """«0.66억»·«6,600만»·«약 46억 년» → 수. 없으면 None"""
+    m = re.search(r'(-?\d+(?:\.\d+)?)\s*(억|만|천)?', str(s or '').replace(',', ''))
+    if not m:
+        return None
+    v = float(m.group(1)) * {'억': 1e8, '만': 1e4, '천': 1e3}.get(m.group(2) or '', 1)
+    return v
+
+
+def drop_batchim(s):
+    """«크다»·«큰» 같은 꼴 바뀜 — 끝 «다»를 떼고 마지막 글자의 받침을 지운다(두 글자 이하 단답에만 씀)"""
+    s = re.sub(r'다$', '', s)
+    if not s:
+        return s
+    c = ord(s[-1])
+    if 0xAC00 <= c <= 0xD7A3:
+        c = 0xAC00 + ((c - 0xAC00) // 28) * 28
+    return s[:-1] + chr(c)
+
+
 def same(q, ai):
     key = str(q.get('answer', '')).strip()
+    # «A, B, C, D 중 두 가지» — AI 가 고른 것이 모두 목록 안이면 같음
+    m = re.match(r'^(.*?)\s*중\s*(\S+)\s*가지', key)
+    if m and not (q.get('choices') or q.get('kind') == '객관식'):
+        pool = {nz(x) for x in re.split(r'[,·/]', m.group(1)) if nz(x)}
+        got = [nz(x) for x in re.split(r'[,·/]', str(ai)) if nz(x)]
+        return bool(got) and all(g in pool for g in got), '단답(고르기)'
     if q.get('choices') or q.get('kind') == '객관식':
         return choice_no(key) == choice_no(ai), '번호'
     a, b = nz(key), nz(ai)
@@ -150,6 +181,11 @@ def same(q, ai):
         na, nb = nums(key), nums(ai)
         if na and na == nb:
             return True, '단답(수)'
+        ka, kb = kor_num(key), kor_num(ai)
+        if ka is not None and kb is not None and abs(ka - kb) <= 1e-9 * max(1, abs(ka)) and na:
+            return True, '단답(수·단위)'
+        if len(a) <= 3 and len(b) <= 3 and drop_batchim(a) == drop_batchim(b):
+            return True, '단답(꼴 바뀜)'
         return False, '단답'
     # 풀이형 — AI 최종 답의 수가 정답 글에 모두 있으면 같음, 수가 없으면 낱말 겹침
     nb = nums(ai)
