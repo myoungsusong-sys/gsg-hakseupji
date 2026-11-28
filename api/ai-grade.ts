@@ -182,7 +182,15 @@ export default async function handler(req: any, res: any) {
     workImageBase64, workMediaType,         // 학생 풀이 이미지 (선택)
     wantRubric,                             // true면 루브릭이 없을 때 만들어서 응답에 함께 돌려준다
     rubric,                                 // 캐시된 루브릭 {maxScore, criteria:[{text,weight}]}
+    model: reqModel,                        // 🧪 모델 비교 시험용(2026-11-29 명수쌤 «claude-haiku-5-5 시험해봐») — 아래 MODEL_OK 만 받는다
+    think: reqThink,                        // 🧪 5.5 전용: 'low' 면 생각 켜고(effort low), 그 밖엔 생각 끔
   } = await readBody(req)
+  // 🔒 허용 목록 밖의 모델은 무시하고 기본(4.5)으로 — 로그인한 누구든 비싼 모델을 부르지 못하게
+  const MODEL_OK = ['claude-haiku-4-5', 'claude-haiku-5-5']
+  const useModel = MODEL_OK.includes(String(reqModel)) ? String(reqModel) : 'claude-haiku-4-5'
+  const testRun = typeof reqModel === 'string' && reqModel.length > 0
+  const usage = { input: 0, output: 0, calls: 0 }
+  const t0 = Date.now()
 
   const quiz = mode === 'quiz'
   if (quiz) {
@@ -240,17 +248,26 @@ export default async function handler(req: any, res: any) {
   try {
     const client = new Anthropic({ apiKey: key })
     const ask = async (sys: string, cont: any[], maxTok: number) => {
-      const msg = await client.messages.create({
+      const params: any = {
         // 🔴 Haiku 4.5 는 output_config.effort 를 지원하지 않는다 — 넣으면 400
         //    ("This model does not support the effort parameter." 2026-08-06 라이브 실측)
-        model: 'claude-haiku-4-5',
+        model: useModel,
         max_tokens: maxTok,
         system: sys,
         messages: [{ role: 'user', content: cont }],
-      })
+      }
+      // 🧪 Haiku 5.5 는 생각이 기본으로 켜져(effort medium) max_tokens 를 생각이 먹는다 →
+      //    기본은 생각 끔(지금 4.5 와 같은 꼴), think:'low' 면 생각 켜고 글자 상한을 넉넉히
+      if (useModel === 'claude-haiku-5-5') {
+        if (reqThink === 'low') { params.thinking = { type: 'adaptive' }; params.output_config = { effort: 'low' }; params.max_tokens = maxTok + 4000 }
+        else params.thinking = { type: 'disabled' }
+      }
+      const msg: any = await client.messages.create(params)
+      usage.input += msg.usage?.input_tokens ?? 0; usage.output += msg.usage?.output_tokens ?? 0; usage.calls++
+      if (msg.stop_reason === 'refusal') throw new Error('AI가 이 문항 채점을 거절했습니다(refusal).')
       const t = msg.content
-        .filter((b): b is Anthropic.TextBlock => b.type === 'text')
-        .map(b => b.text).join('').trim()
+        .filter((b: any): b is Anthropic.TextBlock => b.type === 'text')
+        .map((b: Anthropic.TextBlock) => b.text).join('').trim()
       // 🔴 stop_reason 을 안 보면 잘림이 아래 JSON.parse 실패 → "AI 응답 형식 오류" 502 로
       //    둔갑해서, max_tokens 를 올려야 할 상황이 "모델이 이상한 걸 뱉었다"로 보인다.
       return { text: t, truncated: msg.stop_reason === 'max_tokens' }
@@ -363,6 +380,7 @@ export default async function handler(req: any, res: any) {
         : 'AI 응답 형식 오류' })
       return
     }
+    if (testRun) out._test = { model: useModel, think: useModel === 'claude-haiku-5-5' && reqThink === 'low' ? 'low' : 'off', usage, ms: Date.now() - t0 }
     res.status(200).json(out)
   } catch (e: any) {
     // Anthropic 크레딧 소진은 원문이 영문 JSON이라 화면에 그대로 뜨면 알아보기 어렵다 → 한글 안내로 바꾼다
