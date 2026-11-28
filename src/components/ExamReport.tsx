@@ -5,7 +5,9 @@ import type { Assignment, Grading, Student, Worksheet } from '../types'
    · 요약: 응시/미응시 · 평균 · 최고 · 최저 · 만점자
    · 학생별: 등수(동점은 같은 등수, 다음 등수는 건너뛴다) · 점수 · ○/✕/모름 · 제출 시각
    · 문항별 정답률: 낮은 것부터 — 다음 수업에서 다시 짚을 문항을 고르는 자리다
-   점수 규약은 학생앱 summaryOf 와 같다: 맞은 문항 ÷ 전체 문항 × 100 (반올림).
+   점수 규약은 학생앱 summaryOf 와 같다: 맞은 문항 ÷ 기록된 문항 × 100 (반올림).
+   2026-11-29 점수 기준 통일 — 새 제출은 미입력 문항도 blank(틀림)로 기록되므로 기록된 문항 = 전체 문항이다.
+   그 전 제출은 답 쓴 문항만 기록돼 있어 선생님 학습내역·학부모 화면·포인트와 같은 수로 나눈다.
    ⚠️ 부분점수(서술형 score)는 여기서 세지 않는다 — correct(만점)만 정답으로 센다. */
 
 function fmtTime(iso: string): string {
@@ -43,10 +45,11 @@ export default function ExamReport({ ws, students, assignments, gradings, onClos
       .map(({ st, g }) => {
         const correct = g.results.filter(r => r.correct).length
         const unknown = g.results.filter(r => r.unknown).length
+        const n = g.results.length
         return {
           st, g, correct, unknown,
-          wrong: total - correct,
-          score: total > 0 ? Math.round(correct / total * 100) : 0,
+          wrong: n - correct,
+          score: n > 0 ? Math.round(correct / n * 100) : 0,
         }
       })
       .sort((a, b) => b.score - a.score || a.st.name.localeCompare(b.st.name, 'ko'))

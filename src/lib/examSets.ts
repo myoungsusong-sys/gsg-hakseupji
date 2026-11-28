@@ -101,7 +101,7 @@ export function studentCourseResults(student: Student, worksheets: Worksheet[], 
     const correct = g ? g.results.filter(r => r.correct).length : 0
     const total = ws.problemIds.length
     const arr = byCourse.get(c) ?? []
-    arr.push({ ws, assigned, g, total, answered, correct, score: g && g.results.length ? Math.round(correct / total * 100) : null })
+    arr.push({ ws, assigned, g, total, answered, correct, score: g && g.results.length ? Math.round(correct / g.results.length * 100) : null })
     byCourse.set(c, arr)
   }
   const out: CourseResult[] = []
@@ -155,7 +155,7 @@ export function parentReportText(brand: string, student: Student, results: Cours
     L.push(`📝 ${r.course.label}`)
     for (const s of r.sheets) {
       const name = s.ws.title.replace(/^(내신대비|수업세트) \| /, '')
-      if (s.g && s.g.results.length) L.push(`· ${name} — ${s.total}문항 중 ${s.correct}개 정답 (${s.score}점)`)
+      if (s.g && s.g.results.length) L.push(`· ${name} — ${s.answered}문항 중 ${s.correct}개 정답 (${s.score}점)${s.answered < s.total ? ` · 미입력 ${s.total - s.answered}문항 채점 안 함` : ''}`)
       else L.push(`· ${name} — 아직 안 풂`)
     }
     if (r.answered) L.push(`= 푼 ${r.answered}문항 중 ${r.correct}개 정답 (정답률 ${pct(r.correct, r.answered)}%)`)

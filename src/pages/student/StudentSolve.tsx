@@ -454,12 +454,16 @@ export default function StudentSolve() {
       alert('답을 한 문제 이상 입력해주세요.'); return
     }
     const blank = list.length - answered.length
+    // 🔴 2026-11-29 점수 기준 통일 (명수쌤 «점수 기준 통일») — 답을 안 쓴 문항도 «틀림»으로 기록한다.
+    //    예전에는 답 쓴 문항만 기록해 학생 화면 72점(18/25)·선생님·학부모·포인트 75점(18/24)으로 갈렸고,
+    //    어려운 문제를 비워 두면 점수가 오르는 구멍이 있었다. 이제 모든 화면이 «기록된 문항 수»로 나눈다.
     const msg = blank > 0
-      ? `아직 답을 입력하지 않은 문제가 ${blank}개 있어요.\n답을 입력한 문제만 채점됩니다. 제출할까요?`
+      ? `아직 답을 입력하지 않은 문제가 ${blank}개 있어요.\n입력하지 않은 문제는 틀린 것으로 채점됩니다. 제출할까요?`
       : '제출할까요? 제출하면 바로 자동 채점됩니다.'
     if (!auto && !confirm(msg)) return
     const results: GradeResult[] = []
-    for (const q of answered) {
+    for (const q of list) {
+      if ((answers[q.id] ?? '').trim() === '') { results.push({ itemId: q.id, typeId: q.typeId, correct: false, blank: true }); continue }
       const a = answers[q.id].trim()
       const sec = secs[q.id] || undefined          // ⏱ 그 문항 풀이 시간(초)
       const sm = selfMarkOf(a)
@@ -512,7 +516,7 @@ export default function StudentSolve() {
     }
     upsertGrading(rec)
     void noteSheet({ id: me.id, name: me.name, mgmtId: me.mgmtId },
-      { kind: '학습지', title: ws!.title, subject: ws!.subject ?? '수학', answered: results.length, total: results.length,
+      { kind: '학습지', title: ws!.title, subject: ws!.subject ?? '수학', answered: answered.length, total: results.length,
         score: [results.filter(r => r.correct).length, results.length] })
     // 🎬 녹화 마감 — 제출 표시 후 업로드 완료까지 기다린다(실패 시 1회 재시도).
     // 화면 전환 후에는 재시도 기회가 없어서 여기서 확정해야 한다.

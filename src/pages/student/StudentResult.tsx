@@ -103,6 +103,7 @@ export default function StudentResult() {
   const anyOpen = cfg.showAnswer || cfg.showSolution || cfg.showVideo
   const shown = onlyWrong ? items.filter(x => !x.r?.correct) : items
   const wrongCount = g.results.filter(r => !r.correct).length
+  const blankN = g.results.filter(r => r.blank).length
   // 승강제로 갈 유형 수 — 확정 오답의 유형(같은 유형 여러 문제는 하나로)
   const wrongTypeCount = new Set(items.filter(x => x.r && !x.r.correct && !x.r.pending)
     .map(x => x.r!.typeId ?? x.p?.typeId).filter(Boolean)).size
@@ -248,9 +249,10 @@ export default function StudentResult() {
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-4 text-sm">
               <span className="rounded-xl bg-pine-soft px-4 py-2 font-black text-pine-dark">총점 {sum.score}점</span>
-              <span className="font-semibold text-clay">틀린 문제 {sum.wrong}</span>
+              <span className="font-semibold text-clay">틀린 문제 {sum.wrong}{blankN > 0 && <span className="ml-1 text-xs font-medium">(미입력 {blankN} 포함)</span>}</span>
               <span className="text-ink2">|</span>
               <span className="font-semibold text-pine-dark">맞은 문제 {sum.correct}</span>
+              {sum.skipped > 0 && <span className="text-xs text-ink2">미입력 {sum.skipped}문제는 채점에서 뺐어요</span>}
               {(() => {
                 // ⏱ 문항별 풀이 시간 합계 — 기록이 있는 문항이 하나라도 있을 때만
                 const tot = g.results.reduce((a, r) => a + (r.sec ?? 0), 0)

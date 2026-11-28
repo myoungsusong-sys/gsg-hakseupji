@@ -232,13 +232,17 @@ export function fmtHM(sec: number): string {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
 }
 
-// 채점 결과 요약 — 총점은 학습지 전체 문항 기준 (미응답 = 오답 취급)
+// 채점 결과 요약 — 점수 = 맞은 문항 ÷ «기록된» 문항 × 100 (2026-11-29 점수 기준 통일)
+//   선생님 학습내역·학부모 화면·카톡·포인트가 모두 g.results.length 로 나누므로 학생 화면도 같은 수로 나눈다.
+//   새 제출은 미입력 문항도 blank(틀림)로 기록돼 전체 문항이 분모가 된다(StudentSolve submit).
+//   skipped = 그 전 제출(«답을 입력한 문제만 채점됩니다» 시절)에서 기록이 없는 미입력 문항 수 — 표시만 한다.
 export function summaryOf(ws: Worksheet, g: Grading) {
-  const total = ws.problemIds.length
+  const total = g.results.length
   const correct = g.results.filter(r => r.correct).length
   const wrong = total - correct
   const score = total > 0 ? Math.round(correct / total * 100) : 0
-  return { total, correct, wrong, score }
+  const skipped = Math.max(0, ws.problemIds.length - total)
+  return { total, correct, wrong, score, skipped }
 }
 
 // ── 정답 표시 (WorksheetPanel SheetAnswer와 동일 규칙) ──────────
