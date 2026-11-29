@@ -372,10 +372,10 @@ export const SENT_SETS: SentSet[] = [
           "the remarkable multisensory world in which we live"
         ],
         "traps": [
-          "which",
-          "what"
+          "where",
+          "that"
         ],
-        "note": "전치사 + 관계대명사 in which (= where) + 완전한 절 — 3과 관계부사 / 4과 «a tube through which the viewer looks»."
+        "note": "전치사 + 관계대명사 in which (= where) + 완전한 절 — 3과 관계부사 / 4과 «a tube through which the viewer looks». in 뒤에는 where·that 을 못 써요."
       },
       {
         "id": "m2510-36-7",
@@ -391,7 +391,7 @@ export const SENT_SETS: SentSet[] = [
         ],
         "traps": [
           "either",
-          "which"
+          "where"
         ],
         "note": "both A and B — 3과 상관접속사 «Both people …». in which we eat (= where). 주어 the sounds(복수) → influence."
       },
