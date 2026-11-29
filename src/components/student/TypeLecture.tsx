@@ -32,8 +32,12 @@ export function useTypeLecture(typeId: string): TypeLectureInfo | null | undefin
   return v
 }
 
-export default function TypeLecture({ lecture, watched, onWatched, onNext }: {
+export default function TypeLecture({ lecture, watched, onWatched, onNext, startAt = 0, onProgress }: {
   lecture: TypeLectureInfo
+  /** ⏯ 지난번 본 곳(초) — 여기서부터 이어서 재생 (2026-11-29 윤자혜 선생님 «이어서를 눌러도 영상부터 시작») */
+  startAt?: number
+  /** 본 곳을 알려 준다(재생 중 몇 초마다·멈출 때). paused=true 면 멈춘 순간 */
+  onProgress?: (sec: number, paused: boolean) => void
   /** 예전에 끝까지 본 적이 있나 — 있으면 건너뛸 수 있다 */
   watched: boolean
   onWatched: () => void
@@ -44,6 +48,8 @@ export default function TypeLecture({ lecture, watched, onWatched, onNext }: {
   const [ended, setEnded] = useState(false)
   const [left, setLeft] = useState<number | null>(null)
   const canGo = watched || ended || !lecture.video
+  const lastTell = useRef(0)
+  const [resumed, setResumed] = useState<number | null>(null)
   return (
     <div>
       <p className="flex items-center gap-1.5 text-xs font-bold text-pine-dark">
@@ -53,21 +59,33 @@ export default function TypeLecture({ lecture, watched, onWatched, onNext }: {
       {lecture.video && (
         <video ref={vid} src={url(lecture.video)} controls playsInline preload="metadata"
           className="mt-3 aspect-video w-full rounded-xl bg-black object-contain"
+          onLoadedMetadata={(e) => {
+            const v = e.currentTarget
+            // 끝 10초 안이면 처음부터(다 본 것) — 그 앞이면 지난번 본 곳부터
+            if (startAt > 5 && (!v.duration || startAt < v.duration - 10)) { v.currentTime = startAt; maxT.current = startAt; setResumed(startAt) }
+          }}
           // 🔴 2026-11-28 윤자혜 선생님 «강의도 아는 부분은 빨리감기나 되돌리기를 마우스로 되게» —
           //    예전엔 처음 볼 때 안 본 곳으로 앞질러 가지 못하게 막았다. 이제 재생 막대로 앞뒤 어디든 옮길 수 있다.
           onTimeUpdate={(e) => {
             const v = e.currentTarget
             if (v.currentTime > maxT.current) maxT.current = v.currentTime
             if (v.duration) setLeft(Math.max(0, Math.ceil(v.duration - v.currentTime)))
+            if (onProgress && Math.abs(v.currentTime - lastTell.current) >= 5) { lastTell.current = v.currentTime; onProgress(v.currentTime, false) }
             // 🔴 2026-11-28 윤자혜 선생님 «다 봤는데도 넘어가지 않아요» — 태블릿은 영상이 끝 1~2초 앞에서 멈추면
             //    ended 신호가 안 와 단추가 영영 안 열렸다. 끝 3초 안에 닿으면 다 본 것으로 친다.
             if (!ended && v.duration && v.currentTime >= v.duration - 3) { setEnded(true); onWatched() }
           }}
           onPause={(e) => {
             const v = e.currentTarget
+            onProgress?.(v.currentTime, true)
             if (!ended && v.duration && v.currentTime >= v.duration - 3) { setEnded(true); onWatched() }
           }}
-          onEnded={() => { if (!ended) { setEnded(true); onWatched() } }} />
+          onEnded={() => { onProgress?.(0, true); if (!ended) { setEnded(true); onWatched() } }} />
+      )}
+      {resumed != null && (
+        <p className="mt-1 text-[11px] font-bold text-pine-dark">
+          ⏯ 지난번 본 곳({Math.floor(resumed / 60)}:{String(Math.floor(resumed % 60)).padStart(2, '0')})부터 이어서 재생합니다 — 처음부터 보려면 재생 막대를 맨 앞으로 옮기세요.
+        </p>
       )}
       {!!lecture.notes?.length && (
         <div className="mt-3">

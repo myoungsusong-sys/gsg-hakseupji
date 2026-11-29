@@ -69,8 +69,14 @@ export default function MasteryRunner({
   const s00 = normalizeMastery(initial, studentId, typeId)
   const noAnswer = !s00 || (s00.log.length === 0 && !s00.mastered)
   const preset = noAnswer && typeof startFloor === 'number' ? Math.max(0, Math.min(startFloor, topFloorOf(typeId, pool))) as MasteryState['floor'] : null
-  const [state, setState] = useState<MasteryState>(() => preset !== null ? { ...newMastery(studentId, typeId, preset), ...(s00?.lecDone ? { lecDone: true } : {}) }
-    : s00 ?? newMastery(studentId, typeId, 0))
+  const replay0 = !!s00?.lecReplay
+  const [state, setState] = useState<MasteryState>(() => {
+    const st = preset !== null ? { ...newMastery(studentId, typeId, preset), ...(s00?.lecDone ? { lecDone: true } : {}) }
+      : s00 ?? newMastery(studentId, typeId, 0)
+    if (!st.lecReplay) return st
+    const { lecReplay: _r, ...rest } = st; void _r
+    return rest
+  })
   // 🚪 시작 방식 고르기 (2026-11-26 명수쌤 «두가지 다 만들어줘 따로 개념부터 필요한 학생은 개념부터가게»)
   //    · 개념부터   — 0층(개념 강의·이론노트 → 빈칸)부터 차근차근 (종전 방식)
   //    · 대표문제부터 — 이 유형의 기준(표준) 문제부터. 틀리면 개념으로 내려가고, 맞히면 위로 (step 규칙 그대로)
@@ -118,7 +124,15 @@ export default function MasteryRunner({
   // 🔴 2026-11-29 윤자혜 선생님 «이어서를 눌러도 처음으로 돌아감» — 0층에 다시 들어오면 강의를 이미 봤어도(lecDone) 늘 강의 0:00부터,
   //    개념 빈칸도 늘 1번부터였다. → 다시 열 때는 강의를 본 학생이면 빈칸으로, 빈칸은 하던 번호(blankAt)부터 잇는다.
   //    (풀다가 틀려 0층으로 내려오는 순간은 종전대로 강의부터 — 2026-10-29 명수쌤 «틀리면 개념강의부터»)
-  const [lecStage, setLecStage] = useState<'lec' | 'blank'>(() => (state.floor === 0 && state.lecDone ? 'blank' : 'lec'))
+  const [lecStage, setLecStage] = useState<'lec' | 'blank'>(() => (state.floor === 0 && state.lecDone && !replay0 ? 'blank' : 'lec'))
+  // ⏯ 강의 본 곳 — 이 기기엔 5초마다(빠름), 학생 기록엔 멈출 때만(기기를 바꿔도 이어지게) 적는다
+  const lecKey = studentId && studentId !== 'me' ? `${studentId}:lec-at:${typeId}` : null
+  const lecStart = Math.max(state.lecAt ?? 0, (lecKey ? readSticky<number>(lecKey) : undefined) ?? 0)
+  const onLecProgress = (sec: number, paused: boolean) => {
+    const t = Math.floor(sec)
+    if (lecKey) writeSticky(lecKey, t)
+    if (paused) setState((s) => (s.lecAt === t ? s : { ...s, lecAt: t }))
+  }
 
   // 🪜 오늘 몫 — 하루 문제 수에 닿으면 그날은 여기서 멈춘다(= 한 세트). 2026-10-06 명수쌤 지시.
   //    과목을 가리지 않고 합쳐 센다. 지금 유형은 store 에 저장되기 전 값이 정확하니 직접 세어 더한다.
@@ -155,7 +169,7 @@ export default function MasteryRunner({
       if (opening) {
         // 다시 열기 — 강의를 봤으면 빈칸으로, 빈칸은 하던 번호부터 (위 lecStage 초기값과 같은 판정)
         setBlankIdx(typeof state.blankAt === 'number' && state.blankAt > 0 ? state.blankAt : 0)
-        setLecStage(state.lecDone ? 'blank' : 'lec')
+        setLecStage(state.lecDone && !replay0 ? 'blank' : 'lec')
       } else if (floorChanged) {
         setPicked(null); setRevealed(false); setInput(''); setSel(''); setPartVals([]); setJudged(null)
         setCurrent(null); setBlankIdx(0); setBlankShown(false); setLecStage('lec')
@@ -351,7 +365,7 @@ export default function MasteryRunner({
     return (
       <Frame typeName={typeName} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade}>
         {msg && <Banner event={event} msg={msg} />}
-        <TypeLecture lecture={lecture} watched={!!state.lecDone}
+        <TypeLecture lecture={lecture} watched={!!state.lecDone} startAt={lecStart} onProgress={onLecProgress}
           onWatched={() => setState((s) => (s.lecDone ? s : { ...s, lecDone: true }))}
           onNext={() => setLecStage('blank')} />
       </Frame>

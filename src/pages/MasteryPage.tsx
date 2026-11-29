@@ -330,8 +330,11 @@ export default function MasteryPage({ studentId: studentIdProp = 'me' }: { stude
   //    지난 풀이 기록(log)은 보고서에 남기고, 이미 낸 문항 목록만 비워 같은 문제도 다시 나오게 한다.
   const restartType = (id: string) => {
     const prev = masteries[`${studentId}|${id}`]
-    const fresh = { ...newMastery(studentId, id, 0), log: Array.isArray(prev?.log) ? prev!.log : [] }
+    // 🔴 2026-11-29 윤자혜 선생님 «이어서를 눌러도 영상부터» — 예전엔 «강의 본 표시»까지 지워 17분 강의를 다시 끝까지 봐야 넘어갔다.
+    //    본 표시는 남기고(건너뛰기 가능), 이번 한 번만 강의 화면부터 보여 준다(lecReplay).
+    const fresh = { ...newMastery(studentId, id, 0), log: Array.isArray(prev?.log) ? prev!.log : [], ...(prev?.lecDone ? { lecDone: true } : {}), lecReplay: true }
     setStartOverride((m) => ({ ...m, [id]: fresh }))
+    writeSticky(`${studentId}:lec-at:${id}`, 0)   // 처음부터는 강의도 0:00부터
     setTypeId(id)
   }
   const continueType = (id: string) => {
