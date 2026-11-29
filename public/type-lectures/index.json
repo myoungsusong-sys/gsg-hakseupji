@@ -3943,7 +3943,8 @@
  "exam2-kor-m22-hae-u2m1s0t0": {
   "title": "복합양식 자료 활용하여 쓰기 · O·X 확인",
   "video": "type-lectures/exam2-kor-m22-hae-u2m1s0t0.mp4",
-  "sec": 809
+  "sec": 762,
+  "판": "노트"
  },
  "exam2-kor-m22-hae-u2m1s0t1": {
   "title": "복합양식 자료 활용하여 쓰기 · 기본개념 확인",
@@ -4010,6 +4011,30 @@
   "title": "나머지정리(3) 이차식으로 나누었을 때의 나머지",
   "video": "type-lectures/16022.mp4",
   "sec": 919,
+  "판": "노트"
+ },
+ "123": {
+  "title": "광합성",
+  "video": "type-lectures/123.mp4",
+  "sec": 892,
+  "판": "노트"
+ },
+ "exam2-kor-m22-hae-u0m2s0t0": {
+  "title": "삶과 만나는 책 읽기 · O·X 확인",
+  "video": "type-lectures/exam2-kor-m22-hae-u0m2s0t0.mp4",
+  "sec": 759,
+  "판": "노트"
+ },
+ "exam2-kor-m22-hae-u0m2s0t1": {
+  "title": "삶과 만나는 책 읽기 · 기본개념 확인",
+  "video": "type-lectures/exam2-kor-m22-hae-u0m2s0t1.mp4",
+  "sec": 627,
+  "판": "노트"
+ },
+ "exam2-kor-m22-hae-u0m2s0t3": {
+  "title": "삶과 만나는 책 읽기 · 심화 문제",
+  "video": "type-lectures/exam2-kor-m22-hae-u0m2s0t3.mp4",
+  "sec": 681,
   "판": "노트"
  }
 }
