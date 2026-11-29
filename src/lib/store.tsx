@@ -14,6 +14,7 @@ import { coursesForWorksheet, defaultCurriculumForGrade, stripCountTag } from '.
 import { problemCoursesOf } from '../data/problemCourses'
 import { useAuthEmail } from './auth'
 import { isStudentEmail, matchStudentByEmail } from './role'
+import { diffItems, type ItemOpts } from './settingItems'
 import { cloud, loadAll, loadChanged, loadStudentsOnly, noteId, type CloudData, type CloudPatch, type LoadFail, type RowChange } from './backend'
 import { ALL, setBranch, useBranchScope } from './branch'
 
@@ -771,6 +772,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     else stateRef.current = u
     setState(u)
   }
+  // 🔴 2026-11-30 정밀점검 S9·T16: 공용 목록 설정은 통째 쓰기(setSetting) 대신 «바뀐 항목만» 서버 최신에 병합.
+  //    학생 두 명이 비슷한 때 «화면이 이상해요»를 보내거나, 선생님 둘이 상담·진도표·포인트를 비슷한 때 저장하면
+  //    늦게 쓴 쪽 배열이 앞사람 것을 지웠다. 앞뒤 화면 목록을 비교해 바뀐 항목·빠진 id 만 보낸다(settingItems.ts).
+  type ListKey = { [K in keyof Persisted]: Persisted[K] extends readonly { id: string }[] ? K : never }[keyof Persisted]
+  const saveList = <K extends ListKey>(key: K, next: Persisted[K], opts?: ItemOpts) => {
+    const prev = stateRef.current[key] as unknown as { id: string }[]
+    set(s => ({ ...s, [key]: next }))
+    const d = diffItems(prev ?? [], next as unknown as { id: string }[])
+    void cloud.mergeSettingItems(key, d.set, d.del, opts)
+  }
 
   // ── 지점 스코프 필터 ────────────────────────────────────────────────
   // 🔴 store.students 를 **여기서 통째로 덮는다**. 화면 20여 곳을 각각 고치는 대신
@@ -982,7 +993,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (book.trim()) one[subject] = book.trim(); else delete one[subject]
       const next = { ...cur, [school]: one }
       if (!Object.keys(one).length) delete next[school]
-      set(s => ({ ...s, schoolBooks: next })); cloud.setSetting('schoolBooks', next)
+      set(s => ({ ...s, schoolBooks: next })); cloud.mergeSettingKeys('schoolBooks', next[school] ? { [school]: one } : {}, next[school] ? [] : [school])
     },
     saveMastery: (studentId, typeId, st) => {
       const k = `${studentId}|${typeId}`
@@ -1001,11 +1012,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     saveSchoolExam: e => {
       const next = [...stateRef.current.schoolExams.filter(x => x.id !== e.id), e]
         .sort((a, b) => (a.days[0]?.date ?? '').localeCompare(b.days[0]?.date ?? ''))
-      set(s => ({ ...s, schoolExams: next })); cloud.setSetting('schoolExams', next)
+      saveList('schoolExams', next, { sort: 'examDate' })
     },
     removeSchoolExam: id => {
       const next = stateRef.current.schoolExams.filter(x => x.id !== id)
-      set(s => ({ ...s, schoolExams: next })); cloud.setSetting('schoolExams', next)
+      saveList('schoolExams', next, { sort: 'examDate' })
     },
     setRoutineCheck: (key, on) => {
       const cur = stateRef.current.routineChecks
@@ -1066,24 +1077,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         updatedAt: new Date().toISOString(),
       }
       const plans = [...stateRef.current.lecturePlans.filter(p => p.id !== plan.id), updated]
-      set(s => ({ ...s, lecturePlans: plans })); cloud.setSetting('lecturePlans', plans)
+      saveList('lecturePlans', plans)
     },
     addPointEntry: e => {
       const rec: PointEntry = { ...e, id: uid('pt') }
       const next = [...stateRef.current.pointEntries, rec]
-      set(s => ({ ...s, pointEntries: next })); cloud.setSetting('pointEntries', next)
+      saveList('pointEntries', next)
     },
     removePointEntry: id => {
       const next = stateRef.current.pointEntries.filter(x => x.id !== id)
-      set(s => ({ ...s, pointEntries: next })); cloud.setSetting('pointEntries', next)
+      saveList('pointEntries', next)
     },
     savePointSettlement: st => {
       const next = [...stateRef.current.pointSettlements.filter(x => x.id !== st.id), st]
-      set(s => ({ ...s, pointSettlements: next })); cloud.setSetting('pointSettlements', next)
+      saveList('pointSettlements', next)
     },
     setDailyConfig: (studentId, cfg) => {
       const next = { ...stateRef.current.dailyConfigs, [studentId]: cfg }
-      set(s => ({ ...s, dailyConfigs: next })); cloud.setSetting('dailyConfigs', next)
+      set(s => ({ ...s, dailyConfigs: next })); cloud.mergeSettingKeys('dailyConfigs', { [studentId]: cfg })
     },
     setDailyBook: (studentId, courseId) => {
       // 🔴 학년표(RAIL)가 안 맞는 학생이 있다 (2026-08-24 명수쌤: "유정무는 대수야,
@@ -1091,12 +1102,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       //    빈 문자열이면 지정을 지우고 학년 규칙으로 돌아간다.
       const next = { ...stateRef.current.dailyBooks }
       if (courseId) next[studentId] = courseId; else delete next[studentId]
-      set(s => ({ ...s, dailyBooks: next })); cloud.setSetting('dailyBooks', next)
+      set(s => ({ ...s, dailyBooks: next })); cloud.mergeSettingKeys('dailyBooks', courseId ? { [studentId]: courseId } : {}, courseId ? [] : [studentId])
     },
     saveCounsel: c => {
       const next = [...stateRef.current.counsels.filter(x => x.id !== c.id), c]
         .sort((a, b) => b.week.localeCompare(a.week))
-      set(s => ({ ...s, counsels: next })); cloud.setSetting('counsels', next)
+      saveList('counsels', next, { sort: 'weekDesc' })
     },
     setStudentAppConfig: cfg => {
       set(s => ({ ...s, studentAppConfig: cfg })); cloud.setSetting('studentAppConfig', cfg)
@@ -1110,44 +1121,44 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     addSavedReport: r => {
       const rec: SavedReport = { ...r, id: uid('rp'), createdAt: new Date().toISOString() }
       const next = [rec, ...stateRef.current.savedReports]
-      set(s => ({ ...s, savedReports: next })); cloud.setSetting('savedReports', next)
+      saveList('savedReports', next, { front: true })
     },
     removeSavedReport: id => {
       const next = stateRef.current.savedReports.filter(x => x.id !== id)
-      set(s => ({ ...s, savedReports: next })); cloud.setSetting('savedReports', next)
+      saveList('savedReports', next, { front: true })
     },
     addMyBook: b => {
       const rec: MyBook = { ...b, id: uid('bk'), createdAt: new Date().toISOString() }
       const next = [rec, ...stateRef.current.myBooks]
-      set(s => ({ ...s, myBooks: next })); cloud.setSetting('myBooks', next)
+      saveList('myBooks', next, { front: true })
       return rec.id
     },
     removeMyBook: id => {
       const next = stateRef.current.myBooks.filter(x => x.id !== id)
-      set(s => ({ ...s, myBooks: next })); cloud.setSetting('myBooks', next)
+      saveList('myBooks', next, { front: true })
     },
     addUpload: u => {
       const rec: UploadRec = { ...u, id: uid('up'), uploadedAt: new Date().toISOString(), status: '변환 대기' }
       const next = [rec, ...stateRef.current.uploads]
-      set(s => ({ ...s, uploads: next })); cloud.setSetting('uploads', next)
+      saveList('uploads', next, { front: true })
       return rec.id
     },
     setUploadStatus: (id, status) => {
       const next = stateRef.current.uploads.map(x => x.id === id ? { ...x, status } : x)
-      set(s => ({ ...s, uploads: next })); cloud.setSetting('uploads', next)
+      saveList('uploads', next, { front: true })
     },
     removeUpload: id => {
       const next = stateRef.current.uploads.filter(x => x.id !== id)
-      set(s => ({ ...s, uploads: next })); cloud.setSetting('uploads', next)
+      saveList('uploads', next, { front: true })
     },
     addSheetTemplate: t => {
       const rec: SheetTemplate = { ...t, id: uid('tpl'), createdAt: new Date().toISOString() }
       const next = [...stateRef.current.sheetTemplates, rec]
-      set(s => ({ ...s, sheetTemplates: next })); cloud.setSetting('sheetTemplates', next)
+      saveList('sheetTemplates', next)
     },
     removeSheetTemplate: id => {
       const next = stateRef.current.sheetTemplates.filter(x => x.id !== id)
-      set(s => ({ ...s, sheetTemplates: next })); cloud.setSetting('sheetTemplates', next)
+      saveList('sheetTemplates', next)
     },
     saveGrading: g => {
       const rec = carryResultAt({ ...g, id: uid('gr') }, stateRef.current.gradings)
@@ -1167,20 +1178,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
     setLecturePlan: p => {
       const next = [...stateRef.current.lecturePlans.filter(x => x.id !== p.id), p]
-      set(s => ({ ...s, lecturePlans: next })); cloud.setSetting('lecturePlans', next)
+      saveList('lecturePlans', next)
     },
     removeLecturePlan: id => {
       const next = stateRef.current.lecturePlans.filter(x => x.id !== id)
-      set(s => ({ ...s, lecturePlans: next })); cloud.setSetting('lecturePlans', next)
+      saveList('lecturePlans', next)
     },
     saveBugReport: r => {
       // 보고는 쌓이기만 하면 못 본다 — 클라우드 한곳에 모아 선생님 화면에서 확인·처리한다
       const next = [...stateRef.current.bugReports.filter(x => x.id !== r.id), r].slice(-200)
-      set(s => ({ ...s, bugReports: next })); cloud.setSetting('bugReports', next)
+      saveList('bugReports', next, { cap: 200 })
     },
     saveSolveFeedback: f => {
       const next = [...stateRef.current.solveFeedbacks.filter(x => x.id !== f.id), f]
-      set(s => ({ ...s, solveFeedbacks: next })); cloud.setSetting('solveFeedbacks', next)
+      saveList('solveFeedbacks', next)
     },
     addBranch: b => {
       const id = uid('br')

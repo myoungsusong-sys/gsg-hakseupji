@@ -3,6 +3,7 @@ import type { MasteryState } from './mastery'
 import type { Retries } from './masteryRetry'
 import * as outbox from './outbox'
 import type { AssignmentCmd } from './assignmentCmds'
+import type { ItemOpts } from './settingItems'
 import type {
   AcademyProfile, Assignment, Branch, BugReport, Counsel, DailyConfig, DailyNote, DiffMatrix, Grading, LecturePlan, MyBook, MyList, PointEntry, PointSettlement, Problem, SavedReport, SheetTemplate, SolveFeedback, Student, Teacher, StudentAppConfig, UploadRec, Workbook, WBItem, Worksheet, SchoolExam,
 } from '../types'
@@ -300,6 +301,13 @@ export const cloud = {
   async mergeSettingKeys(key: string, set: Record<string, unknown>, del: string[] = []): Promise<boolean> {
     if (!supabase) return true
     return outbox.writeKeyMerge(T.settings, key, set, del)
+  },
+  // 🔴 2026-11-30 정밀점검 S9·T16: 공용 목록 설정(신고·피드백·시험 일정·상담·진도표·포인트 …)은 바뀐 항목만 —
+  //    서버 최신에 id 로 병합(CAS)해 저장한다. 통째로 쓰면 비슷한 때 저장한 두 기기 중 앞의 것이 사라진다 (outbox imerge).
+  async mergeSettingItems(key: string, set: { id: string }[], del: string[] = [], opts: ItemOpts = {}): Promise<boolean> {
+    if (!supabase) return true
+    if (!set.length && !del.length) return true
+    return outbox.writeItemMerge(T.settings, key, set, del, opts)
   },
   // 🔴 배정(assignments)만은 setSetting(통짜 배열, 마지막 쓰기가 이김)을 쓰면 안 된다 —
   //    두 기기가 동시에 배정하면 한쪽이 통째로 사라진다(2026-08-15 강리원 배정 유실).

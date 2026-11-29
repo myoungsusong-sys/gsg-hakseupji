@@ -22,6 +22,7 @@
 import { supabase } from './supabase'
 import { applyAssignmentCmds, ASSIGN_KEY, ASSIGN_TABLE, type AssignmentCmd } from './assignmentCmds'
 import type { Assignment } from '../types'
+import { mergeItems, type ItemOpts } from './settingItems'
 
 export type PendingOp =
   | { kind: 'upsert'; table: string; id: string; data: unknown; at: string }
@@ -33,6 +34,8 @@ export type PendingOp =
   //    «바꾼 칸만» 보낸다 — 보낼 때 서버 최신을 읽어 그 칸만 고쳐 CAS 로 쓴다. 예전처럼 객체를 통째로 쓰면
   //    승강제를 동시에 푸는 학생들이 서로의 진행을 옛 값으로 덮어써 «처음 단계로» 되돌아갔다.
   | { kind: 'kmerge'; table: string; id: string; set: Record<string, unknown>; del: string[]; at: string }
+  // 🔴 2026-11-30 정밀점검 S9·T16: 공용 목록 설정은 «바뀐 항목만» 보낸다 — 서버 최신에 id 로 넣고/고치고/빼서 CAS (settingItems.ts)
+  | { kind: 'imerge'; table: string; id: string; set: { id: string }[]; del: string[]; opts: ItemOpts; at: string }
 
 export interface OutboxStatus {
   pending: number        // 아직 못 올린 쓰기 건수
@@ -110,6 +113,7 @@ async function send(op: PendingOp): Promise<string | null> {
     }
     if (op.kind === 'aops') return casMergeAssignments(op.cmds)
     if (op.kind === 'kmerge') return casMerge(op.table, op.id, cur => mergeKeys(cur, op.set, op.del))
+    if (op.kind === 'imerge') return casMerge(op.table, op.id, cur => mergeItems(cur, op.set, op.del, op.opts))
     const { error } = await supabase.from(op.table)
       .upsert({ id: op.id, data: op.data, updated_at: new Date().toISOString() })
     return error ? error.message : null
@@ -256,6 +260,31 @@ export async function writeKeyMerge(table: string, id: string, set: Record<strin
 }
 
 /**
+ * 목록 설정의 항목 몇 개만 바꾼다(위 imerge). 같은 칸에 아직 못 보낸 변경이 있으면 **이어 붙인다**.
+ */
+export async function writeItemMerge(table: string, id: string, set: { id: string }[], del: string[], opts: ItemOpts): Promise<boolean> {
+  const k = keyOf(table, id)
+  const prev = ops.get(k)
+  const at = new Date().toISOString()
+  let op: PendingOp
+  if (prev?.kind === 'imerge') {
+    const setIds = new Set(set.map(x => x.id))
+    const delIds = new Set(del)
+    // 앞서 넣으려던 것 중 이번에 지우거나 다시 고친 것은 빼고, 이번 것을 뒤에 잇는다(순서 = 일어난 순서)
+    const s2 = [...prev.set.filter(x => !setIds.has(x.id) && !delIds.has(x.id)), ...set]
+    const d2 = [...new Set([...prev.del, ...del])].filter(d => !setIds.has(d))
+    op = { ...prev, set: s2, del: d2, opts, at }
+  } else if (prev?.kind === 'upsert') {
+    // 옛 방식(통째 쓰기)이 아직 대기 중이면 그 위에 얹어 통째 쓰기로 — 대기분을 잃지 않는다
+    const d = prev.data as { __id?: string; value?: unknown }
+    op = { ...prev, data: { __id: id, value: mergeItems(d?.value, set, del, opts) }, at }
+  } else {
+    op = { kind: 'imerge', table, id, set, del, opts, at }
+  }
+  return enqueueAndSend(k, op)
+}
+
+/**
  * 🔴 클라우드에서 읽어 온 행 위에 아직 못 올린 대기분을 덮어씌운다.
  * 이게 없으면 큐에 잘 담아 놓고도 화면에서는 채점이 사라진 것처럼 보인다(위 ③).
  */
@@ -282,6 +311,11 @@ export function applyTo(
       // 칸 변경도 클라우드 값 위에 얹는다 — 다른 학생의 칸을 화면에서 안 지운다
       const cur = (byId.get(o.id)?.data as { value?: unknown } | undefined)?.value
       byId.set(o.id, { id: o.id, data: { __id: o.id, value: mergeKeys(cur, o.set, o.del) } })
+    }
+    else if (o.kind === 'imerge') {
+      // 항목 변경도 클라우드 목록 위에 얹는다 — 다른 기기가 넣은 신고·상담을 화면에서 안 지운다
+      const cur = (byId.get(o.id)?.data as { value?: unknown } | undefined)?.value
+      byId.set(o.id, { id: o.id, data: { __id: o.id, value: mergeItems(cur, o.set, o.del, o.opts) } })
     }
     else byId.set(o.id, { id: o.id, data: o.data })
   }
