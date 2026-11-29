@@ -3968,7 +3968,8 @@
  "exam2-kor-m22-hae-u2m1s0t2": {
   "title": "복합양식 자료 활용하여 쓰기 · 개념 문제",
   "video": "type-lectures/exam2-kor-m22-hae-u2m1s0t2.mp4",
-  "sec": 896
+  "sec": 568,
+  "판": "노트"
  },
  "exam2-kor-m22-hae-u2m1s0t3": {
   "title": "복합양식 자료 활용하여 쓰기 · 심화 문제",
@@ -4004,5 +4005,11 @@
   "title": "이해하기 쉽게 발표하기 · 심화 문제",
   "video": "type-lectures/exam2-kor-m22-hae-u3m1s0t3.mp4",
   "sec": 692
+ },
+ "16022": {
+  "title": "나머지정리(3) 이차식으로 나누었을 때의 나머지",
+  "video": "type-lectures/16022.mp4",
+  "sec": 919,
+  "판": "노트"
  }
 }
