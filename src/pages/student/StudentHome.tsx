@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import MasteryQueue, { RecentWrongShortcut } from '../../components/MasteryQueue'
+import { RetryCard } from '../../components/RetryRunner'
 import { stateToStart } from '../../lib/wrongTypes'
 import { Link, useNavigate } from 'react-router-dom'
 import type { Grading } from '../../types'
@@ -235,6 +236,8 @@ export default function StudentHome() {
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_330px] lg:items-start">
         {/* ── 좌측 본문 ── */}
         <div className="grid min-w-0 gap-5">
+          {/* 🔁 지난 시간 틀린 문제 다시 풀기 — 수업 시작하면 이것부터 (2026-11-29 명수쌤, lib/masteryRetry.ts) */}
+          <RetryCard studentId={me.id} />
           {/* 💰 이번 달 저금통 — 공부한 만큼 쌓이고, 월말에 현금으로 받는다 */}
           <PiggyBank studentId={me.id} timetable={students.find(s => s.id === me.id)?.timetable}
             ttChecks={ttChecks} gradings={gradings} pointEntries={pointEntries} today={today} />

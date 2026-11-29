@@ -1,5 +1,6 @@
 import { supabase } from './supabase'
 import type { MasteryState } from './mastery'
+import type { Retries } from './masteryRetry'
 import * as outbox from './outbox'
 import type { AssignmentCmd } from './assignmentCmds'
 import type {
@@ -53,6 +54,7 @@ export interface CloudData {
   routineChecks: Record<string, true>          // ✅ 선생님 하루 루틴 체크 (settings 'routineChecks', 키=`강사키|날짜|항목id`)
   schoolExams: SchoolExam[]                    // 🏫 학교 시험 일정 (settings 'schoolExams')
   masteries: Record<string, MasteryState>      // 🪜 유형 마스터 진행상태 (settings 'masteries', 키=`학생id|유형id`)
+  masteryRetries: Retries                      // 🔁 지난 시간 틀린 문제 다시 풀기 (settings 'masteryRetries', 키=`학생id|날짜`, lib/masteryRetry.ts)
   schoolBooks: Record<string, Record<string, string>>  // 🏫 학교별 교과서 (settings 'schoolBooks', 키=학교명 → 과목 → 교과서)
   pointEntries: PointEntry[]                   // 포인트 수동/학부모 항목 (settings 'pointEntries')
   pointSettlements: PointSettlement[]
@@ -136,7 +138,7 @@ const SETTING_DEFAULT: Partial<Record<keyof CloudData, unknown>> = {
   favorites: [], diffMatrix: null, assignments: [], dailyConfigs: {}, dailyBooks: {}, counsels: [],
   studentAppConfig: null, klassOrder: [], academyProfile: null, savedReports: [], myBooks: [], uploads: [],
   sheetTemplates: [], lecturePlans: [], solveFeedbacks: [], bugReports: [], teachers: [], branches: [],
-  lectureLog: {}, ttChecks: {}, reviewChecks: {}, routineChecks: {}, schoolExams: [], masteries: {}, schoolBooks: {},
+  lectureLog: {}, ttChecks: {}, reviewChecks: {}, routineChecks: {}, schoolExams: [], masteries: {}, masteryRetries: {}, schoolBooks: {},
   pointEntries: [], pointSettlements: [],
 }
 
@@ -247,6 +249,7 @@ export async function loadAll(opts?: { gradingsOf?: string | null }): Promise<(C
     routineChecks: (settingsMap.get('routineChecks') as Record<string, true>) ?? {},
     schoolExams: (settingsMap.get('schoolExams') as SchoolExam[]) ?? [],
     masteries: (settingsMap.get('masteries') as CloudData['masteries']) ?? {},
+    masteryRetries: (settingsMap.get('masteryRetries') as CloudData['masteryRetries']) ?? {},
     schoolBooks: (settingsMap.get('schoolBooks') as CloudData['schoolBooks']) ?? {},
     pointEntries: (settingsMap.get('pointEntries') as PointEntry[]) ?? [],
     pointSettlements: (settingsMap.get('pointSettlements') as PointSettlement[]) ?? [],
@@ -344,6 +347,7 @@ export const cloud = {
       Object.keys(local.routineChecks ?? {}).length ? this.setSetting('routineChecks', local.routineChecks) : Promise.resolve(),
       (local.schoolExams ?? []).length ? this.setSetting('schoolExams', local.schoolExams) : Promise.resolve(),
       Object.keys(local.masteries ?? {}).length ? this.setSetting('masteries', local.masteries) : Promise.resolve(),
+      Object.keys(local.masteryRetries ?? {}).length ? this.setSetting('masteryRetries', local.masteryRetries) : Promise.resolve(),
       Object.keys(local.schoolBooks ?? {}).length ? this.setSetting('schoolBooks', local.schoolBooks) : Promise.resolve(),
       (local.pointEntries ?? []).length ? this.setSetting('pointEntries', local.pointEntries) : Promise.resolve(),
       (local.pointSettlements ?? []).length ? this.setSetting('pointSettlements', local.pointSettlements) : Promise.resolve(),

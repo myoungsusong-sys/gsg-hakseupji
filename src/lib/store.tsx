@@ -7,6 +7,7 @@ import type {
 import { DEFAULT_DIFF_MATRIX, DEFAULT_SHEET_OPTIONS, DEFAULT_STUDENT_APP_CONFIG, isScheduledLater } from '../types'
 import { SEED_PROBLEMS } from '../data/problems'
 import type { MasteryState } from './mastery'
+import { addRetryResult, retryKey, staleRetryKeys, type Retries, type RetryItem } from './masteryRetry'
 import { loadWbMatch, deriveWBItems, courseOfGrade, type MatchData } from '../data/wbMatch'
 import { loadPool } from '../data/pool'
 import { coursesForWorksheet, defaultCurriculumForGrade, stripCountTag } from '../data/curriculum'
@@ -61,6 +62,8 @@ interface Persisted {
   schoolExams: SchoolExam[]
   /** 🪜 유형 마스터 진행상태 — 키는 `학생id|유형id`. 기기를 바꿔도 이어서 올라간다 */
   masteries: Record<string, MasteryState>
+  /** 🔁 지난 시간 틀린 문제 다시 풀기 — 키는 `학생id|날짜` (lib/masteryRetry.ts) */
+  masteryRetries: Retries
   /** 🏫 학교별 교과서 — `학교명` → 과목 → 교과서(출판사·저자). 국어·영어는 학교마다 다르다 */
   schoolBooks: Record<string, Record<string, string>>
   pointEntries: PointEntry[]
@@ -90,6 +93,7 @@ const EMPTY: Persisted = {
   routineChecks: {},
   schoolExams: [],
   masteries: {},
+  masteryRetries: {},
   schoolBooks: {},
   pointEntries: [],
   pointSettlements: [],
@@ -165,6 +169,8 @@ interface Store extends Persisted {
   saveSchoolExam: (e: SchoolExam) => void
   removeSchoolExam: (id: string) => void
   saveMastery: (studentId: string, typeId: string, st: MasteryState) => void
+  /** 🔁 지난 시간 틀린 문제 다시 풀기 — 결과 한 개를 그날 기록에 더한다(묵은 기록은 같이 지운다) */
+  saveRetryResult: (studentId: string, day: string, fromDay: string, item: RetryItem) => void
   setSchoolBook: (school: string, subject: string, book: string) => void
   // 포인트 — 수동 가감(선생님)·학부모 용돈 등록, 월말 정산 저장
   addPointEntry: (e: Omit<PointEntry, 'id'>) => void
@@ -264,6 +270,7 @@ function fromCloud(r: CloudData & { __failed?: LoadFail }, prev?: Persisted): Pe
     routineChecks: keep('routineChecks', r.routineChecks ?? {}, f.settings),
     schoolExams: keep('schoolExams', r.schoolExams ?? [], f.settings),
     masteries: keep('masteries', r.masteries ?? {}, f.settings),
+    masteryRetries: keep('masteryRetries', r.masteryRetries ?? {}, f.settings),
     schoolBooks: keep('schoolBooks', r.schoolBooks ?? {}, f.settings),
     pointEntries: keep('pointEntries', r.pointEntries ?? [], f.settings),
     pointSettlements: keep('pointSettlements', r.pointSettlements ?? [], f.settings),
@@ -350,7 +357,7 @@ function toCloud(s: Persisted): CloudData {
     myBooks: s.myBooks, uploads: s.uploads, sheetTemplates: s.sheetTemplates,
     lecturePlans: s.lecturePlans, solveFeedbacks: s.solveFeedbacks, teachers: s.teachers, branches: s.branches,
     bugReports: s.bugReports,
-    lectureLog: s.lectureLog, ttChecks: s.ttChecks, reviewChecks: s.reviewChecks, routineChecks: s.routineChecks, schoolExams: s.schoolExams, masteries: s.masteries, schoolBooks: s.schoolBooks,
+    lectureLog: s.lectureLog, ttChecks: s.ttChecks, reviewChecks: s.reviewChecks, routineChecks: s.routineChecks, schoolExams: s.schoolExams, masteries: s.masteries, masteryRetries: s.masteryRetries, schoolBooks: s.schoolBooks,
     pointEntries: s.pointEntries, pointSettlements: s.pointSettlements,
   }
 }
@@ -668,7 +675,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     // 학생 기기: 반 전체가 같이 쓰는 큰 설정 행(승강제 진행·체크표·피드백 등)은 1분에 한 번만 다시 받는다.
     // 학생 본인 칸은 이 기기가 쓴 것이라 이미 최신이고, 남의 칸은 학생 화면에 안 쓰인다.
     // (승강제를 반 전체가 풀면 한 문제마다 이 행이 바뀌어, 그때마다 전 기기가 큰 행을 다시 받게 된다)
-    const SLOW_FOR_STUDENT = new Set(['masteries', 'lectureLog', 'ttChecks', 'reviewChecks', 'routineChecks', 'solveFeedbacks',
+    const SLOW_FOR_STUDENT = new Set(['masteries', 'masteryRetries', 'lectureLog', 'ttChecks', 'reviewChecks', 'routineChecks', 'solveFeedbacks',
       'bugReports', 'pointEntries', 'pointSettlements', 'counsels', 'savedReports', 'uploads'])
     const SLOW_MS = 60_000
     const slow = new Set<string>()
@@ -981,6 +988,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const k = `${studentId}|${typeId}`
       const next = { ...stateRef.current.masteries, [k]: st }
       set(s => ({ ...s, masteries: next })); cloud.mergeSettingKeys('masteries', { [k]: st })
+    },
+    saveRetryResult: (studentId, day, fromDay, item) => {
+      const cur = stateRef.current.masteryRetries
+      const k = retryKey(studentId, day)
+      const one = addRetryResult(cur[k], studentId, day, fromDay, item)
+      const stale = staleRetryKeys(cur, studentId, day).filter(x => x !== k)
+      const next = { ...cur, [k]: one }
+      for (const x of stale) delete next[x]
+      set(s => ({ ...s, masteryRetries: next })); cloud.mergeSettingKeys('masteryRetries', { [k]: one }, stale)
     },
     saveSchoolExam: e => {
       const next = [...stateRef.current.schoolExams.filter(x => x.id !== e.id), e]

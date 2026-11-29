@@ -7,6 +7,7 @@ import { coursesForWorksheet, courseIdOfType, typeName, stripCountTag } from '..
 import { problemCoursesOf } from '../../data/problemCourses'
 import ProblemContent from '../ProblemContent'
 import MathText from '../MathText'
+import RetryReviewPanel from './RetryReviewPanel'
 
 // ❌ 틀린 문제 — 2026-11-26 명수쌤 «학생들이 풀다가 틀리면 선생님앱에 틀린문제와 정답해설을 선생님이 볼 수 있게.
 //    선생님이 학생을 불러서 설명할 때 미리 한번 보고 하면 수월하니까»
@@ -61,6 +62,9 @@ export default function WrongReviewPanel({ student }: { student: Student }) {
 
   let lastDay = ''
   return (
+    <>
+    {/* 🔁 지난 시간 틀린 문제 다시 풀기 결과 (2026-11-29) */}
+    <RetryReviewPanel student={student} />
     <section className="rounded-2xl border border-line bg-white p-5">
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <h2 className="text-base font-black">❌ {student.name} — 틀린 문제</h2>
@@ -120,5 +124,6 @@ export default function WrongReviewPanel({ student }: { student: Student }) {
         </div>
       )}
     </section>
+    </>
   )
 }
