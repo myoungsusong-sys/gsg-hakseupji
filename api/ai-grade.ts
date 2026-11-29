@@ -143,11 +143,16 @@ const SYSTEM_GRADE_R = `너는 한국 수학·과학 학원의 1차 채점관이
 const SAME_ANSWER = `[같은 답으로 본다 — 학생은 휴대폰 자판으로 답을 친다]
 - 기호를 글로 쓴 것은 기호와 같다: 각B=∠B, 선분AB=AB(위 줄), 삼각형ABC=△ABC, 루트3=√3, 파이=π, 도=°, 평행=∥, 수직=⊥, 3분의2=2/3.
 - 선분·직선의 두 끝 순서는 상관없다(선분 AB = 선분 BA). 대소문자·띄어쓰기·마침표 차이도 상관없다(선분pr = 선분 PR).
+- 선분 이름이 정답과 거꾸로여도 맞다: 정답 «BA» 에 학생 «선분AB»·«AB» → 맞음(같은 선분이다).
+- 빈칸 앞뒤에 기호(∠·△·선분 줄·단위)가 이미 인쇄돼 있으면 학생은 글자만 써도 맞다: 빈칸이 «∠( )» 이고 정답 ∠B 면 «B» 도 맞음.
 - 값이 같으면 꼴이 달라도 같다: 39/2 = 19.5 = 19과 1/2, 120/11 = 10과 10/11, 0.5 = 1/2.
+  답 앞뒤에 붙인 말도 상관없다: 정답 «6시 120/11분» 에 학생 «6시10과10/11분» → 맞음.
+  **값이 같은데 꼴(대분수·가분수·소수·붙인 말)을 이유로 틀리게 하지 마라.** 문제가 «기약분수로·소수로»처럼 꼴을 정한 경우에만 꼴을 본다.
 - 문제가 단위를 정해 줬으면 단위를 빼거나 붙여도 같다(19.5 = 19.5cm).
 - x=68, y=90 = x:68, y:90 = (68, 90)(문제가 x, y 순서로 물을 때). O/X = ○/×. 보기 번호 4 = ④.
 - 순서 없이 여러 개를 묻는 답은 순서가 달라도 같다.
-- 단, 뜻이 바뀌는 차이는 다른 답이다: 합동·닮음에서 꼭짓점 대응 순서(△ACD ≠ △ADC), 부호, 다른 값, 다른 낱말.`
+- 단, 뜻이 바뀌는 차이는 다른 답이다: 부호, 다른 값, 다른 낱말(«밑각» ≠ «두 내각»).
+  합동·닮음 삼각형은 꼭짓점 대응 순서까지 같아야 한다: 정답 «△ACD» 에 학생 «삼각형ADC» → 틀림.`
 
 const READ_FIRST = `[순서 — 이 순서대로 하고, JSON 의 key·student 칸에 적는다]
 1) key: 정답을 칸별로 적는다. 정답 텍스트나 기준표 문구에 정답이 있으면 그것을, 없으면 정답 이미지(없으면 해설 이미지)에 적힌 최종 답을 그대로 옮긴다. 문제 글만 보고 정답을 짐작하지 마라.
@@ -157,6 +162,8 @@ const READ_FIRST = `[순서 — 이 순서대로 하고, JSON 의 key·student �
 const SHORT_RULE = `[단답 문항 — 문제 글이 풀이 과정·이유·설명·증명을 요구하지 않는 문항]
 값·식·낱말·기호·O/X·보기 번호를 쓰는 문항과 빈칸 채우기((가)(나)(다)·□)가 여기다.
 - 최종 답만 본다. 칸마다 정답과 같으면 그 칸은 맞은 것이다. 과정을 안 썼다는 이유로 감점하지 않는다.`
+
+const PLAIN_OUT = `[JSON 글자] 수식은 일반 글자로 쓴다(∠B, △ABC, √3, 2/3, x^2). 백슬래시(\\)·LaTeX(\\angle, \\overline, $…$)를 쓰지 마라 — JSON 이 깨진다.`
 
 const NULL_RULE = `[판정 불가(null)는 정말 못 볼 때만]
 학생이 글로 쓴 답이 있으면 반드시 true/false 로 판정한다. «풀이 이미지가 없어서»는 판정 불가 사유가 아니다.
@@ -180,6 +187,7 @@ ${SHORT_RULE}
 ${NULL_RULE}
 
 - reason 은 선생님이 3초 안에 읽을 1~2문장(존댓말, 핵심만).
+${PLAIN_OUT}
 - 반드시 아래 JSON 한 줄로만 답한다(설명·코드블록 없이):
 {"key":"정답(칸별)","student":"학생 답(칸별)","verdict":true,"reason":"판정 근거","confidence":"high"}
 - verdict: 정답 true / 오답 false / 판정 불가 null.`
@@ -203,6 +211,7 @@ const SYSTEM_RUBRIC_V2 = `너는 한국 중·고등 수학·과학 학원의 **�
 ■ 단답형: 기준 = **답 칸마다 하나.** 풀이 과정·이해·근거·식 세우기는 기준에 넣지 마라.
   - text 는 칸 이름과 정답만 쓴다: "(가) ∠B", "x=51, y=35". 칸이 하나면 "최종 답: 4".
   - 문제가 값마다 칸을 따로 두었으면 칸마다 하나, 순서쌍·좌표·시각처럼 하나의 답이면 하나로 본다.
+  - 정답 자료가 한 답을 두 꼴로 함께 적었으면(예: «39/2 cm (=19.5 cm)») 칸 하나다. 문구에 두 꼴을 다 적는다: "최종 답: 39/2 cm (=19.5 cm)".
   - 칸이 하나면 maxScore 4·기준 1개(weight 4). 칸이 여럿이면 칸마다 weight 2, maxScore = 2 × 칸 수(칸이 8개를 넘으면 묶어서 기준 8개 이내).
 ■ 서술형: 같은 답에 이르는 다른 풀이도 만점이 되도록 **풀이 경로가 아니라 도달해야 할 지점**으로 쓴다.
   (나쁨: "2로 나누는 과정을 4번 반복했다" / 좋음: "1200을 소수의 곱으로 정확히 분해했다")
@@ -225,6 +234,7 @@ const SYSTEM_RUBRIC_V2 = `너는 한국 중·고등 수학·과학 학원의 **�
 - source: "answerText" | "answerImage" | "solutionImage" | "aiSolved" (정답 자료가 아예 없어 네가 직접 풀었으면 "aiSolved")
 - confidence: source 가 "answerText" 면 최대 "high", 이미지에서 읽었으면 최대 "mid", "aiSolved" 면 반드시 "low".
 
+${PLAIN_OUT}
 반드시 아래 JSON 한 줄로만 답한다(설명·코드블록 없이):
 {"kind":"short","maxScore":6,"answer":"(가) ∠B, (나) BA, (다) ∠C","criteria":[{"text":"(가) ∠B","weight":2},{"text":"(나) BA","weight":2},{"text":"(다) ∠C","weight":2}],"source":"answerImage","confidence":"mid"}`
 
@@ -270,6 +280,7 @@ ${NULL_RULE}
 만점이면 2)3)을 빼고 2~3문장으로 줄인다. 없는 실수를 지어내지 마라.
 판정 불가(verdict=null)면 feedback 을 빈 문자열로 둔다.
 
+${PLAIN_OUT}
 반드시 아래 JSON 한 줄로만 답한다(설명·코드블록 없이):
 {"key":"(가)∠B (나)BA (다)∠C","student":"(가)각B (나)선분AB (다)각C","verdict":true,"score":6,"got":[2,2,2],"reason":"판정 근거","confidence":"high","feedback":"학생용 첨삭"}`
 
@@ -283,6 +294,32 @@ function readBody(req: any): Promise<any> {
 }
 
 const OK_MEDIA = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
+// 🔴 2026-11-29 실측: 매쓰플랫은 문제·정답 그림을 «application/octet-stream» 으로 내려줄 때가 있다(같은 문항도 파일마다 다름).
+//    content-type 만 보고 버리면 AI 가 문제·정답을 못 본 채 «자료가 없어 판정 불가»가 된다 → 첫 바이트로 그림 꼴을 가린다.
+function sniffImage(buf: Buffer): string | null {
+  if (buf.length < 12) return null
+  if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return 'image/png'
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg'
+  if (buf.toString('ascii', 0, 4) === 'GIF8') return 'image/gif'
+  if (buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') return 'image/webp'
+  return null
+}
+// AI 가 JSON 문자열 안에 LaTeX(\angle·\overline·\frac)를 백슬래시 하나로 쓰면 JSON.parse 가 깨진다(2판 시험 97건 중 7건).
+// 그대로 한 번 읽어 보고, 실패하면 «JSON 이 모르는 백슬래시»와 LaTeX 명령의 백슬래시를 두 겹으로 바꿔 다시 읽는다.
+function parseJsonLoose(text: string): any | null {
+  const m = text.match(/\{[\s\S]*\}/)
+  if (!m) return null
+  try { return JSON.parse(m[0]) } catch { /* 아래에서 고쳐 읽는다 */ }
+  try {
+    // 백슬래시를 «한 덩이씩» 읽어 바꾼다(두 번 나눠 바꾸면 \\angle 이 \\\angle 이 되어 또 깨진다)
+    //  · \" \\ \/ \uXXXX, 그리고 뒤에 글자가 더 붙지 않은 \b \f \n \r \t → 그대로 (JSON 이 아는 것)
+    //  · \angle \frac \neq 처럼 영문 두 글자 이상 → LaTeX 명령 → 백슬래시를 두 겹으로
+    //  · 그 밖의 백슬래시 → 두 겹으로
+    const fixed = m[0].replace(/\\(["\\/]|u[0-9a-fA-F]{4}|[a-zA-Z]+|[\s\S])/g, (all, g: string) =>
+      /^["\\/]$/.test(g) || /^u[0-9a-fA-F]{4}$/.test(g) || /^[bfnrt]$/.test(g) ? all : '\\' + all)
+    return JSON.parse(fixed)
+  } catch { return null }
+}
 const isHttp = (u: unknown): u is string => typeof u === 'string' && /^https?:\/\//.test(u)
 
 // 🔒 2026-11-21 명수쌤 «붙여»: 로그인한 사람(선생님·학생 누구든)만 AI 를 부른다.
@@ -352,9 +389,10 @@ export default async function handler(req: any, res: any) {
     if (!isHttp(u) || imgCache.has(u)) return
     try {
       const r = await fetch(u)
-      const ct = String(r.headers.get('content-type') ?? '').split(';')[0]
+      const ct0 = String(r.headers.get('content-type') ?? '').split(';')[0]
       const buf = Buffer.from(await r.arrayBuffer())
-      imgCache.set(u, r.ok && OK_MEDIA.includes(ct) && buf.length < 4.5e6 ? { media: ct, data: buf.toString('base64') } : null)
+      const ct = OK_MEDIA.includes(ct0) ? ct0 : sniffImage(buf)
+      imgCache.set(u, r.ok && ct && buf.length < 4.5e6 ? { media: ct, data: buf.toString('base64') } : null)
     } catch { imgCache.set(u, null) }
   }
   await Promise.all([problemImageUrl, answerImageUrl, solutionImageUrl].map(prefetch))
@@ -374,17 +412,18 @@ export default async function handler(req: any, res: any) {
     if (solutionText) content.push({ type: 'text', text: `[해설·채점 기준]\n${String(solutionText).slice(0, 2500)}` })
     if (withStudent && studentAnswer) content.push({ type: 'text', text: quiz
       ? `[학생이 틀리게 쓴 답 — 오답 보기 만들 때 참고]\n${String(studentAnswer).slice(0, 300)}`
-      : `[학생이 제출한 답]\n${String(studentAnswer).slice(0, 300)}` })
+      : v2 ? `[학생이 제출한 답 — 「」 안이 학생이 쓴 전부다]\n「${String(studentAnswer).slice(0, 300)}」`
+           : `[학생이 제출한 답]\n${String(studentAnswer).slice(0, 300)}` })
     if (withStudent && !quiz && workImageBase64) {
       const media = OK_MEDIA.includes(workMediaType) ? workMediaType : 'image/jpeg'
       const data = String(workImageBase64).replace(/^data:[^,]+,/, '')
       content.push({ type: 'text', text: '[학생 풀이 이미지]' },
         { type: 'image', source: { type: 'base64', media_type: media as any, data } })
     }
-    content.push({ type: 'text', text: withStudent
+    content.push({ type: 'text', text: (v2 ? '[지시 — 학생 답이 아니다]\n' : '') + (withStudent
       ? (quiz ? '위 자료로 확인용 5지선다 한 문제를 만들고 JSON 한 줄로만 답하라.'
               : '위 자료로 지침대로 판정하고 JSON 한 줄로만 답하라.')
-      : '위 자료로 이 문항의 배점 기준표를 만들고 JSON 한 줄로만 답하라. 학생 답은 주어지지 않았다.' })
+      : '위 자료로 이 문항의 배점 기준표를 만들고 JSON 한 줄로만 답하라. 학생 답은 주어지지 않았다.') })
     return content
   }
   try {
@@ -427,9 +466,8 @@ export default async function handler(req: any, res: any) {
     } else if (!quiz && wantRubric) {
       try {
         const { text: rt } = await ask(v2 ? SYSTEM_RUBRIC_V2 : SYSTEM_RUBRIC, buildContent(false), 700)
-        const rm = rt.match(/\{[\s\S]*\}/)
-        if (rm) {
-          const j = JSON.parse(rm[0])
+        const j = parseJsonLoose(rt)
+        if (j) {
           const cs = (Array.isArray(j.criteria) ? j.criteria : [])
             .map((c: any) => ({ text: String(c.text ?? '').trim().slice(0, 80), weight: Math.round(Number(c.weight) || 0) }))
             .filter((c: any) => c.text && c.weight > 0)
@@ -492,10 +530,10 @@ export default async function handler(req: any, res: any) {
     }
     let out: any = null
     let seen: { key?: string; student?: string } = {}
-    const m = text.match(/\{[\s\S]*\}/)
-    if (m) {
+    const j0 = parseJsonLoose(text)
+    if (j0) {
       try {
-        const j = JSON.parse(m[0])
+        const j = j0
         seen = { key: String(j.key ?? '').slice(0, 200), student: String(j.student ?? '').slice(0, 200) }
         out = {
           verdict: j.verdict === true ? true : j.verdict === false ? false : null,
@@ -525,7 +563,7 @@ export default async function handler(req: any, res: any) {
     if (!out) {
       res.status(502).json({ error: truncated
         ? 'AI 응답이 잘렸습니다(max_tokens). 서버 설정을 확인해주세요.'
-        : 'AI 응답 형식 오류' })
+        : 'AI 응답 형식 오류', ...(testRun ? { _raw: text.slice(0, 800) } : {}) })
       return
     }
     if (testRun) out._test = { model: useModel, think: useModel === 'claude-haiku-5-5' && reqThink === 'low' ? 'low' : 'off', rules: v2 ? 'v2' : 'v1', ...seen, usage, ms: Date.now() - t0 }
