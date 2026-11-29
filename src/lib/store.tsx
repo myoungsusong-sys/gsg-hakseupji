@@ -213,6 +213,21 @@ function normWorksheet(w: Worksheet): Worksheet {
   return { ...w, title, options: { ...DEFAULT_SHEET_OPTIONS, ...w.options }, listIds: w.listIds ?? [], conceptIds: w.conceptIds ?? [] }
 }
 
+/**
+ * 🔴 2026-11-30 정밀점검 5번 — 선생님 기기 백업 13.5MB(그중 채점 12.1MB·13,544건).
+ *    한 사이트 저장 한도(5~10MB)를 넘어 백업이 늘 실패하고, 실패해도 1분마다 다시 13MB 를 JSON 으로 만들었다.
+ *    클라우드 모드에선 채점 원본이 Supabase(줄마다 upsert)이므로 **기기 백업에만** 최근 기록을 남긴다
+ *    (60일 → 쿼터에 막히면 14일). 화면 상태(state)는 그대로이고, 클라우드를 다시 받으면 전부 돌아온다.
+ *    ⚠️ 풀이 사진(dataURL)은 일부러 빼지 않는다 — 사진 빠진 사본을 읽은 기기에서 그 채점을 고치면
+ *       upsert 가 클라우드 원본 사진을 지울 수 있다(기록 단위로 «덜어낸 사본» 표시가 생기기 전까지 보류).
+ */
+export const GRADING_KEEP_DAYS = 60
+export const GRADING_KEEP_DAYS_TIGHT = 14
+export function recentGradingsForDevice<T extends { date?: string }>(gradings: T[], days: number, now: number = Date.now()): T[] {
+  const cut = new Date(now - days * 864e5).toISOString().slice(0, 10)
+  return gradings.filter((g) => !g.date || String(g.date).slice(0, 10) >= cut)   // 날짜 없는 옛 기록은 남긴다(보수적으로)
+}
+
 function load(): Persisted {
   try {
     const raw = localStorage.getItem(LS_KEY)
@@ -590,7 +605,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (snapTimerRef.current) { clearTimeout(snapTimerRef.current); snapTimerRef.current = null }
     if (Date.now() < snapBlockedUntil.current) return
     const st = stateRef.current
-    const snapshot = cloud.on ? { ...st, customProblems: [] } : st
+    const snapshot = cloud.on ? { ...st, customProblems: [], gradings: recentGradingsForDevice(st.gradings, GRADING_KEEP_DAYS) } : st
     try {
       localStorage.setItem(LS_KEY, JSON.stringify(snapshot))
     } catch {
@@ -599,7 +614,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       //    화면이 비어 보인다. **가장 무거운 표(교재 문항)를 덜어 한 번 더 시도**한다 —
       //    wbItems 는 클라우드에서 다시 받으면 되는 파생 데이터라 버려도 안전하다.
       try {
-        localStorage.setItem(LS_KEY, JSON.stringify({ ...snapshot, wbItems: [] }))
+        localStorage.setItem(LS_KEY, JSON.stringify({ ...snapshot, wbItems: [],
+          ...(cloud.on ? { gradings: recentGradingsForDevice(st.gradings, GRADING_KEEP_DAYS_TIGHT) } : {}) }))
       } catch { snapBlockedUntil.current = Date.now() + 60_000 /* 그래도 안 되면 포기 — 클라우드가 원본이다 */ }
     }
   }
