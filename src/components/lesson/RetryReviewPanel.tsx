@@ -3,8 +3,8 @@ import type { Problem, Student } from '../../types'
 import { useStore } from '../../lib/store'
 import { dateKey } from '../../lib/dates'
 import { FLOOR_NAME, type Floor } from '../../lib/mastery'
-import { retryPlan, sessionsOf, dayLabelKo, RETRY_MISS_LIMIT, type RetryItem } from '../../lib/masteryRetry'
-import { useRetryProblems } from '../RetryRunner'
+import { retryPlan, sessionsOf, dayLabelKo, paceOf, RETRY_MISS_LIMIT, type RetryItem } from '../../lib/masteryRetry'
+import { useRetryProblems, KIND_LABEL, cardLine } from '../RetryRunner'
 import { stripCountTag, typeName } from '../../data/curriculum'
 import ProblemContent from '../ProblemContent'
 import MathText from '../MathText'
@@ -49,13 +49,20 @@ export default function RetryReviewPanel({ student }: { student: Student }) {
         <h2 className="text-base font-black">🔁 {student.name} — 지난 시간 틀린 문제 재확인 결과</h2>
         {plan.due.length > 0 && (
           <span className="rounded-full bg-amber-soft px-2.5 py-1 text-xs font-black text-amber">
-            아직 안 푼 다시 풀기 {plan.due.length}문제{plan.fromDay ? ` (${dayLabelKo(plan.fromDay)} 수업)` : ''}
+            아직 안 푼 다시 풀기 {plan.due.length}문제 — {cardLine(plan)}
+          </span>
+        )}
+        {plan.pace !== 'normal' && plan.paceRate !== undefined && (
+          <span className={`rounded-full px-2.5 py-1 text-xs font-black ${plan.pace === 'easier' ? 'bg-red-100 text-red-700' : 'bg-pine-soft text-pine-dark'}`}>
+            지난 첫 회독 {Math.round(plan.paceRate * 100)}% — {plan.pace === 'easier' ? '쉬운 단계(기본)부터 다시 권장' : '복습 줄임(사흘·일주일)'}
           </span>
         )}
       </div>
       <p className="mb-3 text-xs text-ink2">
         승강제에서 틀린 문제를 다음 수업 시작할 때 다시 풀린 결과입니다. 또 틀린 문제는 다음 수업에 한 번 더 나오고,
         다시 풀기에서 {RETRY_MISS_LIMIT}번 틀리면 «선생님 설명 필요»로 올라옵니다.
+        맞힌 문제도 하루·사흘·일주일 뒤 한 번씩 복습으로 나오고, 학생이 «헷갈렸어요»로 표시한 문제는 맞혔어도 다음 시간에 다시 나옵니다.
+        첫 회독 정답률 80% 이상이면 복습을 줄이고, 40% 미만이면 쉬운 단계부터 다시 풀도록 안내합니다.
       </p>
 
       {plan.needTeacher.length > 0 && (
@@ -74,6 +81,7 @@ export default function RetryReviewPanel({ student }: { student: Student }) {
         {sessions.map((s) => {
           const ok = s.items.filter((x) => x.correct).length
           const pct = s.items.length ? Math.round((ok / s.items.length) * 100) : 0
+          const pv = paceOf(s.items)
           return (
             <div key={s.day}>
               <div className="mb-2 flex flex-wrap items-baseline gap-2 border-b border-line/60 pb-1">
@@ -82,6 +90,7 @@ export default function RetryReviewPanel({ student }: { student: Student }) {
                 <span className={`ml-auto rounded-full px-2.5 py-0.5 text-xs font-black ${ok === s.items.length ? 'bg-pine-soft text-pine-dark' : 'bg-amber-soft text-amber'}`}>
                   {s.items.length}문제 중 {ok}개 맞음 · {pct}%
                 </span>
+                {pv.rate !== undefined && <span className="text-[11px] text-ink2">첫 회독 {Math.round(pv.rate * 100)}%</span>}
               </div>
               <div className="grid gap-2">
                 {[...s.items].sort((a, b) => Number(a.correct) - Number(b.correct) || a.at.localeCompare(b.at)).map((it) => (
@@ -115,6 +124,10 @@ function ItemRow({ p, typeId, floor, result, badge }: {
         {badge}
         <span className="font-bold">{stripCountTag(typeName(typeId))}</span>
         <span className="text-ink2">승강제 {floorName(floor)} 단계에서 틀림</span>
+        {result?.kind && result.kind !== 'wrong' && <span className="rounded bg-paper2 px-1.5 py-0.5 text-[11px]">{KIND_LABEL[result.kind]}</span>}
+        {result?.confused && <span className="rounded bg-amber-soft px-1.5 py-0.5 text-[11px] font-bold text-amber">헷갈림</span>}
+        {!!result?.hints && <span className="text-[11px] text-ink2">단서 {result.hints}단계 봄</span>}
+        {result?.memo && <span className="text-[11px]">✍️ «{result.memo}»</span>}
         {result && !result.correct && !result.unknown && result.answer && (
           <span className="text-ink2">· 학생 답 <b className="text-clay">{result.answer}</b></span>
         )}
