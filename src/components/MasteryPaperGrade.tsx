@@ -81,7 +81,7 @@ export default function MasteryPaperGrade({ items, top, current, onApply }: {
   }
 
   return (
-    <section className="no-print mt-8 rounded-2xl border-2 border-pine bg-pine-soft/30 p-4">
+    <section id="paper-grade" className="no-print mt-8 scroll-mt-4 rounded-2xl border-2 border-pine bg-pine-soft/30 p-4">
       <h2 className="text-base font-black text-pine-dark">✏️ 종이에 쓴 답 입력 → 채점 · 승강제 반영</h2>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <div className="flex overflow-hidden rounded-lg border border-line text-sm" role="group" aria-label="채점 방식">
@@ -108,7 +108,7 @@ export default function MasteryPaperGrade({ items, top, current, onApply }: {
           const mk = marks?.[it.p.id]
           return (
             <div key={it.p.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-white px-3 py-2">
-              <b className="w-10 shrink-0 text-sm text-ink">{it.label}</b>
+              <b className="w-10 shrink-0 text-base text-ink">{it.label}</b>
               <span className="w-12 shrink-0 text-[11px] text-ink2">{FLOOR_NAME[it.floor]}</span>
               {how === '체크' ? (
                 <>
@@ -116,8 +116,9 @@ export default function MasteryPaperGrade({ items, top, current, onApply }: {
                     <button key={c} type="button" onClick={() => setC(it.p.id, c)} aria-pressed={chk[it.p.id] === c}
                       className={`h-9 w-11 rounded-md border text-base font-black ${chk[it.p.id] === c ? (c === '○' ? 'border-pine bg-pine text-paper' : 'border-red-600 bg-red-600 text-paper') : 'border-line hover:bg-paper2'}`}>{c}</button>
                   ))}
-                  <span className="ml-1 flex min-w-0 items-center gap-1 text-xs text-ink2">정답
-                    {isImgAnswer(it.p.answer) ? <img src={it.p.answer} alt="정답" className="max-h-8 max-w-[260px]" /> : <b className="text-ink"><MathText text={it.p.answer} /></b>}
+                  {/* 🔎 2026-11-29 윤자혜 선생님 «정답 글자 크기가 너무 작음» — 12px → 24px, 그림 정답도 두 배 가까이 */}
+                  <span className="ml-2 flex min-w-0 items-center gap-2 text-sm font-bold text-ink2">정답
+                    {isImgAnswer(it.p.answer) ? <img src={it.p.answer} alt="정답" className="max-h-16 max-w-[460px]" /> : <b className="text-2xl font-black text-ink"><MathText text={it.p.answer} /></b>}
                   </span>
                 </>
               ) : self ? (
@@ -145,8 +146,8 @@ export default function MasteryPaperGrade({ items, top, current, onApply }: {
                 <span className={`flex items-center gap-1 text-sm font-black ${mk ? 'text-pine-dark' : 'text-red-600'}`}>
                   {mk ? '⭕ 정답' : '❌ 오답'}
                   {!mk && !self && how === '답' && (
-                    <span className="ml-1 flex items-center gap-1 text-xs font-semibold text-ink2">정답
-                      {isImgAnswer(it.p.answer) ? <img src={it.p.answer} alt="정답" className="max-h-6" /> : <MathText text={it.p.answer} />}
+                    <span className="ml-1 flex items-center gap-1 text-sm font-semibold text-ink2">정답
+                      {isImgAnswer(it.p.answer) ? <img src={it.p.answer} alt="정답" className="max-h-14" /> : <b className="text-lg font-black text-ink"><MathText text={it.p.answer} /></b>}
                     </span>
                   )}
                 </span>

@@ -26,12 +26,14 @@ const FLOORS: { f: Floor; tag: string; name: string }[] = [
   { f: 4, tag: 'E', name: '최상' },
 ]
 
-export default function MasteryPrint({ typeId, typeName, base, pool, onClose, initialKind = '승강제', current, onPaperApply }: {
+export default function MasteryPrint({ typeId, typeName, base, pool, onClose, initialKind = '승강제', current, onPaperApply, gradeFirst = false }: {
   typeId: string; typeName: string; base: Problem; pool: Problem[]; onClose?: () => void
   initialKind?: PrintKind
   /** ✏️ 종이 답 입력·채점(2026-11-27) — 지금 이 학생의 승강제 상태와, 채점 결과를 저장하는 곳 */
   current?: MasteryState
   onPaperApply?: (st: MasteryState, wrong: PaperItem[]) => void
+  /** ✏️ 풀기 화면 [종이 답 채점]으로 들어왔다 — 채점 칸을 문제지 «위»에 둔다(84문항 문제지 맨 끝까지 찾아 내려가지 않게, 2026-11-29 윤자혜 선생님) */
+  gradeFirst?: boolean
 }) {
   const [kind, setKind] = useState<PrintKind>(initialKind)
   const blanks = useMemo(() => conceptBlanks(typeId), [typeId])
@@ -65,6 +67,21 @@ export default function MasteryPrint({ typeId, typeName, base, pool, onClose, in
   const nextTag = (f: Floor) => (f === 4 ? '끝' : `${FLOORS[f].tag}1`)
   const nItems = sheet.reduce((n, s) => n + s.items.length, 0)
 
+  const gradeBlock = (
+    <>
+      {!current && onPaperApply && paperItems.length > 0 && (
+        <p id="paper-grade" className={`no-print ${gradeFirst ? 'mb-6' : 'mt-8'} scroll-mt-4 rounded-2xl border-2 border-dashed border-pine p-4 text-sm font-bold text-pine-dark`}>
+          ✏️ 종이로 푼 답의 ○/✗ 채점 칸은 위쪽 «학생» 칸에서 학생을 고르면 {gradeFirst ? '이 자리' : '여기'}에 나타납니다.
+        </p>
+      )}
+      {current && onPaperApply && paperItems.length > 0 && (
+        <div className={gradeFirst ? 'mb-6 [&>section]:mt-0' : ''}>
+          <MasteryPaperGrade key={kind} items={paperItems} top={top} current={current} onApply={onPaperApply} />
+        </div>
+      )}
+    </>
+  )
+
   return (
     // 🔴 note-print — index.css 의 인쇄 규칙이 «.note-print 밖은 전부 숨김»이라, 이게 없으면 인쇄가 빈 종이로 나왔다(2026-11-16 실측)
     <div className="note-print mx-auto max-w-[820px] bg-paper p-6 print:p-0">
@@ -90,7 +107,12 @@ export default function MasteryPrint({ typeId, typeName, base, pool, onClose, in
           className="rounded-lg bg-pine px-4 py-2 text-sm font-bold text-paper">인쇄</button>
         {onClose && <button type="button" onClick={onClose}
           className="rounded-lg border border-line px-4 py-2 text-sm">화면으로 풀기</button>}
+        {!gradeFirst && onPaperApply && paperItems.length > 0 && (
+          <button type="button" onClick={() => document.getElementById('paper-grade')?.scrollIntoView({ block: 'start' })}
+            className="rounded-lg border-2 border-pine bg-white px-4 py-2 text-sm font-black text-pine-dark hover:bg-pine-soft">✏️ 채점 칸으로 ↓</button>
+        )}
       </div>
+      {gradeFirst && gradeBlock}
 
       {kind === '문제지' ? (
         <>
@@ -196,14 +218,7 @@ export default function MasteryPrint({ typeId, typeName, base, pool, onClose, in
         </>
       )}
 
-      {!current && onPaperApply && paperItems.length > 0 && (
-        <p className="no-print mt-8 rounded-2xl border-2 border-dashed border-pine p-4 text-sm font-bold text-pine-dark">
-          ✏️ 종이로 푼 답의 ○/✗ 채점 칸은 위쪽 «학생» 칸에서 학생을 고르면 여기에 나타납니다.
-        </p>
-      )}
-      {current && onPaperApply && paperItems.length > 0 && (
-        <MasteryPaperGrade key={kind} items={paperItems} top={top} current={current} onApply={onPaperApply} />
-      )}
+      {!gradeFirst && gradeBlock}
     </div>
   )
 }

@@ -163,6 +163,8 @@ export default function MasteryPage({ studentId: studentIdProp = 'me' }: { stude
   const [mode, setMode] = useState<'풀기' | '인쇄'>('풀기')
   // 종이판 두 가지 — 목록의 «종이로» 체크는 예전처럼 승강제 종이판, 풀기 화면 🖨 단추는 문제지(그 유형 전 문항)
   const [printKind, setPrintKind] = useState<'문제지' | '승강제'>('승강제')
+  // ✏️ [종이 답 채점]으로 들어오면 채점 칸을 문제지 맨 위에 둔다(학생을 안 골랐으면 안내) (2026-11-29 윤자혜 선생님)
+  const [gradeFirst, setGradeFirst] = useState(false)
 
   useEffect(() => { ensureCourse(course) }, [course])   // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -453,7 +455,7 @@ export default function MasteryPage({ studentId: studentIdProp = 'me' }: { stude
       const paperOn = studentId !== 'me'
       return <div className="mx-auto max-w-[820px]">{teacherPick && <div className="px-6 pt-4">{teacherPick}</div>}<MasteryPrint typeId={typeId} typeName={row.name} base={base} pool={pool} initialKind={printKind}
         onClose={() => setMode('풀기')}
-        current={paperOn ? (startOverride[typeId] ?? resumeSt ?? newMastery(studentId, typeId, 0)) : undefined}
+        current={paperOn ? (startOverride[typeId] ?? resumeSt ?? newMastery(studentId, typeId, 0)) : undefined} gradeFirst={gradeFirst}
         onPaperApply={(st, wrong) => {
           // ✏️ 종이 답 채점 결과 — 화면 풀이와 똑같이 저장·오답 알림·실시간 현황에 남긴다(2026-11-27 윤자혜 선생님)
           const me = allStudents.find((x) => x.id === studentId)
@@ -478,7 +480,8 @@ export default function MasteryPage({ studentId: studentIdProp = 'me' }: { stude
         key={typeId}
         typeId={typeId} typeName={row.name} base={base} pool={pool} studentId={studentId} course={course}
         startFloor={allStudents.find((x) => x.id === studentId)?.masteryStart}
-        onPrint={() => { setPrintKind('문제지'); setMode('인쇄') }}
+        onPrint={() => { setPrintKind('문제지'); setGradeFirst(false); setMode('인쇄') }}
+        onGrade={studentIdProp === 'me' ? () => { setPrintKind('문제지'); setGradeFirst(true); setMode('인쇄'); window.scrollTo(0, 0) } : undefined}
         initial={startOverride[typeId] ?? resumeSt ?? newMastery(studentId, typeId, 0)}
         onChange={(st: MasteryState) => {
           const logs = Array.isArray(st.log) ? st.log : []
@@ -728,7 +731,7 @@ export default function MasteryPage({ studentId: studentIdProp = 'me' }: { stude
           className="min-w-[10rem] flex-1 rounded-lg border border-line px-3 py-2 text-sm" />
         <label className="flex items-center gap-1.5 text-sm text-ink2">
           <input type="checkbox" checked={mode === '인쇄'}
-            onChange={(e) => { setPrintKind('승강제'); setMode(e.target.checked ? '인쇄' : '풀기') }} />
+            onChange={(e) => { setPrintKind('승강제'); setGradeFirst(false); setMode(e.target.checked ? '인쇄' : '풀기') }} />
           종이로 (인쇄용)
         </label>
       </div>

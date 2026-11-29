@@ -37,7 +37,7 @@ import {
  */
 
 export default function MasteryRunner({
-  typeId, typeName, base, pool, studentId, initial, onChange, onClose, onSkip, skipLabel, course, onPrint, startFloor,
+  typeId, typeName, base, pool, studentId, initial, onChange, onClose, onSkip, skipLabel, course, onPrint, startFloor, onGrade,
 }: {
   typeId: string
   typeName: string
@@ -57,13 +57,20 @@ export default function MasteryRunner({
   onPrint?: () => void
   /** 🪜 선생님이 정한 시작 단계(학생 정보 masteryStart) — 처음 여는 유형이면 고르기 화면 없이 이 단계부터 */
   startFloor?: number
+  /** ✏️ 선생님 화면 — 종이에 푼 답 채점으로 바로 (2026-11-29 윤자혜 선생님 «선생님이 채점하려면 어디로 들어가야 하는지 모름») */
+  onGrade?: () => void
 }) {
   // 🔴 저장된 상태는 빈 칸을 채워서 쓴다(normalizeMastery) — 덜 찬 상태로 화면이 죽던 것(2026-10-02 최다혜)
   // 처음 여는 유형인가(아직 한 문제도 안 푼 기록) — 아래 «시작 방식 고르기»와 같은 판정
   const fresh0 = (() => { const s0 = normalizeMastery(initial, studentId, typeId); return !s0 || (s0.log.length === 0 && s0.servedIds.length === 0 && !s0.mastered && !s0.lecDone) })()
-  const preset = fresh0 && typeof startFloor === 'number' ? Math.max(0, Math.min(startFloor, topFloorOf(typeId, pool))) as MasteryState['floor'] : null
-  const [state, setState] = useState<MasteryState>(() => preset !== null ? newMastery(studentId, typeId, preset)
-    : normalizeMastery(initial, studentId, typeId) ?? newMastery(studentId, typeId, 0))
+  // 🔴 2026-11-29 윤자혜 선생님 «시작단계를 눌러도 처음영상보기부터 시작됨» — 예전엔 강의만 봐도(lecDone)·문제를 꺼내기만 해도(servedIds)
+  //    «처음 여는 유형»이 아니게 되어 선생님이 정한 시작 단계가 무시되고 개념 강의부터 나왔다.
+  //    → 아직 «답한 문제가 하나도 없으면»(log 0·마스터 아님) 선생님이 정한 시작 단계를 따른다. 본 강의 표시는 남긴다.
+  const s00 = normalizeMastery(initial, studentId, typeId)
+  const noAnswer = !s00 || (s00.log.length === 0 && !s00.mastered)
+  const preset = noAnswer && typeof startFloor === 'number' ? Math.max(0, Math.min(startFloor, topFloorOf(typeId, pool))) as MasteryState['floor'] : null
+  const [state, setState] = useState<MasteryState>(() => preset !== null ? { ...newMastery(studentId, typeId, preset), ...(s00?.lecDone ? { lecDone: true } : {}) }
+    : s00 ?? newMastery(studentId, typeId, 0))
   // 🚪 시작 방식 고르기 (2026-11-26 명수쌤 «두가지 다 만들어줘 따로 개념부터 필요한 학생은 개념부터가게»)
   //    · 개념부터   — 0층(개념 강의·이론노트 → 빈칸)부터 차근차근 (종전 방식)
   //    · 대표문제부터 — 이 유형의 기준(표준) 문제부터. 틀리면 개념으로 내려가고, 맞히면 위로 (step 규칙 그대로)
@@ -108,7 +115,10 @@ export default function MasteryRunner({
   const conceptVideo = useConceptVideo([blanks[blankIdx]?.conceptId, ...blanks.map((x) => x.conceptId)])
   // 🎓 유형별 개념 강의(영상 + GPT 이론노트) — 0층에서 빈칸보다 먼저 (2026-10-29 명수쌤 «0단계가 강의와 지피티 이론노트 그다음 빈칸»)
   const lecture = useTypeLecture(typeId)
-  const [lecStage, setLecStage] = useState<'lec' | 'blank'>('lec')
+  // 🔴 2026-11-29 윤자혜 선생님 «이어서를 눌러도 처음으로 돌아감» — 0층에 다시 들어오면 강의를 이미 봤어도(lecDone) 늘 강의 0:00부터,
+  //    개념 빈칸도 늘 1번부터였다. → 다시 열 때는 강의를 본 학생이면 빈칸으로, 빈칸은 하던 번호(blankAt)부터 잇는다.
+  //    (풀다가 틀려 0층으로 내려오는 순간은 종전대로 강의부터 — 2026-10-29 명수쌤 «틀리면 개념강의부터»)
+  const [lecStage, setLecStage] = useState<'lec' | 'blank'>(() => (state.floor === 0 && state.lecDone ? 'blank' : 'lec'))
 
   // 🪜 오늘 몫 — 하루 문제 수에 닿으면 그날은 여기서 멈춘다(= 한 세트). 2026-10-06 명수쌤 지시.
   //    과목을 가리지 않고 합쳐 센다. 지금 유형은 store 에 저장되기 전 값이 정확하니 직접 세어 더한다.
@@ -138,10 +148,15 @@ export default function MasteryRunner({
   //    튕겨 돌아갔다. 0층 화면(강의·빈칸 차례)은 «층이 실제로 바뀔 때»만 처음으로 돌린다.
   const lastFloor = useRef<number | null>(null)
   useEffect(() => {
+    const opening = lastFloor.current === null
     const floorChanged = lastFloor.current !== state.floor
     lastFloor.current = state.floor
     if (state.floor === 0) {
-      if (floorChanged) {
+      if (opening) {
+        // 다시 열기 — 강의를 봤으면 빈칸으로, 빈칸은 하던 번호부터 (위 lecStage 초기값과 같은 판정)
+        setBlankIdx(typeof state.blankAt === 'number' && state.blankAt > 0 ? state.blankAt : 0)
+        setLecStage(state.lecDone ? 'blank' : 'lec')
+      } else if (floorChanged) {
         setPicked(null); setRevealed(false); setInput(''); setSel(''); setPartVals([]); setJudged(null)
         setCurrent(null); setBlankIdx(0); setBlankShown(false); setLecStage('lec')
       }
@@ -157,6 +172,9 @@ export default function MasteryRunner({
     setCurrent(next)
     if (curKey && next) writeSticky(curKey, { floor: state.floor, n: state.servedIds.length, pid: next.id })
   }, [state.floor, state.servedIds.length, base, pool])   // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 저장된 빈칸 번호가 지금 빈칸 수보다 크면(개념 정리가 바뀜) 1번부터
+  useEffect(() => { if (blanks.length && blankIdx >= blanks.length) setBlankIdx(0) }, [blanks.length, blankIdx])
 
   useEffect(() => { if (!needChoice) onChange?.(state) }, [state, needChoice])          // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -230,7 +248,7 @@ export default function MasteryRunner({
   if (needChoice) {
     const repFloor = Math.min(2, top) as MasteryState['floor']
     return (
-      <Frame typeName={typeName} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint}>
+      <Frame typeName={typeName} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade}>
         <div className="py-6 text-center">
           <p className="text-base font-black text-pine-dark">어떻게 시작할까요?</p>
           <div className="mx-auto mt-4 flex max-w-sm flex-col gap-3">
@@ -257,7 +275,7 @@ export default function MasteryRunner({
     // 🎉 막 마스터한 순간(event '마스터')에만 색종이·축하음 — 다시 들어올 때는 조용히(2026-11-26 명수쌤 «성취감을 느낄수있게»)
     const fresh = event === '마스터'
     return (
-      <Frame typeName={typeName} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint}>
+      <Frame typeName={typeName} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade}>
         {fresh && <Celebrate />}
         <div className="py-10 text-center">
           <div className={`text-5xl ${fresh ? 'animate-bounce' : ''}`}>🏆</div>
@@ -270,7 +288,7 @@ export default function MasteryRunner({
   }
   if (state.needsTeacher) {
     return (
-      <Frame typeName={typeName} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint}>
+      <Frame typeName={typeName} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade}>
         <div className="py-8 text-center">
           <div className="text-3xl">🙋</div>
           <p className="mt-3 text-base font-black text-amber">선생님을 불러 주세요</p>
@@ -292,7 +310,7 @@ export default function MasteryRunner({
   //    개념 빈칸(0층)보다는 «앞»이다. 상한에 닿았는데 새 유형의 개념만 계속 넘기게 두면 끊은 뜻이 없다.
   if (capped && judged === null && !revealed) {
     return (
-      <Frame typeName={typeName} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint}>
+      <Frame typeName={typeName} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade}>
         <div className="py-8 text-center">
           <div className="text-3xl">🌙</div>
           <p className="mt-3 text-base font-black text-pine-dark">오늘 몫을 다 풀었어요</p>
@@ -324,14 +342,14 @@ export default function MasteryRunner({
   // ── 0층: 개념 빈칸 ────────────────────────────────────────────────────
   if (state.floor === 0 && lecture === undefined) {
     return (
-      <Frame typeName={typeName} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint}>
+      <Frame typeName={typeName} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade}>
         <div className="py-10 text-center text-sm text-ink2">개념 강의를 불러오는 중…</div>
       </Frame>
     )
   }
   if (state.floor === 0 && lecture && lecStage === 'lec') {
     return (
-      <Frame typeName={typeName} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint}>
+      <Frame typeName={typeName} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade}>
         {msg && <Banner event={event} msg={msg} />}
         <TypeLecture lecture={lecture} watched={!!state.lecDone}
           onWatched={() => setState((s) => (s.lecDone ? s : { ...s, lecDone: true }))}
@@ -340,14 +358,14 @@ export default function MasteryRunner({
     )
   }
   if (state.floor === 0) {
-    const b: ConceptBlank | undefined = blanks[blankIdx]
+    const b: ConceptBlank | undefined = blanks[blankIdx] ?? blanks[0]
     return (
-      <Frame typeName={typeName} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint}>
+      <Frame typeName={typeName} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade}>
         {msg && <Banner event={event} msg={msg} />}
         {!b ? (
           <div className="py-8 text-center text-sm text-ink2">
             이 유형에 연결된 개념 정리가 없습니다.
-            <button type="button" onClick={() => apply(passConcept(state))}
+            <button type="button" onClick={() => apply(passConcept({ ...state, blankAt: undefined }))}
               className="mt-3 block w-full rounded-lg bg-pine py-2.5 text-sm font-bold text-paper">
               기본 문제부터 시작하기
             </button>
@@ -359,7 +377,13 @@ export default function MasteryRunner({
                 b.kind === '공식' ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800'}`}>
                 {b.kind}
               </span>
-              {b.title} · 개념 확인 {blankIdx + 1}/{blanks.length}
+              {b.title} · 개념 확인 {Math.min(blankIdx, blanks.length - 1) + 1}/{blanks.length}
+              {lecture && (
+                <button type="button" onClick={() => setLecStage('lec')}
+                  className="ml-auto shrink-0 rounded-md border border-line bg-white px-2 py-0.5 text-[11px] font-bold text-ink2 hover:bg-paper2">
+                  🎓 개념 강의 다시 보기
+                </button>
+              )}
             </p>
             <div className="mt-3 rounded-xl border border-line bg-paper2/40 p-4 text-[15px] leading-relaxed">
               <MathText text={blankShown ? b.full : b.text} />
@@ -383,8 +407,12 @@ export default function MasteryRunner({
                 {conceptVideo && <ConceptVideoButton video={conceptVideo} />}
                 <button type="button"
                   onClick={() => {
-                    if (blankIdx + 1 < blanks.length) { setBlankIdx(blankIdx + 1); setBlankShown(false) }
-                    else apply(passConcept(state))
+                    if (blankIdx + 1 < blanks.length) {
+                      const nx = blankIdx + 1
+                      setBlankIdx(nx); setBlankShown(false)
+                      setState((s) => ({ ...s, blankAt: nx }))   // 나갔다 와도 이 번호부터
+                    }
+                    else apply(passConcept({ ...state, blankAt: undefined }))
                   }}
                   className="flex-1 rounded-lg bg-pine py-2.5 text-sm font-bold text-paper hover:bg-pine-dark">
                   {blankIdx + 1 < blanks.length ? '다음 개념' : '개념 확인 완료 — 기본 문제로'}
@@ -399,7 +427,7 @@ export default function MasteryRunner({
 
   // ── 1~4층: 문제 풀이 ──────────────────────────────────────────────────
   return (
-    <Frame typeName={typeName} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint}>
+    <Frame typeName={typeName} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade}>
       {msg && <Banner event={event} msg={msg} />}
       {!current ? (
         <div className="py-10 text-center text-sm text-ink2">
@@ -652,10 +680,10 @@ function noAnswerText(answer: unknown): boolean {
 
 // ── 껍데기 ────────────────────────────────────────────────────────────────
 
-function Frame({ typeName, state, top, sets, onClose, onPrint, children }: {
+function Frame({ typeName, state, top, sets, onClose, onPrint, onGrade, children }: {
   typeName: string; state: MasteryState; top: Floor
   sets?: TodaySet                      // 🪜 오늘 몫 — 몇 세트째 · 오늘 몇/몇 문제
-  onClose?: () => void; onPrint?: () => void; children: React.ReactNode
+  onClose?: () => void; onPrint?: () => void; onGrade?: () => void; children: React.ReactNode
 }) {
   const pct = progressPercent(state, top)
   const steps = Array.from({ length: top + 1 }, (_, i) => i as Floor)
@@ -675,15 +703,21 @@ function Frame({ typeName, state, top, sets, onClose, onPrint, children }: {
             </p>
           )}
         </div>
+        {onGrade && (
+          <button type="button" onClick={onGrade} title="종이로 푼 답을 ○/✗ 로 채점해 이 학생 승강제에 반영"
+            className="ml-auto shrink-0 rounded-lg bg-pine px-3 py-1.5 text-sm font-black text-paper hover:bg-pine-dark">
+            ✏️ 종이 답 채점
+          </button>
+        )}
         {onPrint && (
           <button type="button" onClick={onPrint} title="이 유형 문항을 종이 문제지로 인쇄"
-            className="ml-auto shrink-0 rounded-lg border border-line px-2.5 py-1 text-xs font-bold text-ink2 hover:bg-paper2">
+            className={`${onGrade ? '' : 'ml-auto '}shrink-0 rounded-lg border border-line px-2.5 py-1 text-xs font-bold text-ink2 hover:bg-paper2`}>
             🖨 문제지 출력
           </button>
         )}
         {onClose && (
           <button type="button" onClick={onClose}
-            className={`${onPrint ? '' : 'ml-auto '}rounded-lg px-2 py-1 text-ink2 hover:bg-paper2`}>✕</button>
+            className={`${onPrint || onGrade ? '' : 'ml-auto '}rounded-lg px-2 py-1 text-ink2 hover:bg-paper2`}>✕</button>
         )}
       </div>
 
