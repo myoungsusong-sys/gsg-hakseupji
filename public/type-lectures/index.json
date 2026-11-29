@@ -3954,5 +3954,55 @@
   "title": "소음 공해, 참으면 병이 된다고 · 기본개념 확인",
   "video": "type-lectures/exam2-kor-m22-hae-u3m0s0t1.mp4",
   "sec": 605
+ },
+ "exam2-eng-m22-ne-u0m0s0t0": {
+  "title": "5과 어휘·문법 · O·X 확인",
+  "video": "type-lectures/exam2-eng-m22-ne-u0m0s0t0.mp4",
+  "sec": 773
+ },
+ "exam2-eng-m22-ne-u0m0s0t1": {
+  "title": "5과 어휘·문법 · 기본개념 확인",
+  "video": "type-lectures/exam2-eng-m22-ne-u0m0s0t1.mp4",
+  "sec": 804
+ },
+ "exam2-kor-m22-hae-u2m1s0t2": {
+  "title": "복합양식 자료 활용하여 쓰기 · 개념 문제",
+  "video": "type-lectures/exam2-kor-m22-hae-u2m1s0t2.mp4",
+  "sec": 896
+ },
+ "exam2-kor-m22-hae-u2m1s0t3": {
+  "title": "복합양식 자료 활용하여 쓰기 · 심화 문제",
+  "video": "type-lectures/exam2-kor-m22-hae-u2m1s0t3.mp4",
+  "sec": 756
+ },
+ "exam2-kor-m22-hae-u3m0s0t0": {
+  "title": "소음 공해, 참으면 병이 된다고 · O·X 확인",
+  "video": "type-lectures/exam2-kor-m22-hae-u3m0s0t0.mp4",
+  "sec": 599
+ },
+ "exam2-kor-m22-hae-u3m0s0t2": {
+  "title": "소음 공해, 참으면 병이 된다고 · 개념 문제",
+  "video": "type-lectures/exam2-kor-m22-hae-u3m0s0t2.mp4",
+  "sec": 658
+ },
+ "exam2-kor-m22-hae-u3m0s0t3": {
+  "title": "소음 공해, 참으면 병이 된다고 · 심화 문제",
+  "video": "type-lectures/exam2-kor-m22-hae-u3m0s0t3.mp4",
+  "sec": 729
+ },
+ "exam2-kor-m22-hae-u3m1s0t1": {
+  "title": "이해하기 쉽게 발표하기 · 기본개념 확인",
+  "video": "type-lectures/exam2-kor-m22-hae-u3m1s0t1.mp4",
+  "sec": 897
+ },
+ "exam2-kor-m22-hae-u3m1s0t2": {
+  "title": "이해하기 쉽게 발표하기 · 개념 문제",
+  "video": "type-lectures/exam2-kor-m22-hae-u3m1s0t2.mp4",
+  "sec": 867
+ },
+ "exam2-kor-m22-hae-u3m1s0t3": {
+  "title": "이해하기 쉽게 발표하기 · 심화 문제",
+  "video": "type-lectures/exam2-kor-m22-hae-u3m1s0t3.mp4",
+  "sec": 692
  }
 }
