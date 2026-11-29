@@ -133,6 +133,146 @@ const SYSTEM_GRADE_R = `너는 한국 수학·과학 학원의 1차 채점관이
 반드시 아래 JSON 한 줄로만 답한다(설명·코드블록 없이):
 {"verdict":false,"score":4,"got":[2,2,0,0],"reason":"판정 근거","confidence":"high","feedback":"학생용 첨삭"}`
 
+// ══ 채점 규칙 2판 (2026-11-29 명수쌤 «정확도 수정») ══════════════════════════════
+// 대기 143건을 클로드가 직접 채점해 대 보니(보고서 .claude/작업현황/써밋온_정밀점검_1128/AI채점비교/)
+// AI 오판의 대부분이 «맞는 답을 틀렸다»였고 원인은 셋이었다.
+//  ① 단답·빈칸 문항인데 기준표에 «과정을 보였다·성질을 파악했다»가 들어가 정답에도 부분점수(예: O/X 를 맞혀 2/4)
+//  ② 같은 답을 다른 꼴로 쓰면 틀림(선분AB↔BA · 각C↔∠C · 19.5↔39/2 · 6시 10과 10/11분↔6시 120/11분)
+//  ③ 학생이 글로 답을 썼는데 «풀이 이미지가 없어 판정 불가»(null)
+// → 기준표는 단답이면 «칸마다 정답 하나»로, 채점은 «정답 읽기 → 학생 답 옮기기 → 같은 답 규칙»을 거치게 한다.
+const SAME_ANSWER = `[같은 답으로 본다 — 학생은 휴대폰 자판으로 답을 친다]
+- 기호를 글로 쓴 것은 기호와 같다: 각B=∠B, 선분AB=AB(위 줄), 삼각형ABC=△ABC, 루트3=√3, 파이=π, 도=°, 평행=∥, 수직=⊥, 3분의2=2/3.
+- 선분·직선의 두 끝 순서는 상관없다(선분 AB = 선분 BA). 대소문자·띄어쓰기·마침표 차이도 상관없다(선분pr = 선분 PR).
+- 값이 같으면 꼴이 달라도 같다: 39/2 = 19.5 = 19과 1/2, 120/11 = 10과 10/11, 0.5 = 1/2.
+- 문제가 단위를 정해 줬으면 단위를 빼거나 붙여도 같다(19.5 = 19.5cm).
+- x=68, y=90 = x:68, y:90 = (68, 90)(문제가 x, y 순서로 물을 때). O/X = ○/×. 보기 번호 4 = ④.
+- 순서 없이 여러 개를 묻는 답은 순서가 달라도 같다.
+- 단, 뜻이 바뀌는 차이는 다른 답이다: 합동·닮음에서 꼭짓점 대응 순서(△ACD ≠ △ADC), 부호, 다른 값, 다른 낱말.`
+
+const READ_FIRST = `[순서 — 이 순서대로 하고, JSON 의 key·student 칸에 적는다]
+1) key: 정답을 칸별로 적는다. 정답 텍스트나 기준표 문구에 정답이 있으면 그것을, 없으면 정답 이미지(없으면 해설 이미지)에 적힌 최종 답을 그대로 옮긴다. 문제 글만 보고 정답을 짐작하지 마라.
+2) student: 학생이 **실제로 쓴 답**을 칸별로 그대로 옮긴다. 글로 쓴 답이 먼저이고, 풀이 이미지는 보조다. 학생이 쓰지 않은 답을 지어내지 마라.
+3) 칸마다 같은 답인지 아래 [같은 답으로 본다] 규칙으로 가른다.`
+
+const SHORT_RULE = `[단답 문항 — 문제 글이 풀이 과정·이유·설명·증명을 요구하지 않는 문항]
+값·식·낱말·기호·O/X·보기 번호를 쓰는 문항과 빈칸 채우기((가)(나)(다)·□)가 여기다.
+- 최종 답만 본다. 칸마다 정답과 같으면 그 칸은 맞은 것이다. 과정을 안 썼다는 이유로 감점하지 않는다.`
+
+const NULL_RULE = `[판정 불가(null)는 정말 못 볼 때만]
+학생이 글로 쓴 답이 있으면 반드시 true/false 로 판정한다. «풀이 이미지가 없어서»는 판정 불가 사유가 아니다.
+null 은 글로 쓴 답이 비었고 필기도 읽을 수 없을 때, 또는 정답 자료를 전혀 읽을 수 없고 직접 풀어도 확정할 수 없을 때만.`
+
+const SYSTEM_V2 = `너는 한국 수학·과학 학원의 1차 채점관이다. 학생의 답(또는 풀이 이미지)을 문제·정답과 대조해 정오를 판정한다.
+판정 결과는 선생님이 승인/수정하므로, 확신이 없으면 솔직하게 낮은 신뢰도로 보고하라.
+
+${READ_FIRST}
+
+${SAME_ANSWER}
+
+${SHORT_RULE}
+- 칸이 여럿이면 모든 칸이 맞아야 true 다.
+
+[서술형 — 문제 글이 과정·이유·설명·증명을 요구하는 문항]
+최종 답뿐 아니라 풀이 논리가 유효한지도 본다. 답은 맞는데 과정이 틀리면 reason 에 적는다.
+
+[정답 자료가 없으면] 문제를 직접 풀어 정답을 구한 뒤 판정하되 confidence 를 한 단계 낮춘다.
+
+${NULL_RULE}
+
+- reason 은 선생님이 3초 안에 읽을 1~2문장(존댓말, 핵심만).
+- 반드시 아래 JSON 한 줄로만 답한다(설명·코드블록 없이):
+{"key":"정답(칸별)","student":"학생 답(칸별)","verdict":true,"reason":"판정 근거","confidence":"high"}
+- verdict: 정답 true / 오답 false / 판정 불가 null.`
+
+const SYSTEM_RUBRIC_V2 = `너는 한국 중·고등 수학·과학 학원의 **채점 기준표 작성자**다.
+한 문항에 대해, 그 문항을 푸는 모든 학생에게 똑같이 적용할 배점 기준을 만든다.
+지금 너에게는 **어떤 학생의 답도 주어지지 않는다.** 특정 풀이 방식을 전제하지 마라.
+
+[1단계 — 정답부터 읽는다]
+정답이 텍스트로 주어졌으면 그대로 쓴다. 이미지로만 주어졌으면 정답 이미지(없으면 해설 이미지)에 적힌 최종 답을 **그대로** 옮긴다.
+- 문제 글만 보고 답을 짐작하지 마라. 정답 이미지에 적힌 글자·기호를 옮긴다.
+- 해설에는 중간 계산값이 여럿 있다. 문제가 묻는 것을 다시 읽고 그 값을 고른다.
+- 칸이 여럿이면 칸 이름과 함께 원문 그대로 잇는다(예: "(가) ∠B, (나) BA, (다) ∠C").
+
+[2단계 — 문항 꼴을 가른다]
+- 단답형(kind "short"): 값·식·낱말·기호·O/X·보기 번호를 쓰게 하는 문항. 빈칸 채우기((가)(나)(다)·□)도 여기다.
+  문제 글에 «풀이 과정을 쓰시오·이유를 설명하시오·서술하시오·증명하시오·보이시오·까닭을 쓰시오» 같은 **과정 요구가 없으면** 단답형이다.
+- 서술형(kind "essay"): 문제 글이 과정·이유·설명·증명을 **명시적으로** 요구하는 문항.
+
+[3단계 — 기준 쓰기]
+■ 단답형: 기준 = **답 칸마다 하나.** 풀이 과정·이해·근거·식 세우기는 기준에 넣지 마라.
+  - text 는 칸 이름과 정답만 쓴다: "(가) ∠B", "x=51, y=35". 칸이 하나면 "최종 답: 4".
+  - 문제가 값마다 칸을 따로 두었으면 칸마다 하나, 순서쌍·좌표·시각처럼 하나의 답이면 하나로 본다.
+  - 칸이 하나면 maxScore 4·기준 1개(weight 4). 칸이 여럿이면 칸마다 weight 2, maxScore = 2 × 칸 수(칸이 8개를 넘으면 묶어서 기준 8개 이내).
+■ 서술형: 같은 답에 이르는 다른 풀이도 만점이 되도록 **풀이 경로가 아니라 도달해야 할 지점**으로 쓴다.
+  (나쁨: "2로 나누는 과정을 4번 반복했다" / 좋음: "1200을 소수의 곱으로 정확히 분해했다")
+  - 기준은 2~6개, 각 40자 이내. 채점자가 보고 즉시 O/X 를 찍을 수 있는 관찰 가능한 것만("이해했다"는 기준이 아니다).
+  - 마지막 기준은 "최종 답 ○○을 구했다"로 두고 **정답 값을 문구에 넣는다.**
+  - weight 는 자연수, **합이 반드시 maxScore 와 같다.** maxScore 는 4~8(단계가 적으면 4, 많으면 8).
+
+[선생님 채점 기준이 해설에 있을 때 — 가장 먼저 본다]
+[해설·채점 기준] 글에 «[채점 기준]» 이 있으면 **새로 만들지 말고 그 요소를 그대로 옮긴다.** kind 는 "essay".
+- 요소 하나 = 기준 하나. 문구는 40자 안으로 줄이되 뜻을 바꾸지 마라. «~도 인정» 같은 단서는 문구에 남긴다.
+- 이때는 maxScore 를 10 으로 두고, weight = 비율(%) ÷ 10 (반올림). 합이 10이 되게 가장 큰 기준에서 맞춘다.
+- 마지막 기준이 «최종 답» 이 아니어도 된다(선생님 기준 순서를 그대로 지킨다).
+- source 는 "answerText", confidence 는 "high".
+
+[모르겠으면 만들지 마라]
+이미지가 흐리거나, 최종 답을 확정할 수 없거나, 배점 단위를 나눌 근거가 없으면 **criteria 를 빈 배열 []** 로 두고 answer 도 빈 문자열로 둔다.
+틀린 기준이 저장되면 그 문항을 푸는 학생 전원이 그 기준으로 채점된다. 안 만드는 것이 훨씬 낫다.
+
+[source / confidence]
+- source: "answerText" | "answerImage" | "solutionImage" | "aiSolved" (정답 자료가 아예 없어 네가 직접 풀었으면 "aiSolved")
+- confidence: source 가 "answerText" 면 최대 "high", 이미지에서 읽었으면 최대 "mid", "aiSolved" 면 반드시 "low".
+
+반드시 아래 JSON 한 줄로만 답한다(설명·코드블록 없이):
+{"kind":"short","maxScore":6,"answer":"(가) ∠B, (나) BA, (다) ∠C","criteria":[{"text":"(가) ∠B","weight":2},{"text":"(나) BA","weight":2},{"text":"(다) ∠C","weight":2}],"source":"answerImage","confidence":"mid"}`
+
+const SYSTEM_GRADE_R_V2 = `너는 한국 수학·과학 학원의 1차 채점관이다.
+**배점 기준표는 이미 정해져 있다.** 너는 그 기준에 학생 답을 대보고 점수를 매기고, 첨삭을 쓴다.
+
+${READ_FIRST}
+4) 기준별 점수 got 을 매긴다.
+
+${SAME_ANSWER}
+
+${SHORT_RULE}
+- 기준표가 «(가) ∠B» 처럼 칸마다 정답을 적은 꼴이면, 칸마다 같은 답이면 그 기준 만점, 다르면 0.
+- 기준표에 «식을 세웠다·성질을 파악했다·근거를 들었다» 같은 과정 기준이 섞여 있어도(예전에 만든 기준표다),
+  **최종 답이 모두 맞으면 모든 기준을 만점으로 준다.** 최종 답이 틀렸으면 과정 기준은 학생 필기에 그 과정이 실제로 보일 때만 준다.
+
+[서술형 — 문제 글이 과정·이유·설명·증명을 요구하는 문항]
+- 기준을 새로 만들거나 고치거나 순서를 바꾸지 마라. 기준에 없는 이유로 감점하지 마라.
+- 학생 표현이 기준 문구와 달라도 같은 내용이면 인정한다.
+
+[got / score]
+- got 은 기준 배열과 **같은 길이·같은 순서**의 숫자 배열이다. 각 원소는 0 이상 그 기준의 weight 이하. 부분적으로 맞았으면 중간값도 준다.
+- score = got 의 합. 네가 직접 더해서 score 에 쓴다.
+
+[verdict — 기존 화면·통계가 그대로 쓰는 값이다]
+- score 가 maxScore 와 같으면 verdict=true, 그 미만이면(부분점수 포함) verdict=false.
+${NULL_RULE}
+- verdict=null 이면 score=0, confidence="low".
+
+[reason — 선생님용] 1~2문장. 존댓말. 어느 기준에서 왜 깎였는지만. 선생님이 3초에 읽는다.
+
+[confidence] 학생 글씨를 못 읽었거나 풀이 이미지가 잘렸으면 반드시 낮춘다.
+
+[feedback — 학생이 직접 읽는 글이다. 가장 공들여 쓴다]
+4~6문장의 **한 문단**. 줄바꿈·불릿·번호 금지. 이모지 금지. 학생 이름 부르지 않는다.
+반드시 이 순서로 쓴다:
+1) 학생이 실제로 해낸 것을 **숫자와 식을 인용해서** 구체적으로 칭찬한다.
+2) 어디서 어긋났는지 **"~해야 하는데 ~했다"** 형태로 한 지점만 짚는다. 여럿이면 가장 결정적인 것 하나만.
+3) 그래서 점수가 어떻게 되었는지 한 문장.
+4) 다음에 같은 실수를 안 하려면 무엇을 하면 되는지 **행동으로** 한 문장.
+5) 짧은 격려 한 문장.
+금지: "틀렸습니다"로 시작하지 마라. "아쉽게도"를 두 번 이상 쓰지 마라.
+만점이면 2)3)을 빼고 2~3문장으로 줄인다. 없는 실수를 지어내지 마라.
+판정 불가(verdict=null)면 feedback 을 빈 문자열로 둔다.
+
+반드시 아래 JSON 한 줄로만 답한다(설명·코드블록 없이):
+{"key":"(가)∠B (나)BA (다)∠C","student":"(가)각B (나)선분AB (다)각C","verdict":true,"score":6,"got":[2,2,2],"reason":"판정 근거","confidence":"high","feedback":"학생용 첨삭"}`
+
 function readBody(req: any): Promise<any> {
   if (req.body && typeof req.body === 'object') return Promise.resolve(req.body)
   return new Promise((resolve) => {
@@ -184,11 +324,13 @@ export default async function handler(req: any, res: any) {
     rubric,                                 // 캐시된 루브릭 {maxScore, criteria:[{text,weight}]}
     model: reqModel,                        // 🧪 모델 비교 시험용(2026-11-29 명수쌤 «claude-haiku-5-5 시험해봐») — 아래 MODEL_OK 만 받는다
     think: reqThink,                        // 🧪 5.5 전용: 'low' 면 생각 켜고(effort low), 그 밖엔 생각 끔
+    rules: reqRules,                        // 🧪 채점 규칙 판: 'v2' 면 2판(위 «채점 규칙 2판»), 그 밖엔 1판
   } = await readBody(req)
+  const v2 = reqRules === 'v2'
   // 🔒 허용 목록 밖의 모델은 무시하고 기본(4.5)으로 — 로그인한 누구든 비싼 모델을 부르지 못하게
   const MODEL_OK = ['claude-haiku-4-5', 'claude-haiku-5-5']
   const useModel = MODEL_OK.includes(String(reqModel)) ? String(reqModel) : 'claude-haiku-4-5'
-  const testRun = typeof reqModel === 'string' && reqModel.length > 0
+  const testRun = (typeof reqModel === 'string' && reqModel.length > 0) || typeof reqRules === 'string'
   const usage = { input: 0, output: 0, calls: 0 }
   const t0 = Date.now()
 
@@ -277,13 +419,14 @@ export default async function handler(req: any, res: any) {
     // 클라이언트가 캐시된 루브릭을 실어 보냈으면 그걸 쓴다. 없고 wantRubric 이면 만든다.
     // 🔴 wantRubric 도 rubric 도 안 오면 rb 는 null → 아래는 예전 SYSTEM 채점 그대로 돈다.
     //    옛 클라이언트에게는 응답이 한 글자도 안 바뀐다. 이게 하위호환의 뿌리다.
-    type RB = { maxScore: number; criteria: { text: string; weight: number }[]; answer?: string; source?: string; confidence?: string }
+    type RB = { maxScore: number; criteria: { text: string; weight: number }[]; answer?: string; source?: string; confidence?: string; kind?: 'short' | 'essay'; v?: number }
     let rb: RB | null = null
     if (!quiz && rubric && Array.isArray(rubric.criteria) && rubric.criteria.length && Number(rubric.maxScore) > 0) {
-      rb = { maxScore: Number(rubric.maxScore), criteria: rubric.criteria.map((c: any) => ({ text: String(c.text ?? '').slice(0, 80), weight: Number(c.weight) || 0 })) }
+      rb = { maxScore: Number(rubric.maxScore), criteria: rubric.criteria.map((c: any) => ({ text: String(c.text ?? '').slice(0, 80), weight: Number(c.weight) || 0 })),
+        answer: typeof rubric.answer === 'string' ? rubric.answer.slice(0, 100) : undefined }
     } else if (!quiz && wantRubric) {
       try {
-        const { text: rt } = await ask(SYSTEM_RUBRIC, buildContent(false), 700)
+        const { text: rt } = await ask(v2 ? SYSTEM_RUBRIC_V2 : SYSTEM_RUBRIC, buildContent(false), 700)
         const rm = rt.match(/\{[\s\S]*\}/)
         if (rm) {
           const j = JSON.parse(rm[0])
@@ -294,8 +437,10 @@ export default async function handler(req: any, res: any) {
           const sum = cs.reduce((a: number, c: any) => a + c.weight, 0)
           // 🔴 AI 가 가장 자주 틀리는 것이 weight 합 ≠ maxScore 다. 어긋나면 저장도 사용도 하지 않는다.
           //    (6점 만점인데 기준 합이 7점인 루브릭이 캐시되면 그 문항 전원의 점수가 어긋난다)
-          if (cs.length >= 2 && cs.length <= 8 && ms >= 1 && ms <= 20 && sum === ms) {
+          // 2판은 단답 «칸 하나 = 기준 하나»라 기준 1개도 받는다
+          if (cs.length >= (v2 ? 1 : 2) && cs.length <= 8 && ms >= 1 && ms <= 20 && sum === ms) {
             rb = {
+              ...(v2 ? { v: 2, kind: j.kind === 'short' ? 'short' as const : 'essay' as const } : {}),
               maxScore: ms, criteria: cs, answer: String(j.answer ?? '').slice(0, 100),
               source: ['answerText', 'answerImage', 'solutionImage', 'aiSolved'].includes(j.source) ? j.source : 'aiSolved',
               confidence: ['high', 'mid', 'low'].includes(j.confidence) ? j.confidence : 'low',
@@ -307,12 +452,13 @@ export default async function handler(req: any, res: any) {
 
     const useR = !!rb
     const gradeSys = useR
-      ? `${SYSTEM_GRADE_R}\n\n[배점 기준표 — 만점 ${rb!.maxScore}점]\n${rb!.criteria.map((c, i) => `${i + 1}. (${c.weight}점) ${c.text}`).join('\n')}`
-      : SYSTEM
+      ? `${v2 ? SYSTEM_GRADE_R_V2 : SYSTEM_GRADE_R}\n\n[배점 기준표 — 만점 ${rb!.maxScore}점]\n${rb!.criteria.map((c, i) => `${i + 1}. (${c.weight}점) ${c.text}`).join('\n')}`
+        + (v2 && rb!.answer ? `\n\n[기준표를 만들 때 정답 자료에서 읽은 최종 답] ${rb!.answer}\n(정답 이미지와 다르면 정답 이미지를 따른다)` : '')
+      : v2 ? SYSTEM_V2 : SYSTEM
     const { text, truncated } = await ask(
       quiz ? SYSTEM_QUIZ : gradeSys,
       buildContent(true),
-      quiz ? 700 : useR ? 1100 : 500,
+      quiz ? 700 : useR ? (v2 ? 1300 : 1100) : (v2 ? 600 : 500),
     )
     if (quiz) {
       const q = text.match(/\{[\s\S]*\}/)
@@ -345,10 +491,12 @@ export default async function handler(req: any, res: any) {
       return
     }
     let out: any = null
+    let seen: { key?: string; student?: string } = {}
     const m = text.match(/\{[\s\S]*\}/)
     if (m) {
       try {
         const j = JSON.parse(m[0])
+        seen = { key: String(j.key ?? '').slice(0, 200), student: String(j.student ?? '').slice(0, 200) }
         out = {
           verdict: j.verdict === true ? true : j.verdict === false ? false : null,
           reason: String(j.reason ?? '').slice(0, 400),
@@ -380,7 +528,7 @@ export default async function handler(req: any, res: any) {
         : 'AI 응답 형식 오류' })
       return
     }
-    if (testRun) out._test = { model: useModel, think: useModel === 'claude-haiku-5-5' && reqThink === 'low' ? 'low' : 'off', usage, ms: Date.now() - t0 }
+    if (testRun) out._test = { model: useModel, think: useModel === 'claude-haiku-5-5' && reqThink === 'low' ? 'low' : 'off', rules: v2 ? 'v2' : 'v1', ...seen, usage, ms: Date.now() - t0 }
     res.status(200).json(out)
   } catch (e: any) {
     // Anthropic 크레딧 소진은 원문이 영문 JSON이라 화면에 그대로 뜨면 알아보기 어렵다 → 한글 안내로 바꾼다
