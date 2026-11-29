@@ -380,6 +380,8 @@ export interface Rubric {
   answer?: string        // AI 가 정답·해설 이미지에서 읽어낸 최종 답
   source?: 'answerText' | 'answerImage' | 'solutionImage' | 'aiSolved'
   confidence?: 'high' | 'mid' | 'low'
+  kind?: 'short' | 'essay'   // 채점 규칙 2판부터: 단답(칸마다 정답 하나) / 서술형
+  v?: number             // 기준표를 만든 채점 규칙 판. 없으면 1판 (2026-11-29)
   at: string
   by: 'ai' | 'teacher'   // 선생님이 점수를 조정해 확정하면 'teacher' 로 승격
 }

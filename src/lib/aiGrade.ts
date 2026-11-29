@@ -47,7 +47,7 @@ export interface AiVerdict {
 
 export async function requestAiGrade(
   p: Problem, studentAnswer: string, workImg?: string,
-  opt?: { wantRubric?: boolean; rubric?: { maxScore: number; criteria: { text: string; weight: number }[] } },
+  opt?: { wantRubric?: boolean; rubric?: { maxScore: number; criteria: { text: string; weight: number }[]; answer?: string } },
 ): Promise<AiVerdict> {
   const a = (p.answer ?? '').trim()
   const body = {
@@ -85,13 +85,18 @@ export async function requestAiGrade(
 
 // ── 서술형 채점 (점수제) ───────────────────────────────────────
 // 루브릭 캐시 조회 → 채점 → 새로 만들어졌으면 캐시에 저장. 호출부가 이 순서를 베끼지 않게 한다.
+// 🔴 2026-11-29 채점 규칙 2판(api/ai-grade.ts «채점 규칙 2판»): AI 가 1판으로 만든 기준표는 단답에도
+//    «과정을 보였다» 기준이 들어 있어 맞은 답에 부분점수를 줬다. 1판 AI 기준표는 쓰지 않고 새로 만들어 덮어쓴다.
+//    선생님이 확정한 기준표(by:'teacher')는 판과 상관없이 그대로 쓴다.
+const RUBRIC_V = 2
 export async function gradeWithRubric(
   p: Problem, studentAnswer: string, workImg?: string,
 ): Promise<{ v: AiVerdict; rubricAt?: string }> {
-  const cached = await getRubric(p.id).catch(() => null)
+  const raw = await getRubric(p.id).catch(() => null)
+  const cached = raw && (raw.by === 'teacher' || (raw.v ?? 1) >= RUBRIC_V) ? raw : null
   const v = await requestAiGrade(p, studentAnswer, workImg, {
     wantRubric: !cached,
-    rubric: cached ? { maxScore: cached.maxScore, criteria: cached.criteria } : undefined,
+    rubric: cached ? { maxScore: cached.maxScore, criteria: cached.criteria, answer: cached.answer } : undefined,
   })
   if (!cached && v.rubric) {
     const r: Rubric = { ...v.rubric, id: p.id, at: new Date().toISOString(), by: 'ai' }
