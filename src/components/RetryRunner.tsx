@@ -4,8 +4,8 @@ import { DIFF_LABEL } from '../types'
 import { useStore } from '../lib/store'
 import { dateKey } from '../lib/dates'
 import { FLOOR_NAME, type Floor } from '../lib/mastery'
-import { retryPlan, dayLabelKo, type RetryDueItem, type RetryItem, type RetryPlan } from '../lib/masteryRetry'
-import { courseIdOfType, subjectOfType, typeName, stripCountTag } from '../data/curriculum'
+import { retryPlan, dayLabelKo, retryHints, clipMemo, paceOf, RECALL_SECONDS, MEMO_MAX, type RetryDueItem, type RetryItem, type RetryPlan, type RetryKind } from '../lib/masteryRetry'
+import { courseIdOfType, subjectOfType, typeName, typeUnitName, stripCountTag } from '../data/curriculum'
 import { problemCoursesOf } from '../data/problemCourses'
 import ProblemContent from './ProblemContent'
 import MathText from './MathText'
@@ -86,8 +86,10 @@ export function useRetryProblems(items: { problemId: string; typeId: string }[])
   return { byId, missing }
 }
 
-export default function RetryRunner({ studentId, items, fromDay, onFinish, finishLabel = '오늘 승강제 시작하기 →' }: {
+export default function RetryRunner({ studentId, items, fromDay, onFinish, finishLabel = '오늘 승강제 시작하기 →', easier = false }: {
   studentId: string
+  /** 지난 첫 회독 정답률이 40% 미만 — 단서 1단계를 처음부터 펼친다 */
+  easier?: boolean
   /** 시작할 때의 목록(스냅샷) — 푸는 도중 저장으로 계획이 바뀌어도 화면이 흔들리지 않게 */
   items: RetryDueItem[]
   fromDay: string
@@ -121,32 +123,57 @@ export default function RetryRunner({ studentId, items, fromDay, onFinish, finis
           {Math.min(done + 1, queue.length)} / {queue.length}
         </span>
       </div>
-      <p className="mb-3 text-xs text-ink2">오늘 승강제를 하기 전에, 지난번에 틀린 문제를 한 번 더 풀어서 이해했는지 확인해요.</p>
+      <p className="mb-3 text-xs text-ink2">오늘 승강제를 하기 전에, 지난번에 틀리거나 헷갈린 문제와 복습할 문제를 한 번 더 풀어서 이해했는지 확인해요.</p>
       <div className="mb-4 h-1.5 rounded-full bg-line">
         <div className="h-1.5 rounded-full bg-amber transition-all" style={{ width: `${Math.round((done / Math.max(1, queue.length)) * 100)}%` }} />
       </div>
       {!p ? (
         <div className="py-10 text-center text-sm text-ink2">문제를 불러오는 중…</div>
       ) : (
-        <SolveOne key={p.id} p={p} item={item} course={courseIdOfType(item.typeId) || undefined} grade={grade}
+        <SolveOne key={p.id} p={p} item={item} course={courseIdOfType(item.typeId) || undefined} grade={grade} easier={easier}
           onJudged={(r) => {
-            const rec: RetryItem = { problemId: item.problemId, typeId: item.typeId, floor: item.floor, wrongAt: item.wrongAt, at: new Date().toISOString(), ...r }
+            const rec: RetryItem = { problemId: item.problemId, typeId: item.typeId, floor: item.floor, wrongAt: item.wrongAt, at: new Date().toISOString(),
+              kind: item.kind ?? 'wrong', round: item.misses + 1, ...r }
             setResults((m) => ({ ...m, [item.problemId]: rec }))
             setShownId(item.problemId)
             saveRetryResult(studentId, day, fromDay, rec)
           }}
-          onNext={() => setShownId(null)} />
+          onNext={(note) => {
+            // «헷갈렸어요»·메모는 채점 뒤에 적으므로 다음을 누를 때 한 번 더 저장(같은 문항은 마지막 결과로 바뀐다)
+            const rec = results[item.problemId]
+            if (rec && (!!note.confused !== !!rec.confused || (note.memo || '') !== (rec.memo || ''))) {
+              const next: RetryItem = { ...rec, confused: note.confused || undefined, memo: note.memo || undefined }
+              setResults((m) => ({ ...m, [item.problemId]: next }))
+              saveRetryResult(studentId, day, fromDay, next)
+            }
+            setShownId(null)
+          }} />
       )}
     </div>
   )
 }
 
 /** 문제 하나 — 답 입력 → 자동 채점(승강제와 같은 채점) → 맞음/또 틀림 → 다음 */
-function SolveOne({ p, item, course, grade, onJudged, onNext }: {
-  p: Problem; item: RetryDueItem; course?: string; grade?: string
-  onJudged: (r: { correct: boolean; answer?: string; unknown?: boolean }) => void
-  onNext: () => void
+export const KIND_LABEL: Record<RetryKind, string> = { wrong: '틀린 문제', confused: '헷갈렸던 문제', spaced: '복습' }
+
+function SolveOne({ p, item, course, grade, easier, onJudged, onNext }: {
+  p: Problem; item: RetryDueItem; course?: string; grade?: string; easier?: boolean
+  onJudged: (r: { correct: boolean; answer?: string; unknown?: boolean; hints?: number }) => void
+  onNext: (note: { confused: boolean; memo: string }) => void
 }) {
+  const kind: RetryKind = item.kind ?? 'wrong'
+  // ⏳ 먼저 떠올려 보세요 — RECALL_SECONDS 초 동안 답 칸을 잠근다
+  const [wait, setWait] = useState(RECALL_SECONDS)
+  useEffect(() => {
+    if (wait <= 0) return
+    const t = setTimeout(() => setWait((w) => w - 1), 1000)
+    return () => clearTimeout(t)
+  }, [wait])
+  // 💡 단서 — 틀린·헷갈린 문제만. 차례(단원) → 첫 글자 → 낱말 하나
+  const hints = useMemo(() => retryHints(p, typeUnitName(item.typeId), stripCountTag(typeName(item.typeId))), [p, item.typeId])
+  const [hintN, setHintN] = useState(kind !== 'spaced' && easier ? 1 : 0)
+  const [confused, setConfused] = useState(false)
+  const [memo, setMemo] = useState('')
   const [picked, setPicked] = useState<number | null>(null)
   const [input, setInput] = useState('')
   const [sel, setSel] = useState('')
@@ -174,12 +201,12 @@ function SolveOne({ p, item, course, grade, onJudged, onNext }: {
     if (judged !== null) return
     const ok = autoCorrect(p, answer)
     setJudged(ok); setRevealed(true)
-    onJudged({ correct: ok, answer })
+    onJudged({ correct: ok, answer, hints: hintN || undefined })
   }
   function giveUp() {
     if (judged !== null) return
     setUnknown(true); setJudged(false); setRevealed(true)
-    onJudged({ correct: false, unknown: true })
+    onJudged({ correct: false, unknown: true, hints: hintN || undefined })
   }
 
   return (
@@ -188,8 +215,33 @@ function SolveOne({ p, item, course, grade, onJudged, onNext }: {
         <span className="rounded bg-paper2 px-2 py-0.5 font-bold">{stripCountTag(typeName(item.typeId))}</span>
         <span className="rounded bg-pine-soft px-2 py-0.5 font-bold text-pine-dark">승강제 {FLOOR_NAME[(Math.min(4, Math.max(0, item.floor)) as Floor)]} 단계</span>
         <span className="rounded bg-paper2 px-2 py-0.5">{DIFF_LABEL[p.diff]}</span>
+        <span className={`rounded px-2 py-0.5 font-bold ${kind === 'spaced' ? 'bg-pine-soft text-pine-dark' : 'bg-amber-soft text-amber'}`}>
+          {kind === 'spaced' ? `${KIND_LABEL.spaced} · ${item.spacedDay === 1 ? '하루' : item.spacedDay === 3 ? '사흘' : '일주일'} 뒤` : KIND_LABEL[kind]}
+        </span>
         {item.misses > 0 && <span className="rounded bg-amber-soft px-2 py-0.5 font-bold text-amber">다시 풀기 {item.misses + 1}번째</span>}
       </div>
+      {judged === null && wait > 0 && (
+        <div className="mb-3 flex items-center gap-3 rounded-xl border border-pine/40 bg-pine-soft/40 px-4 py-3" role="status">
+          <span className="text-2xl font-black tabular-nums text-pine-dark">{wait}</span>
+          <div className="text-sm">
+            <b className="text-pine-dark">먼저 떠올려 보세요</b>
+            <p className="text-xs text-ink2">답을 쓰기 전에 지난번에 배운 풀이를 머릿속으로 떠올려 봐요. {wait}초 뒤에 답 칸이 열려요.</p>
+          </div>
+        </div>
+      )}
+      {judged === null && kind !== 'spaced' && (
+        <div className="mb-3 rounded-xl border border-amber/40 bg-amber-soft/30 px-4 py-2">
+          {hints.slice(0, hintN).map((h) => (
+            <p key={h.step} className="text-sm"><b className="text-amber">💡 단서 {h.step} · {h.label}</b> {h.text}</p>
+          ))}
+          {hintN < hints.length ? (
+            <button type="button" disabled={wait > 0} onClick={() => setHintN((n) => Math.min(hints.length, n + 1))}
+              className="mt-1 text-xs font-bold text-amber underline disabled:opacity-40">
+              {hintN === 0 ? '막히면 단서 보기 (1/3 차례)' : `다음 단서 보기 (${hintN + 1}/3 ${hints[hintN].label})`}
+            </button>
+          ) : <p className="mt-1 text-[11px] text-ink2">단서를 다 봤어요 — 이제 직접 풀어 봐요.</p>}
+        </div>
+      )}
 
       <div className="rounded-xl border border-line p-4">
         <div className="mb-2 flex items-center gap-1.5">
@@ -214,7 +266,7 @@ function SolveOne({ p, item, course, grade, onJudged, onNext }: {
         {isChoice && (
           <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
             {choiceSlots(p).map((c, i) => (
-              <button key={i} type="button" disabled={judged !== null}
+              <button key={i} type="button" disabled={judged !== null || wait > 0}
                 onClick={() => { if (multi) setSel((v) => toggleChoice(v, '①②③④⑤⑥⑦⑧⑨⑩'[i])); else { setPicked(i); judge('①②③④⑤⑥⑦⑧⑨⑩'[i]) } }}
                 className={`rounded-lg border px-3 py-1.5 text-sm ${
                   (multi ? sel.split(',').includes('①②③④⑤⑥⑦⑧⑨⑩'[i]) : picked === i) ? 'border-pine bg-pine-soft font-bold' : 'border-line hover:bg-paper2'}`}>
@@ -232,7 +284,7 @@ function SolveOne({ p, item, course, grade, onJudged, onNext }: {
         )}
       </div>
 
-      {judged === null && !isChoice && !isSelfGraded(p) && nParts > 0 && (
+      {judged === null && wait <= 0 && !isChoice && !isSelfGraded(p) && nParts > 0 && (
         <form className="mt-3 flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (joinedParts) { setInput(joinedParts); judge(joinedParts) } }}>
           <div className="grid flex-1 gap-1.5">
             <span className="text-[11px] text-ink2">답이 {nParts}개인 문제예요 — 칸마다 하나씩 적어요</span>
@@ -248,7 +300,7 @@ function SolveOne({ p, item, course, grade, onJudged, onNext }: {
           <button type="submit" disabled={!joinedParts} className="rounded-lg bg-pine px-5 py-2.5 text-sm font-bold text-paper disabled:opacity-40">제출</button>
         </form>
       )}
-      {judged === null && !isChoice && !isSelfGraded(p) && nParts === 0 && (
+      {judged === null && wait <= 0 && !isChoice && !isSelfGraded(p) && nParts === 0 && (
         <form className="mt-3" onSubmit={(e) => { e.preventDefault(); if (input.trim()) judge(input) }}>
           <div className="flex flex-wrap items-start gap-2">
             <MathAnswerField value={input} onChange={setInput} level={kp} width="w-44" defaultOpen hideUnits={!!unit}
@@ -258,7 +310,7 @@ function SolveOne({ p, item, course, grade, onJudged, onNext }: {
           </div>
         </form>
       )}
-      {judged === null && !isChoice && isSelfGraded(p) && (
+      {judged === null && wait <= 0 && !isChoice && isSelfGraded(p) && (
         !revealed ? (
           <button type="button" onClick={() => setRevealed(true)}
             className="mt-3 w-full rounded-lg border border-pine py-2.5 text-sm font-bold text-pine hover:bg-pine-soft">풀었습니다 — 정답 보기</button>
@@ -273,7 +325,7 @@ function SolveOne({ p, item, course, grade, onJudged, onNext }: {
           </div>
         )
       )}
-      {judged === null && (
+      {judged === null && wait <= 0 && (
         <button type="button" onClick={giveUp} className="mt-3 text-xs text-ink2 underline hover:text-ink">
           모르겠어요 — 정답과 해설 보기
         </button>
@@ -282,7 +334,12 @@ function SolveOne({ p, item, course, grade, onJudged, onNext }: {
       {judged === true && (
         <div className="mt-3 rounded-xl border border-pine/50 bg-pine-soft/50 p-3">
           <p className="text-sm font-black text-pine-dark">○ 맞았어요! 이번엔 제대로 이해했어요 👏</p>
-          <button type="button" onClick={onNext} className="mt-3 w-full rounded-lg bg-pine py-2.5 text-sm font-bold text-paper">다음 문제 →</button>
+          <label className="mt-2 flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={confused} onChange={(e) => setConfused(e.target.checked)} className="h-4 w-4" />
+            <span>헷갈렸어요 <span className="text-xs text-ink2">(두 답 사이에서 망설였으면 표시 — 다음 시간에 한 번 더 나와요)</span></span>
+          </label>
+          {confused && <MemoField value={memo} onChange={setMemo} />}
+          <button type="button" onClick={() => onNext({ confused, memo: memo.trim() })} className="mt-3 w-full rounded-lg bg-pine py-2.5 text-sm font-bold text-paper">다음 문제 →</button>
         </div>
       )}
       {judged === false && (
@@ -290,9 +347,25 @@ function SolveOne({ p, item, course, grade, onJudged, onNext }: {
           <p className="text-sm font-bold text-clay">{unknown ? '괜찮아요 — 정답과 해설을 천천히 읽어 봐요' : '✕ 또 틀렸어요 — 정답과 해설을 꼭 읽어 봐요'}</p>
           <AnswerAndSolution p={p} />
           <p className="mt-2 text-xs text-ink2">이 문제는 <b>다음 수업에 한 번 더</b> 나와요. 모르는 곳은 선생님께 물어보세요.</p>
-          <button type="button" onClick={onNext} className="mt-3 w-full rounded-lg bg-clay py-2.5 text-sm font-bold text-white">해설을 봤어요 — 다음 문제 →</button>
+          <MemoField value={memo} onChange={setMemo} />
+          <button type="button" onClick={() => onNext({ confused: false, memo: memo.trim() })} className="mt-3 w-full rounded-lg bg-clay py-2.5 text-sm font-bold text-white">해설을 봤어요 — 다음 문제 →</button>
         </div>
       )}
+    </div>
+  )
+}
+
+/** 한 줄 메모 — 틀린 단서·다음에 할 행동(MEMO_MAX 자) */
+function MemoField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <div className="mt-2">
+      <div className="flex items-center gap-2">
+        <span className="shrink-0 text-xs font-bold text-ink">✍️ 한 줄 메모</span>
+        <input value={value} maxLength={MEMO_MAX} onChange={(e) => onChange(clipMemo(e.target.value))}
+          placeholder="틀린 단서·다음엔 이렇게 (예: 부호 확인부터)"
+          className="min-w-0 flex-1 rounded-lg border border-line bg-white px-2 py-1.5 text-sm" />
+        <span className="shrink-0 text-[11px] tabular-nums text-ink2">{[...value].length}/{MEMO_MAX}</span>
+      </div>
     </div>
   )
 }
@@ -327,6 +400,9 @@ function Summary({ items, results, fromDay, skipped, onFinish, finishLabel }: {
   const rs = items.map((x) => results[x.problemId]).filter(Boolean) as RetryItem[]
   const ok = rs.filter((r) => r.correct).length
   const all = rs.length > 0 && ok === rs.length
+  const nConfused = rs.filter((r) => r.correct && r.confused).length
+  const pv = paceOf(rs)
+  const pct = pv.rate !== undefined ? Math.round(pv.rate * 100) : null
   return (
     <div className="rounded-2xl border-2 border-pine bg-white p-6 text-center">
       {all && <Celebrate />}
@@ -338,7 +414,17 @@ function Summary({ items, results, fromDay, skipped, onFinish, finishLabel }: {
       {rs.length > ok && (
         <p className="mt-2 text-sm text-ink2">또 틀린 <b className="text-clay">{rs.length - ok}문제</b>는 다음 수업에 한 번 더 나와요. 선생님도 결과를 보고 계세요.</p>
       )}
+      {nConfused > 0 && <p className="mt-1 text-sm text-ink2">헷갈렸다고 표시한 <b className="text-amber">{nConfused}문제</b>도 다음 시간에 한 번 더 나와요.</p>}
+      {pct !== null && (
+        <p className={`mx-auto mt-2 max-w-md rounded-lg px-3 py-2 text-sm ${pv.pace === 'easier' ? 'bg-red-50 text-clay' : pv.pace === 'reduce' ? 'bg-pine-soft/60 text-pine-dark' : 'bg-paper2 text-ink'}`}>
+          처음 다시 푼 문제 정답률 <b>{pct}%</b> —{' '}
+          {pv.pace === 'reduce' ? '잘 기억하고 있어요. 다음부터 복습 횟수를 줄여 드립니다.'
+            : pv.pace === 'easier' ? '아직 어려워요. 다음 승강제는 쉬운 단계(기본)부터 다시 풀기 바랍니다.'
+            : '좋아요. 남은 문제만 다음 시간에 다시 나와요.'}
+        </p>
+      )}
       {skipped > 0 && <p className="mt-1 text-[11px] text-ink2">문제은행에서 원문을 찾지 못한 {skipped}문제는 건너뛰었어요.</p>}
+      {rs.length > 0 && <p className="mt-2 text-xs text-ink2">메모한 단서는 다음 수업 전에 한 번 읽어 보기 바랍니다.</p>}
       {rs.length > 0 && (
         <div className="mx-auto mt-3 flex max-w-md flex-wrap justify-center gap-1">
           {rs.map((r, i) => (
@@ -353,6 +439,15 @@ function Summary({ items, results, fromDay, skipped, onFinish, finishLabel }: {
         className="mt-5 w-full max-w-sm rounded-xl bg-pine py-3 text-sm font-black text-paper hover:bg-pine-dark">{finishLabel}</button>
     </div>
   )
+}
+
+/** «11월 27일 (금) 수업에서 틀린 문제 2개 · 헷갈렸던 문제 1개 · 맞혔던 문제 복습 3개» */
+export function cardLine(plan: RetryPlan): string {
+  const parts: string[] = []
+  if (plan.counts.wrong) parts.push(`${plan.fromDay ? `${dayLabelKo(plan.fromDay)} ` : '지난 '}수업에서 틀린 문제 ${plan.counts.wrong}개`)
+  if (plan.counts.confused) parts.push(`헷갈렸던 문제 ${plan.counts.confused}개`)
+  if (plan.counts.spaced) parts.push(`맞혔던 문제 복습 ${plan.counts.spaced}개(하루·사흘·일주일 뒤)`)
+  return parts.join(' · ') || '지난 수업 문제'
 }
 
 /**
@@ -382,7 +477,7 @@ export function RetryCard({ studentId }: { studentId: string }) {
         {todayItems.length > 0 && <span className="text-xs text-ink2">오늘 {todayItems.length}문제 풀었어요</span>}
       </div>
       <p className="mb-3 text-sm text-ink2">
-        {plan.fromDay ? `${dayLabelKo(plan.fromDay)} ` : '지난 '}수업에서 틀린 문제예요. 오늘 승강제를 하기 전에 한 번 더 풀어서 이해했는지 확인해요.
+        {cardLine(plan)}. 오늘 승강제를 하기 전에 먼저 떠올려 보고 한 번 더 풀어요.
       </p>
       <button type="button" disabled={pv.on} title={pv.on ? PREVIEW_LOCK_TITLE : undefined}
         onClick={() => { if (!pv.on) nav('/student/mastery') }}
