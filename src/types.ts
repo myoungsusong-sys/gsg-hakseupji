@@ -269,6 +269,8 @@ export interface Student {
   voca?: { book?: string; perDay?: number; modes?: ('word' | 'meaning')[] }
   // 🧠 영어 서술형 대비 문장 외우기 — 선생님이 내준 문장 묶음 id (lib/sentences.ts SENT_SETS). 묶음의 forNames 에 이름이 있으면 저절로 배정 (2026-11-29)
   sentSets?: string[]
+  // 🧠 교과서·단원·모의고사로 만든 문장 묶음 «레시피»(lib/sentCatalog.ts SentRecipe) — 문장은 열 때 창고(public/sent/)에서 조립 (2026-11-29)
+  sentRecipes?: import('./lib/sentCatalog').SentRecipe[]
 }
 
 // ── 🏫 학교 시간표 (복습용) ─────────────────────────────────────────────

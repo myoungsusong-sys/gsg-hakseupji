@@ -81,6 +81,12 @@ export function keyIndexes(item: SentItem): Set<number> {
       if (kw.every((w, j) => toks[i + j] === w)) { kw.forEach((_, j) => out.add(i + j)); break }
     }
   }
+  if (!out.size) {
+    // 핵심 자리를 원문에서 못 찾으면(자동 조립 문장) 가운데 낱말 넷을 빈칸으로 — 빈칸 단계가 멈추지 않게
+    const idx = toks.map((w, i) => (w ? i : -1)).filter(i => i >= 0)
+    const mid = Math.max(0, Math.floor(idx.length / 2) - 2)
+    idx.slice(mid, mid + 4).forEach(i => out.add(i))
+  }
   return out
 }
 
@@ -155,10 +161,10 @@ export function firstLetterHint(en: string): string {
 }
 
 // ── 기록 읽기 ────────────────────────────────────────────────────────────────
-export type SentStage = 'b' | 'o' | 'w'
+export type SentStage = 'b' | 'o' | 'w' | 'f'   // f = 최종 암기 확인
 export const sentItemId = (stage: SentStage, id: string) => `s${stage}-${id}`
 export function parseSentItemId(itemId: string | undefined): { stage: SentStage; id: string } | null {
-  const m = /^s([bow])-(.+)$/.exec(itemId ?? '')
+  const m = /^s([bowf])-(.+)$/.exec(itemId ?? '')
   return m ? { stage: m[1] as SentStage, id: m[2] } : null
 }
 export function isSentGrading(g: Pick<Grading, 'results'>): boolean {
@@ -170,6 +176,7 @@ export interface SentProgress {
   stars: [boolean, boolean, boolean]   // 빈칸 · 배열 · 쓰기 — 한 번이라도 깨끗하게 깼나
   played: boolean
   lastWrite?: { mark: WriteMark; day: string; typed?: string }
+  cleared: boolean                     // 쓰기를 한 번이라도 맞혔다(○·△) — 스테이지 통과 기준
   box: number                          // 라이트너 상자 0~4 (쓰기 기록으로)
   dueDay?: string                      // 다음 복습 날 (쓰기 기록이 있을 때만)
   xp: number
@@ -178,12 +185,12 @@ const INTERVAL = [1, 1, 2, 4, 7]       // 상자별 다음 복습까지 날 수
 export const addDays = (day: string, n: number) => { const d = new Date(`${day}T12:00:00`); d.setDate(d.getDate() + n); return dateKey(d) }
 const markOf = (r: GradeResult): WriteMark => (r.correct ? (r.careless ? 'tri' : 'o') : 'x')
 const xpOf = (stage: SentStage, r: GradeResult) =>
-  stage === 'w' ? (r.correct ? (r.careless ? 15 : 30) : 0) : (r.correct ? 10 : 5)
+  stage === 'f' ? (r.correct ? 40 : 0) : stage === 'w' ? (r.correct ? (r.careless ? 15 : 30) : 0) : (r.correct ? 10 : 5)
 
 /** 한 묶음의 문장별 진행 — 그 학생의 «영어문장» 교재 기록만 본다 */
 export function sentProgress(set: SentSet, gradings: Grading[], workbookId: string | undefined): Record<string, SentProgress> {
   const out: Record<string, SentProgress> = {}
-  for (const it of set.items) out[it.id] = { stars: [false, false, false], played: false, box: 0, xp: 0 }
+  for (const it of set.items) out[it.id] = { stars: [false, false, false], played: false, cleared: false, box: 0, xp: 0 }
   if (!workbookId) return out
   const mine = gradings.filter(g => g.workbookId === workbookId).sort((a, b) => a.date.localeCompare(b.date))
   for (const g of mine) {
@@ -196,8 +203,9 @@ export function sentProgress(set: SentSet, gradings: Grading[], workbookId: stri
       p.xp += xpOf(ref.stage, r)
       if (ref.stage === 'b' && r.correct) p.stars[0] = true
       if (ref.stage === 'o' && r.correct) p.stars[1] = true
-      if (ref.stage === 'w') {
+      if (ref.stage === 'w' || ref.stage === 'f') {
         const mark = markOf(r)
+        if (mark !== 'x') p.cleared = true
         if (mark === 'o') { p.stars[2] = true; p.box = Math.min(4, p.box + 1) } else p.box = 0
         p.lastWrite = { mark, day, typed: r.studentAnswer }
         p.dueDay = addDays(day, INTERVAL[p.box])
@@ -231,4 +239,65 @@ export function sentSummary(set: SentSet, prog: Record<string, SentProgress>, gr
 export function mergeSentResults(prev: GradeResult[], next: GradeResult[]): GradeResult[] {
   const ids = new Set(next.map(r => r.itemId))
   return [...prev.filter(r => !ids.has(r.itemId)), ...next]
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// 🪜 스테이지 · 🏁 최종 암기 확인 · 🎆 정복  (명수쌤 11/29 «단계별로 해주고 최종 암기 확인까지 해서 정복 폭죽터트려줘»)
+//   · 문장을 5개씩 스테이지로 묶는다(끝에 2개 이하가 남으면 앞 스테이지에 붙인다).
+//   · 스테이지 통과 = 그 스테이지 모든 문장의 «쓰기»를 한 번이라도 맞힘(○·△). 앞 스테이지를 통과해야 다음이 열린다.
+//   · 모든 스테이지를 통과하면 «최종 암기 확인»이 열린다 — 우리말만 보고 전 문장을 힌트 없이 한 번에 쓴다(sf-<문장id>).
+//   · 같은 날 최종 확인 결과가 전 문장을 덮고 90% 이상 맞으면 «정복» 🎆. 최종에서 틀린 문장은 다음 날 복습으로 간다.
+// ═══════════════════════════════════════════════════════════════════════════════
+export const STAGE_SIZE = 5
+export const CONQUER_RATE = 0.9
+export function stagesOf<T>(items: T[]): T[][] {
+  const out: T[][] = []
+  for (let i = 0; i < items.length; i += STAGE_SIZE) out.push(items.slice(i, i + STAGE_SIZE))
+  if (out.length > 1 && out[out.length - 1].length <= 2) { const last = out.pop()!; out[out.length - 1].push(...last) }
+  return out
+}
+export interface StageInfo { no: number; items: SentItem[]; cleared: boolean; unlocked: boolean; stars: number; maxStars: number }
+export function stageInfos(set: SentSet, prog: Record<string, SentProgress>): StageInfo[] {
+  let prevCleared = true
+  return stagesOf(set.items).map((items, i) => {
+    const cleared = items.every(it => prog[it.id]?.cleared)
+    const info = { no: i + 1, items, cleared, unlocked: prevCleared, stars: items.reduce((a, it) => a + (prog[it.id]?.stars.filter(Boolean).length ?? 0), 0), maxStars: items.length * 3 }
+    prevCleared = prevCleared && cleared
+    return info
+  })
+}
+export interface FinalStatus { unlocked: boolean; conquered: boolean; best?: { day: string; right: number; total: number }; last?: { day: string; right: number; total: number } }
+export function finalStatus(set: SentSet, stages: StageInfo[], gradings: Grading[], workbookId: string | undefined): FinalStatus {
+  const unlocked = stages.length > 0 && stages.every(s => s.cleared)
+  if (!workbookId) return { unlocked, conquered: false }
+  const ids = new Set(set.items.map(it => it.id))
+  let best: FinalStatus['best'], last: FinalStatus['last']
+  for (const g of gradings.filter(x => x.workbookId === workbookId).sort((a, b) => a.date.localeCompare(b.date))) {
+    const fs = g.results.filter(r => { const p = parseSentItemId(r.itemId); return p?.stage === 'f' && ids.has(p.id) })
+    if (!fs.length) continue
+    const rec = { day: dateKey(g.date), right: fs.filter(r => r.correct).length, total: fs.length }
+    last = rec
+    if (fs.length >= ids.size && (!best || rec.right / ids.size > best.right / ids.size)) best = rec
+  }
+  return { unlocked, conquered: !!best && best.right / ids.size >= CONQUER_RATE, best, last }
+}
+/** 학생 홈 카드용 — 묶음 문장 목록 없이 «영어문장» 교재 기록만으로 오늘 복습할 문장 수를 센다 */
+export function sentDueCount(gradings: Grading[], workbookIds: string[], today: string): number {
+  const wb = new Set(workbookIds)
+  const state = new Map<string, { box: number; day: string }>()
+  for (const g of gradings.filter(x => x.workbookId && wb.has(x.workbookId)).sort((a, b) => a.date.localeCompare(b.date))) {
+    const day = dateKey(g.date)
+    for (const r of g.results) {
+      const p = parseSentItemId(r.itemId)
+      if (!p || (p.stage !== 'w' && p.stage !== 'f')) continue
+      const k = `${g.workbookId}|${p.id}`
+      const cur = state.get(k) ?? { box: 0, day }
+      cur.box = markOf(r) === 'o' ? Math.min(4, cur.box + 1) : 0
+      cur.day = day
+      state.set(k, cur)
+    }
+  }
+  let n = 0
+  for (const v of state.values()) if (v.day < today && addDays(v.day, INTERVAL[v.box]) <= today) n++
+  return n
 }

@@ -121,7 +121,7 @@ export default function StudentShell() {
         {/* 📢 선생님 호출 — 어느 화면에 있든 보이게 헤더 위에 둔다 */}
         <TeacherCallOverlay studentId={me.id} name={me.name} />
         <header data-embed-hide className="sticky top-0 z-20 border-b border-line bg-paper/95 backdrop-blur">
-          <div className="mx-auto flex w-full items-center gap-5 px-6 py-5">
+          <div className="mx-auto flex w-full flex-wrap items-center gap-x-5 gap-y-2 px-6 py-5 xl:flex-nowrap">
             <div className="flex items-baseline gap-2">
               <BrandLogo />
             </div>
@@ -138,7 +138,8 @@ export default function StudentShell() {
                 title="대치스파르타 프리미엄 학생 화면으로 돌아갑니다"
               >← 프리미엄앱</button>
             )}
-            <nav className="flex items-center gap-1">
+            {/* 📱 태블릿 폭(768~1279px)에서 메뉴가 넘쳐 화면 전체가 옆으로 밀리던 것 — 태블릿에서는 메뉴를 둘째 줄로 내리고 옆으로 밀어 보게 (2026-11-29) */}
+            <nav className="order-last flex w-full min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] xl:order-none xl:w-auto [&::-webkit-scrollbar]:hidden">
               <NavLink to="/student" end className={tab}>학습 홈</NavLink>
               <NavLink to="/student/challenge" className={tab}>챌린지</NavLink>
               <NavLink to="/student/workbooks" className={tab}>교재</NavLink>
