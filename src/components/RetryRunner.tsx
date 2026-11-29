@@ -339,7 +339,7 @@ function SolveOne({ p, item, course, grade, easier, onJudged, onNext }: {
             <span>헷갈렸어요 <span className="text-xs text-ink2">(두 답 사이에서 망설였으면 표시 — 다음 시간에 한 번 더 나와요)</span></span>
           </label>
           {confused && <MemoField value={memo} onChange={setMemo} />}
-          <button type="button" onClick={() => onNext({ confused, memo: memo.trim() })} className="mt-3 w-full rounded-lg bg-pine py-2.5 text-sm font-bold text-paper">다음 문제 →</button>
+          <button type="button" onClick={() => onNext({ confused, memo: confused ? memo.trim() : '' })} className="mt-3 w-full rounded-lg bg-pine py-2.5 text-sm font-bold text-paper">다음 문제 →</button>
         </div>
       )}
       {judged === false && (
