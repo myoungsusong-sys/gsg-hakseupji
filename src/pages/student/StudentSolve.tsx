@@ -102,6 +102,10 @@ export default function StudentSolve() {
   const [leftSec, setLeftSec] = useState<number | null>(null)
   const autoSubmitted = useRef(false)
   const submitRef = useRef<((auto?: boolean) => Promise<void>) | null>(null)
+  // 🔒 정밀점검 S8 (2026-11-30) — 제출이 AI 채점·녹화 업로드를 기다리는 동안 다시 누르면 채점이 2건 생겼다.
+  //    ref 로 즉시 잠그고(같은 틱의 두 번째 클릭도 막음), state 로 단추를 «제출 중…»으로 바꾼다.
+  const submitLock = useRef(false)
+  const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
     if (ws) for (const c of [...coursesForWorksheet(ws.grade, ws.subject), ...problemCoursesOf(ws.problemIds)]) ensureCourse(c)
@@ -457,6 +461,7 @@ export default function StudentSolve() {
     try { await submit1(auto) } finally { submittingRef.current = false }
   }
   async function submit1(auto = false) {
+    if (submitLock.current) return
     if (answered.length === 0) {
       // 🔴 2026-11-28: 시작 시각을 지우지 않고 나가면 이 기기에서 그 시험을 다시 못 열었다 → 지우고 나간다
       if (auto) { clearExamStart(ws!.id); alert('시험 시간이 끝났어요. 입력한 답이 없어 제출하지 않았습니다.'); nav('/student/worksheets', { replace: true }); return }
@@ -470,6 +475,9 @@ export default function StudentSolve() {
       ? `아직 답을 입력하지 않은 문제가 ${blank}개 있어요.\n입력하지 않은 문제는 틀린 것으로 채점됩니다. 제출할까요?`
       : '제출할까요? 제출하면 바로 자동 채점됩니다.'
     if (!auto && !confirm(msg)) return
+    if (submitLock.current) return            // 확인창이 떠 있는 동안 시계 자동 제출이 먼저 들어간 경우
+    submitLock.current = true; setSubmitting(true)
+    try {
     const results: GradeResult[] = []
     for (const q of list) {
       if ((answers[q.id] ?? '').trim() === '') { results.push({ itemId: q.id, typeId: q.typeId, correct: false, blank: true }); continue }
@@ -539,6 +547,12 @@ export default function StudentSolve() {
     clearExamStart(ws!.id)          // ⏱ 시험 시계 초기화 — 재응시(허용된 경우)는 새 시계로 잰다
     if (auto) alert('시험 시간이 끝나 자동으로 제출했어요.')
     nav(`/student/result/${ws!.id}`, { replace: true })
+    } catch (e) {
+      // 저장 전에 터졌으면 잠금을 풀어 다시 낼 수 있게 한다(저장 뒤 화면 전환 실패는 결과 화면에서 확인)
+      submitLock.current = false; setSubmitting(false)
+      alert('제출 중 문제가 생겼어요. 잠시 뒤 다시 눌러 주세요.')
+      console.error(e)
+    }
   }
 
   submitRef.current = submit          // ⏱ 시계가 부를 수 있게 최신 submit 을 잡아 둔다
@@ -841,7 +855,8 @@ export default function StudentSolve() {
             )}
 
             {/* 채점 전 공개 (선생님 설정) — 정답/해설/풀이영상 */}
-            {(cfg.showAnswerBefore || cfg.showSolutionBefore || (cfg.showVideoBefore && p.videoUrl)) && (
+            {/* 🔴 정밀점검 S14 (2026-11-30): 시험 중에는 채점 전 공개(정답·해설·영상)를 띄우지 않는다 */}
+            {!exam && (cfg.showAnswerBefore || cfg.showSolutionBefore || (cfg.showVideoBefore && p.videoUrl)) && (
               <div className="mt-3 grid gap-2 border-t border-line/60 pt-3 text-sm">
                 {cfg.showAnswerBefore && (
                   <div className="flex flex-wrap items-center gap-2">
@@ -888,7 +903,7 @@ export default function StudentSolve() {
             {!isMachineGradable(p) ? (
               /* 서술형 등 기계채점 불가 — 모범답안 열람 후 스스로 ○/✕/? (자기채점) */
               <WsSelfCheck key={p.id} p={p} value={cur} showAnswer={cfg.showAnswer !== false}
-                aiOn={cfg.aiGrade ?? true}
+                aiOn={cfg.aiGrade ?? true} exam={!!exam}
                 ai={aiMarks[p.id]} onGraded={m => setAiMarks(s => ({ ...s, [p.id]: m }))}
                 onMark={m => setAnswer(p.id, m ? SELF_PREFIX + m : '')}
                 onText={t => setAnswer(p.id, t)} />
@@ -933,10 +948,10 @@ export default function StudentSolve() {
               </button>
             )}
             {(isLast || answered.length === list.length) && (
-              <button onClick={() => submit()}
-                className={`rounded-lg px-8 py-2.5 text-sm font-bold ${
+              <button onClick={() => submit()} disabled={submitting}
+                className={`rounded-lg px-8 py-2.5 text-sm font-bold disabled:cursor-wait disabled:opacity-60 ${
                   isLast ? 'bg-pine text-paper hover:brightness-110' : 'border border-pine text-pine hover:bg-pine-soft'}`}>
-                제출하기
+                {submitting ? '제출 중…' : '제출하기'}
               </button>
             )}
           </div>
@@ -959,6 +974,7 @@ export default function StudentSolve() {
                     <b className="w-10 text-sm text-pine-dark">{noOf[i] ?? i + 1}번</b>
                     {!isMachineGradable(q) ? (
                       <WsSelfCheck key={q.id} p={q} value={answers[q.id] ?? ''} showAnswer={cfg.showAnswer !== false}
+                        aiOn={cfg.aiGrade ?? true} exam={!!exam}
                         ai={aiMarks[q.id]} onGraded={m => setAiMarks(s => ({ ...s, [q.id]: m }))}
                         onMark={m => setAnswer(q.id, m ? SELF_PREFIX + m : '')}
                         onText={t => setAnswer(q.id, t)} />
@@ -981,8 +997,8 @@ export default function StudentSolve() {
             <div className="flex items-center gap-3 border-t border-line p-4">
               <span className="text-sm"><b className="text-pine-dark">{answered.length}</b><span className="text-ink2"> / {list.length}문제 입력</span></span>
               <div className="grow" />
-              <button onClick={() => { setQuick(false); submit() }}
-                className="rounded-lg bg-pine px-6 py-2.5 text-sm font-bold text-paper hover:brightness-110">제출하기</button>
+              <button onClick={() => { setQuick(false); submit() }} disabled={submitting}
+                className="rounded-lg bg-pine px-6 py-2.5 text-sm font-bold text-paper hover:brightness-110 disabled:cursor-wait disabled:opacity-60">{submitting ? '제출 중…' : '제출하기'}</button>
             </div>
           </div>
         </div>
@@ -996,11 +1012,27 @@ export default function StudentSolve() {
 // 자기채점 (서술형 등 기계채점 불가 문항) — 공책·필기로 풀고, 모범답안을 연 뒤 스스로 ○/✕/? 표시.
 // 정답을 먼저 보고 베끼는 걸 막으려고 [다 풀었어요]를 눌러야 모범답안이 열린다 (교재 탭과 동일).
 // key={p.id} 로 마운트해 문항 이동 시 열람 상태가 리셋된다.
-function WsSelfCheck({ p, value, onMark, onText, ai, onGraded, showAnswer = true, aiOn = true }: {
+function WsSelfCheck({ p, value, onMark, onText, ai, onGraded, showAnswer = true, aiOn = true, exam = false }: {
   p: Problem; value: string; onMark: (m: SelfMark | null) => void; onText: (t: string) => void
   ai?: AiMark; onGraded?: (m: AiMark) => void
   showAnswer?: boolean          // 선생님이 이 학습지에서 정답 공개를 껐으면 모범답안을 감춘다
   aiOn?: boolean                // 관리 > 학생앱 설정의 「🤖 AI 1차 채점」 — 끄면 예전처럼 자기채점만 한다
+  exam?: boolean                // 🔴 정밀점검 S14 — 시험 중: 모범답안·해설·AI 채점·자기표시 없이 글 답만 받는다
+}) {
+  if (exam) return (
+    <div className="grid max-h-[45vh] min-w-0 grow gap-2 overflow-y-auto rounded-xl bg-paper2/60 px-3 py-2.5">
+      <span className="text-xs font-semibold text-ink2">✍️ 서술형이에요 — 시험 중이라 답을 글로 쓰면 제출 뒤 선생님이 채점해요</span>
+      <textarea rows={2} value={selfMarkOf(value) ? '' : value} onChange={e => onText(e.target.value)}
+        placeholder="답을 문장으로 써보세요"
+        className="w-full resize-none rounded-lg border border-line bg-white px-2.5 py-2 text-sm outline-none focus:border-pine" />
+    </div>
+  )
+  return <WsSelfCheckOpen p={p} value={value} onMark={onMark} onText={onText} ai={ai} onGraded={onGraded} showAnswer={showAnswer} aiOn={aiOn} />
+}
+
+function WsSelfCheckOpen({ p, value, onMark, onText, ai, onGraded, showAnswer = true, aiOn = true }: {
+  p: Problem; value: string; onMark: (m: SelfMark | null) => void; onText: (t: string) => void
+  ai?: AiMark; onGraded?: (m: AiMark) => void; showAnswer?: boolean; aiOn?: boolean
 }) {
   const [revealed, setRevealed] = useState(false)
   const mark = selfMarkOf(value)
