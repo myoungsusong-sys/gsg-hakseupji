@@ -98,17 +98,20 @@ export type SetRef =
   | { kind: 'static'; id: string; title: string; set: SentSet; auto: false | 'name' }
   | { kind: 'recipe'; id: string; title: string; recipe: SentRecipe; auto: false | 'name' | 'book' }
 
+/** 단원 이름 — 숫자면 «3과», Special Lesson 은 «Special», Special Reading 은 «Special Reading 1», 그 밖에는 그대로 */
+export const lessonLabel = (no: string) =>
+  /^\d+$/.test(no) ? `${no}과` : no === 'S' ? 'Special' : /^S\d+$/.test(no) ? `Special ${no.slice(1)}` : /^SR\d*$/.test(no) ? `Special Reading ${no.slice(2)}`.trim() : /^P\d*$/.test(no) ? `Project ${no.slice(1)}`.trim() : no
 export const courseShort = (c: string) => c.replace('공통영어', '공영').replace('영어II', '영II').replace('영어I', '영I')
 export function makeRecipe(b: CatBook, lessons: string[], mock?: CatMock, qFrom?: number, qTo?: number, opt: { textAll?: boolean; noText?: boolean } = {}): SentRecipe {
   const ls = [...lessons].sort((a, c) => (Number(a) || 99) - (Number(c) || 99) || a.localeCompare(c))
   const mockPart = mock ? ` × ${mock.year % 100}년 ${mock.month}월 ${mock.grade} ${qFrom}~${qTo}번` : ''
-  const textPart = opt.noText ? '' : `${ls.join('·')}과${opt.textAll ? ' 본문 전체' : ''}`
+  const textPart = opt.noText ? '' : `${ls.map(lessonLabel).join('·').replace(/과·/g, '·')}${opt.textAll ? ' 본문 전체' : ''}`
   const short = `${b.publisher} ${courseShort(b.course)} ${textPart}${mockPart}`.replace(/\s+/g, ' ').trim()
   const key = `${b.id}|${ls.join(',')}|${mock?.id ?? ''}|${qFrom ?? ''}-${qTo ?? ''}|${opt.textAll ? 1 : 0}${opt.noText ? 'n' : ''}`
   let h = 0; for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) | 0
   return {
     id: `r-${(h >>> 0).toString(36)}`, short,
-    title: `${b.course} ${b.publisher} ${opt.noText ? '' : `${ls.join('·')}과 ${opt.textAll ? '본문 전체' : '암기 문장'}`}${mock ? `${opt.noText ? '' : ' + '}${mock.title} ${qFrom}~${qTo}번(단원 문법 적용 문장)` : ''}`.trim(),
+    title: `${b.course} ${b.publisher} ${opt.noText ? '' : `${ls.map(lessonLabel).join('·').replace(/과·/g, '·')} ${opt.textAll ? '본문 전체' : '암기 문장'}`}${mock ? `${opt.noText ? '' : ' + '}${mock.title} ${qFrom}~${qTo}번(단원 문법 적용 문장)` : ''}`.trim(),
     book: b.id, lessons: ls, mock: mock?.id, qFrom, qTo, textAll: opt.textAll || undefined, noText: opt.noText || undefined,
     at: new Date().toISOString(),
   }
@@ -165,7 +168,7 @@ export function assembleRecipe(r: SentRecipe): Promise<SentSet> {
     for (const L of lessons) for (const pt of L.points) {
       if (!TAG_SHORT[pt.tag] || points.some(x => x.id === pt.tag)) continue
       pointTags.add(pt.tag)
-      points.push({ id: pt.tag, lesson: `${L.lesson}과`, short: TAG_SHORT[pt.tag], name: pt.name || TAG_SHORT[pt.tag], textEx: (pt.textEx ?? []).slice(0, 2) })
+      points.push({ id: pt.tag, lesson: lessonLabel(L.lesson), short: TAG_SHORT[pt.tag], name: pt.name || TAG_SHORT[pt.tag], textEx: (pt.textEx ?? []).slice(0, 2) })
     }
     const items: SentItem[] = []
     if (!r.noText) for (const L of lessons) {
@@ -176,9 +179,9 @@ export function assembleRecipe(r: SentRecipe): Promise<SentSet> {
         const keys = (s.keys ?? []).filter(k => k && s.en.includes(k))
         const useKeys = keys.length ? keys.slice(0, 2) : autoKeys(s.en, pts.length ? pts : tags)
         items.push({
-          id: `${r.book}-L${L.lesson}-${s.i}`, src: `${L.lesson}과 ${s.part && s.part !== '본문' ? s.part + ' ' : '본문 '}${s.i}번째 문장`,
+          id: `${r.book}-L${L.lesson}-${s.i}`, src: `${lessonLabel(L.lesson)} ${s.part && s.part !== '본문' ? s.part + ' ' : '본문 '}${s.i}번째 문장`,
           en: s.en, ko: s.ko, points: pts.length ? pts : tags.slice(0, 2), keys: useKeys, traps: autoTraps(useKeys),
-          note: s.why ? `📗 ${s.why}` : (pts.length ? `${L.lesson}과 문법 ${pts.map(t => TAG_SHORT[t]).join('·')}이 쓰인 본문 문장` : `${L.lesson}과 본문 문장`),
+          note: s.why ? `📗 ${s.why}` : (pts.length ? `${lessonLabel(L.lesson)} 문법 ${pts.map(t => TAG_SHORT[t]).join('·')}이 쓰인 본문 문장` : `${lessonLabel(L.lesson)} 본문 문장`),
         })
       }
     }
@@ -204,7 +207,7 @@ export function assembleRecipe(r: SentRecipe): Promise<SentSet> {
     }
     return {
       id: r.id, title: r.title, short: r.short, grade: b.grade, book: b.publisher,
-      desc: `${b.course} ${b.publisher} ${r.noText ? '' : `${r.lessons.join('·')}과 ${r.textAll ? '본문 전체' : '암기 문장(단원 문법 예문·문법이 쓰인 문장)'}`}${r.mock ? ` + ${mockTitle} ${r.qFrom}~${r.qTo}번에서 단원 문법이 쓰인 문장` : ''} — ${items.length}문장`,
+      desc: `${b.course} ${b.publisher} ${r.noText ? '' : `${r.lessons.map(lessonLabel).join('·')} ${r.textAll ? '본문 전체' : '암기 문장(단원 문법 예문·문법이 쓰인 문장)'}`}${r.mock ? ` + ${mockTitle} ${r.qFrom}~${r.qTo}번에서 단원 문법이 쓰인 문장` : ''} — ${items.length}문장`,
       sources: [`이그잼포유 ${b.course} ${b.publisher} 본문해석지·영작 연습·Grammar Build Up·내용정리`, ...(r.mock ? [`이그잼포유 ${mockTitle} 지문분석·백지노트`] : [])],
       points, items,
     } satisfies SentSet

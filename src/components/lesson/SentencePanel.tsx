@@ -7,7 +7,7 @@ import {
   type SentItem, type SentSet,
 } from '../../lib/sentences'
 import {
-  assembleRecipe, makeRecipe, setRefsFor, useCatBooks, useCatMocks, useSentSet, type CatBook, type SentRecipe, type SetRef,
+  assembleRecipe, lessonLabel, makeRecipe, setRefsFor, useCatBooks, useCatMocks, useSentSet, type CatBook, type SentRecipe, type SetRef,
 } from '../../lib/sentCatalog'
 import type { Grading, Student, Workbook } from '../../types'
 
@@ -139,7 +139,7 @@ function RecipeMaker({ student, onMake }: { student: Student; onMake: (r: SentRe
                     <button key={l.no} onClick={() => setLessons(on ? lessons.filter(x => x !== l.no) : [...lessons, l.no])}
                       className={`rounded-lg border px-2.5 py-1.5 text-xs font-bold ${on ? 'border-pine bg-pine text-paper' : 'border-line bg-white'}`}
                       title={`${l.title} · 본문 ${l.n}문장 · 암기 ${l.core}문장`}>
-                      {l.no}과 <span className="font-normal opacity-80">{l.title.slice(0, 18)} · 암기 {l.core}</span>
+                      {lessonLabel(l.no)} <span className="font-normal opacity-80">{l.title.slice(0, 18)} · 암기 {l.core}</span>
                     </button>
                   )
                 })}
