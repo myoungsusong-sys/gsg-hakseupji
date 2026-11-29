@@ -28,6 +28,8 @@ const MENUS: { key: StudentMenu; label: string }[] = [
 
 export default function StudentAppPreview({ s, onClose }: { s: Student; onClose: () => void }) {
   const [menu, setMenu] = useState<StudentMenu>('home')
+  // [승강제]를 누를 때마다 처음 화면(유형 목록)으로 — 이미 승강제여도 새로 연다 (2026-11-29 윤자혜 선생님)
+  const [menuTick, setMenuTick] = useState(0)
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-paper"
@@ -54,7 +56,7 @@ export default function StudentAppPreview({ s, onClose }: { s: Student; onClose:
             </div>
             <nav className="flex items-center gap-1">
               {MENUS.map(m => (
-                <button key={m.key} onClick={() => setMenu(m.key)}
+                <button key={m.key} onClick={() => { setMenu(m.key); setMenuTick((n) => n + 1) }}
                   className={`px-3.5 py-2 rounded-full text-[15px] font-bold transition ${
                     menu === m.key ? 'bg-pine-soft text-pine-dark' : 'text-ink2 hover:text-ink'}`}>
                   {m.label}
@@ -73,7 +75,7 @@ export default function StudentAppPreview({ s, onClose }: { s: Student; onClose:
               {menu === 'workbooks' && <StudentWorkbooks />}
               {menu === 'worksheets' && <StudentWorksheets />}
               {/* 🪜 승강제(2026-11-27 윤자혜 선생님) — 그 학생의 사다리를 그대로 연다(선생님이 풀면 학생 기록에 남는다) */}
-              {menu === 'mastery' && <MasteryPage studentId={s.id} />}
+              {menu === 'mastery' && <MasteryPage key={menuTick} studentId={s.id} />}
               {menu === 'lectures' && <StudentLectures />}
               {menu === 'sentences' && <StudentSentences />}
             </PreviewCtx.Provider>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useStore } from '../lib/store'
 import { countByType } from '../lib/probIndex'
 import { useSubject, SUBJECTS, type Subject } from '../lib/subject'
@@ -97,6 +97,11 @@ function 풀양(st: MasteryState | undefined): string {
   return '보통 10문제 안팎'
 }
 
+// 🔙 2026-11-29 윤자혜 선생님 «학생앱에서 승강제를 누르면 승강제 처음 화면으로 안 돌아감» —
+//    기기에 기억해 둔 «마지막 유형»으로 다시 여는 것(10/1)은 앱을 «새로 띄웠을 때» 한 번만 한다.
+//    앱 안에서 다른 메뉴에 갔다가 [승강제]로 오면 유형 목록(처음 화면)이 나온다.
+const stickyRestored = new Set<string>()
+
 export default function MasteryPage({ studentId: studentIdProp = 'me' }: { studentId?: string }) {
   const { problems, ensureCourse, poolLoaded, masteries, saveMastery, allStudents, gradings, wbItems, studentAppConfig, updateStudent } = useStore()
   const [params, setParams] = useSearchParams()
@@ -126,7 +131,16 @@ export default function MasteryPage({ studentId: studentIdProp = 'me' }: { stude
   //    학생 화면이면 기기에 기억해 두고 그 자리로 다시 연다(링크로 들어온 유형·과정이 있으면 그것이 먼저).
   const stickyKey = studentIdProp !== 'me' && !scoped && !params.get('student') ? `${studentIdProp}:mastery` : null
   const [stuck] = useState(() =>
-    stickyKey && !paramType && !params.get('course') && !unitParam ? readSticky<{ course: string; typeId: string | null }>(stickyKey) : undefined)
+    stickyKey && !stickyRestored.has(stickyKey) && !paramType && !params.get('course') && !unitParam ? readSticky<{ course: string; typeId: string | null }>(stickyKey) : undefined)
+  useEffect(() => { if (stickyKey) stickyRestored.add(stickyKey) }, [stickyKey])
+  // 승강제 화면에서 위 메뉴 [승강제]를 또 누르면(같은 주소로 다시 이동) 유형 목록으로 — 주소의 ?type= 등이 바뀐 이동은 건드리지 않는다
+  const routerLoc = useLocation()
+  const lastLoc = useRef({ key: routerLoc.key, search: routerLoc.search })
+  useEffect(() => {
+    const prev = lastLoc.current
+    lastLoc.current = { key: routerLoc.key, search: routerLoc.search }
+    if (prev.key !== routerLoc.key && prev.search === routerLoc.search && !routerLoc.search) setTypeId(null)
+  }, [routerLoc.key, routerLoc.search])
   // 🪜 학생 메뉴 «승강제»로 바로 들어오면(2026-11-27 윤자혜 선생님) 학생 학년·이번 학기 과정부터 연다 — 예전엔 늘 중1-1
   //    과목 단추를 눌러도 그 과목의 학생 학년 과정으로 옮긴다
   const gradeCourseFor = (sub: Subject) => {
