@@ -331,8 +331,11 @@ function parseJsonLoose(text: string): any | null {
   //  · 그 밖의 백슬래시 → 두 겹으로
   const fixEsc = (s: string) => s.replace(/\\(["\\/]|u[0-9a-fA-F]{4}|[a-zA-Z]+|[\s\S])/g, (all, g: string) =>
     /^["\\/]$/.test(g) || /^u[0-9a-fA-F]{4}$/.test(g) || /^[bfnrt]$/.test(g) ? all : '\\' + all)
+  // 닫는 괄호가 남는 꼴({…"}} — 2판 최종 시험 97건 중 1건)도 있어 뒤에서부터 } 자리 몇 곳을 차례로 끊어 본다
+  const closes: number[] = []
+  for (let i = end; i >= 0 && closes.length < 6; i = body.lastIndexOf('}', i - 1)) closes.push(i)
   const cands = [
-    ...(end >= 0 ? [body.slice(0, end + 1)] : []),
+    ...closes.map(i => body.slice(0, i + 1)),
     body.replace(/[,\s]*$/, '') + '}',          // 닫는 괄호가 빠진 꼴
   ]
   for (const c of cands) for (const s of [c, fixEsc(c)]) {
