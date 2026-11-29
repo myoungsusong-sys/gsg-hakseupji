@@ -27,6 +27,21 @@ import { dateKey } from './dates'
  *    오답 유형 큐·보고서 숫자까지 같이 움직인다. 다시 풀기는 «이해 확인»이지 새 학습지가 아니다.
  */
 
+/*
+ * ## 2026-11-30 유튜브 조사 반영 (근거 영상 8편 — 작업현황/유튜브조사_반영.md «써밋온 빈칸 채우기·교재»)
+ *  ① 맞힌 문제도 «하루·사흘·일주일 뒤» 한 번씩 다시 낸다(간격 복습). 대상은 한 번이라도 틀렸던 문제뿐 —
+ *     틀린 뒤 처음 맞힌 날(기준일)로부터 1·3·7일째 되는 날 이후 첫 수업에 나온다. 세 번 다 맞히면 졸업.
+ *     하루 SPACED_DAILY_CAP 문제까지만(틀린 문제가 먼저). 복습에서 또 틀리면 보통 «틀린 문제»로 돌아간다.
+ *  ② 틀린 문제는 단서를 «차례(단원) → 첫 글자 → 낱말 하나» 순서로 한 단계씩 보여 준다(retryHints).
+ *  ③ 풀기 전에 RECALL_SECONDS 초 «먼저 떠올려 보세요» — 그동안은 답 칸이 잠긴다(화면 RetryRunner).
+ *  ④ «헷갈렸어요(두 답 사이에서 망설였어요)» 표시 + 한 줄 메모(MEMO_MAX 자 — 틀린 단서·다음에 할 행동).
+ *     표시한 문제는 맞혔어도 다음 회독에 다시 낸다. 회독마다 남은 오답·헷갈린 문제(+간격 복습)만 배정한다.
+ *  ⑤ 첫 회독 정답률(지난 다시 풀기에서 처음 다시 푼 문제 기준, PACE_MIN_ITEMS 문제 이상일 때만)
+ *     · PACE_HIGH(80%) 이상 → «줄임»: 간격 복습을 사흘·일주일 두 번으로, 하루 몫도 절반
+ *     · PACE_LOW(40%) 미만 → «쉬운 단계로»: 단서 1단계를 처음부터 펼치고, 학생·선생님 화면에
+ *       «다음 승강제는 기본 단계부터» 안내. 🔴 승강제 층 기록(masteries)은 건드리지 않는다 — 실제로 층을 내리는 건 선생님 손.
+ */
+
 /** 다시 풀기에서 이만큼 틀리면 학생 앞을 막지 않고 선생님 설명으로 넘긴다 */
 export const RETRY_MISS_LIMIT = 3
 /** 지난 승강제 날이 이보다 오래됐으면(장기 결석·방학 뒤) 다시 풀기를 걸지 않는다 */
@@ -35,6 +50,27 @@ export const RETRY_LOOKBACK_DAYS = 14
 export const RETRY_CARRY_DAYS = 30
 /** 오래된 다시 풀기 기록은 저장할 때 지운다(설정 행이 끝없이 커지지 않게) */
 export const RETRY_KEEP_DAYS = 60
+/** 맞힌 문제를 다시 내는 간격(틀린 뒤 처음 맞힌 날로부터 며칠째) — 하루·사흘·일주일 */
+export const SPACED_DAYS = [1, 3, 7] as const
+/** 첫 회독 정답률이 높을 때(«줄임») 쓰는 간격 — 하루 뒤는 건너뛴다 */
+export const SPACED_DAYS_REDUCED = [3, 7] as const
+/** 간격 복습은 하루 이만큼까지만(틀린·헷갈린 문제는 상한 없음) */
+export const SPACED_DAILY_CAP = 10
+/** 틀린 지 이만큼 지난 문제는 간격 복습 대상에서 뺀다 */
+export const SPACED_WINDOW_DAYS = 45
+/** 풀기 전에 먼저 떠올려 보는 시간(초) */
+export const RECALL_SECONDS = 5
+/** 한 줄 메모 글자 수 상한(20자 안팎) */
+export const MEMO_MAX = 20
+/** 첫 회독 정답률 기준 */
+export const PACE_HIGH = 0.8
+export const PACE_LOW = 0.4
+export const PACE_MIN_ITEMS = 3
+
+/** 다시 풀 까닭 — 틀린 문제 · 헷갈렸다고 표시한 문제 · 맞혔지만 간격 복습 */
+export type RetryKind = 'wrong' | 'confused' | 'spaced'
+/** 첫 회독 정답률에 따른 다음 회독 속도 */
+export type RetryPace = 'reduce' | 'normal' | 'easier'
 
 export interface RetryItem {
   problemId: string
@@ -49,6 +85,16 @@ export interface RetryItem {
   answer?: string
   /** 다시 푼 시각(ISO) */
   at: string
+  /** 왜 냈나(없으면 옛 기록 = 'wrong') */
+  kind?: RetryKind
+  /** 몇 번째 다시 풀기였나(1 = 첫 회독) */
+  round?: number
+  /** «헷갈렸어요» — 두 답 사이에서 망설임. 맞혔어도 다음 회독에 다시 낸다 */
+  confused?: boolean
+  /** 한 줄 메모(틀린 단서·다음에 할 행동, MEMO_MAX 자) */
+  memo?: string
+  /** 본 단서 단계 수(0~3) */
+  hints?: number
 }
 
 export interface RetrySession {
@@ -70,6 +116,10 @@ export interface RetryDueItem {
   wrongAt: string
   /** 지금까지 다시 풀기에서 틀린 횟수(0 = 승강제에서 처음 틀린 것) */
   misses: number
+  /** 왜 내나 — 없으면 'wrong' */
+  kind?: RetryKind
+  /** 간격 복습이면 기준일로부터 며칠째 몫인가(1·3·7) */
+  spacedDay?: number
 }
 
 export interface RetryPlan {
@@ -81,6 +131,14 @@ export interface RetryPlan {
   today?: RetrySession
   /** 다시 풀기에서 RETRY_MISS_LIMIT 번 틀려 선생님 설명으로 넘어간 문제 */
   needTeacher: RetryDueItem[]
+  /** 까닭별 개수(due 기준) */
+  counts: Record<RetryKind, number>
+  /** 하루 몫을 넘어 내일로 미룬 간격 복습 수 */
+  spacedLater: number
+  /** 지난 다시 풀기의 첫 회독 정답률로 정한 속도 */
+  pace: RetryPace
+  /** 그 정답률(0~1) — 기준 문제 수가 모자라면 undefined */
+  paceRate?: number
 }
 
 export const retryKey = (studentId: string, day: string) => `${studentId}|${day}`
@@ -102,15 +160,29 @@ export function sessionsOf(retries: Retries | undefined, studentId: string): Ret
   return out.sort((a, b) => a.day.localeCompare(b.day))
 }
 
-type Ev = { at: string; ok: boolean; typeId: string; floor: number; retry: boolean }
+type Ev = { at: string; ok: boolean; typeId: string; floor: number; retry: boolean; confused?: boolean }
+
+/**
+ * 첫 회독 정답률 → 다음 회독 속도. items = 한 번의 다시 풀기 기록.
+ * «첫 회독» = 그 문제를 처음 다시 푼 것(round 1, 간격 복습 제외). 옛 기록(round 없음)은 첫 회독으로 본다.
+ */
+export function paceOf(items: RetryItem[] | undefined): { pace: RetryPace; rate?: number; n: number } {
+  const first = (items ?? []).filter((x) => x && (x.kind ?? 'wrong') !== 'spaced' && (x.round ?? 1) === 1)
+  if (first.length < PACE_MIN_ITEMS) return { pace: 'normal', n: first.length }
+  const rate = first.filter((x) => x.correct).length / first.length
+  return { pace: rate >= PACE_HIGH ? 'reduce' : rate < PACE_LOW ? 'easier' : 'normal', rate, n: first.length }
+}
 
 /**
  * 오늘의 다시 풀기 계획을 낸다. 저장하지 않는다(승강제 기록 + 다시 풀기 기록에서 매번 다시 계산하는 파생 값).
  *
  * 규칙
- *  · 거리 = 지난 승강제 날(오늘보다 앞선 가장 최근 날, 14일 안)에 1~4층에서 틀린 문항
- *          + 지난 다시 풀기에서 또 틀린 문항(30일 안, 3번 미만)
- *  · 문항마다 «오늘 전까지의 가장 최근 기록»이 틀림일 때만 낸다 — 그 뒤 승강제에서 다시 맞혔으면 이미 확인된 것
+ *  · 틀린 문제 = 지난 승강제 날(오늘보다 앞선 가장 최근 날, 14일 안)에 1~4층에서 틀린 문항
+ *               + 지난 다시 풀기에서 또 틀린 문항(30일 안, 3번 미만)
+ *  · 문항마다 «오늘 전까지의 가장 최근 기록»이 틀림일 때만 «틀린 문제» — 그 뒤 다시 맞혔으면 아래 둘 중 하나
+ *  · 헷갈린 문제 = 가장 최근 다시 풀기에서 맞혔지만 «헷갈렸어요»로 표시(30일 안)
+ *  · 간격 복습 = 한 번이라도 틀렸다가(45일 안) 맞힌 문항 — 처음 맞힌 날로부터 1·3·7일째(«줄임»이면 3·7일째)
+ *               지난 뒤 첫 수업. 그 사이 다시 풀기에서 헷갈림 없이 맞힌 «다른 날» 수만큼 단계가 올라간다
  *  · 오늘 이미 다시 푼 문항은 빼고 오늘 결과(today)로 돌린다
  */
 export function retryPlan(
@@ -142,14 +214,23 @@ export function retryPlan(
   const todaySession = sessions.find((s) => s.day === today)
   for (const s of sessions) for (const it of s.items) {
     if (!it?.problemId || !it.at) continue
-    push(it.problemId, { at: it.at, ok: !!it.correct, typeId: it.typeId, floor: it.floor, retry: true })
+    push(it.problemId, { at: it.at, ok: !!it.correct, typeId: it.typeId, floor: it.floor, retry: true, confused: !!it.confused })
   }
+
+  // 속도 = 오늘 전 가장 최근 다시 풀기의 첫 회독 정답률
+  const prevSession = [...sessions].reverse().find((s) => s.day < today)
+  const pv = paceOf(prevSession?.items)
+  const steps: readonly number[] = pv.pace === 'reduce' ? SPACED_DAYS_REDUCED : SPACED_DAYS
+  const spacedCap = pv.pace === 'reduce' ? Math.ceil(SPACED_DAILY_CAP / 2) : SPACED_DAILY_CAP
 
   if (lastDay && lastDay < shiftDay(today, -RETRY_LOOKBACK_DAYS)) lastDay = ''
   const carrySince = shiftDay(today, -RETRY_CARRY_DAYS)
+  const spacedSince = shiftDay(today, -SPACED_WINDOW_DAYS)
   const doneToday = new Set((todaySession?.items ?? []).map((x) => x.problemId))
 
-  const due: RetryDueItem[] = []
+  const wrong: RetryDueItem[] = []
+  const confused: RetryDueItem[] = []
+  const spaced: (RetryDueItem & { target: string })[] = []
   const needTeacher: RetryDueItem[] = []
   let fromLast = false        // 지난 승강제 날의 틀린 문제가 하나라도 있나(없으면 이월분만 — 카드 날짜를 지난 다시 풀기 날로)
   let carryDay = ''
@@ -157,22 +238,104 @@ export function retryPlan(
     if (doneToday.has(pid)) continue
     const before = list.filter((e) => dateKey(e.at) < today).sort((a, b) => a.at.localeCompare(b.at))
     const latest = before[before.length - 1]
-    if (!latest || latest.ok) continue
+    if (!latest) continue
     const misses = before.filter((e) => e.retry && !e.ok).length
-    const ladderWrongOnLast = !!lastDay && before.some((e) => !e.retry && !e.ok && dateKey(e.at) === lastDay)
-    const carried = latest.retry && dateKey(latest.at) >= carrySince
-    if (!ladderWrongOnLast && !carried) continue
     // 층은 승강제에서 틀린 층을 쓴다(다시 풀기 기록에도 그대로 실려 있다)
     const ladder = [...before].reverse().find((e) => !e.retry && !e.ok)
-    const row: RetryDueItem = { problemId: pid, typeId: latest.typeId || ladder?.typeId || '', floor: ladder?.floor ?? latest.floor ?? 1, wrongAt: latest.at, misses }
-    if (misses >= RETRY_MISS_LIMIT) { needTeacher.push(row); continue }
-    due.push(row)
-    if (!latest.retry) fromLast = true                                    // 가장 최근 틀림이 승강제 → 지난 승강제 날
-    else if (dateKey(latest.at) > carryDay) carryDay = dateKey(latest.at)   // 가장 최근 틀림이 다시 풀기 → 그 다시 풀기 날
+    const base = { problemId: pid, typeId: latest.typeId || ladder?.typeId || '', floor: ladder?.floor ?? latest.floor ?? 1, wrongAt: latest.at, misses }
+
+    if (!latest.ok) {
+      const ladderWrongOnLast = !!lastDay && before.some((e) => !e.retry && !e.ok && dateKey(e.at) === lastDay)
+      const carried = latest.retry && dateKey(latest.at) >= carrySince
+      if (!ladderWrongOnLast && !carried) continue
+      const row: RetryDueItem = { ...base, kind: 'wrong' }
+      if (misses >= RETRY_MISS_LIMIT) { needTeacher.push(row); continue }
+      wrong.push(row)
+      if (!latest.retry) fromLast = true                                    // 가장 최근 틀림이 승강제 → 지난 승강제 날
+      else if (dateKey(latest.at) > carryDay) carryDay = dateKey(latest.at)   // 가장 최근 틀림이 다시 풀기 → 그 다시 풀기 날
+      continue
+    }
+
+    // 맞힘 — 헷갈렸다고 표시했으면 다음 회독에 다시
+    if (latest.retry && latest.confused) {
+      if (dateKey(latest.at) >= carrySince) confused.push({ ...base, kind: 'confused' })
+      continue
+    }
+
+    // 맞힘 — 한 번이라도 틀렸던 문제면 간격 복습
+    let lw = -1
+    for (let i = before.length - 1; i >= 0; i--) if (!before[i].ok) { lw = i; break }
+    if (lw < 0 || dateKey(before[lw].at) < spacedSince) continue
+    const anchorDay = dateKey(before[lw + 1].at)                            // 틀린 뒤 처음 맞힌 날
+    const reviewDays = new Set(before.slice(lw + 1).filter((e) => e.retry && e.ok && !e.confused && dateKey(e.at) > anchorDay).map((e) => dateKey(e.at)))
+    const k = reviewDays.size
+    if (k >= steps.length) continue                                         // 졸업
+    const target = shiftDay(anchorDay, steps[k])
+    if (today < target) continue
+    spaced.push({ ...base, wrongAt: before[lw].at, kind: 'spaced', spacedDay: steps[k], target })
   }
-  due.sort((a, b) => a.wrongAt.localeCompare(b.wrongAt))
+  wrong.sort((a, b) => a.wrongAt.localeCompare(b.wrongAt))
+  confused.sort((a, b) => a.wrongAt.localeCompare(b.wrongAt))
+  spaced.sort((a, b) => a.target.localeCompare(b.target) || a.wrongAt.localeCompare(b.wrongAt))
+  const spacedToday = spaced.slice(0, spacedCap).map(({ target: _t, ...r }) => r)
   needTeacher.sort((a, b) => b.wrongAt.localeCompare(a.wrongAt))
-  return { due, fromDay: fromLast ? lastDay : carryDay || lastDay, today: todaySession, needTeacher }
+  const due = [...wrong, ...confused, ...spacedToday]
+  return {
+    due,
+    fromDay: fromLast ? lastDay : carryDay || lastDay,
+    today: todaySession,
+    needTeacher,
+    counts: { wrong: wrong.length, confused: confused.length, spaced: spacedToday.length },
+    spacedLater: spaced.length - spacedToday.length,
+    pace: pv.pace,
+    paceRate: pv.rate,
+  }
+}
+
+const STOP_WORDS = new Set(['이므로', '따라서', '그러므로', '그러나', '그리고', '하지만', '이다', '있다', '같다', '구하면', '정답', '풀이', '해설', '이때', '즉', '때문에', '그래서', '다음', '같이', '경우', '문제', '보기', '이다.', '한다', '된다'])
+
+/** 수식 기호를 걷어 낸 답 글 */
+function plainText(s: string): string {
+  return s.replace(/\\\(|\\\)|\\\[|\\\]|\$/g, '').replace(/\\(frac|dfrac|sqrt|left|right|times|div|cdot)/g, ' ').replace(/[{}]/g, '').replace(/\s+/g, ' ').trim()
+}
+
+export interface RetryHint { step: 1 | 2 | 3; label: string; text: string }
+
+/**
+ * 틀린 문제의 단서 세 단계 — «차례(단원) → 첫 글자 → 낱말 하나».
+ *  1 차례: 유형이 속한 단원(대단원 · 중단원). 없으면 유형 이름
+ *  2 첫 글자: 정답의 첫 글자(객관식은 정답 보기 글의 첫 글자, 보기 글이 없으면 «①번대» 대신 «보기 번호는 직접»)
+ *  3 낱말 하나: 정답이 두 낱말 이상이면 첫 낱말, 아니면 해설에서 열쇠 낱말 하나, 그것도 없으면 정답 글자 수
+ */
+export function retryHints(p: { answer?: unknown; choices?: string[] | null; solution?: string | null }, unitName: string, typeLabel = ''): RetryHint[] {
+  const raw = String(p.answer ?? '').trim()
+  const isImg = /^https?:|\.(png|jpe?g|webp|svg)$/i.test(raw)
+  let ans = raw
+  const ci = '①②③④⑤'.indexOf(raw)
+  if (raw.length === 1 && ci >= 0) ans = String(p.choices?.[ci] ?? '').trim()
+  const plain = isImg ? '' : plainText(ans)
+  const unit = unitName || typeLabel
+  const h1: RetryHint = { step: 1, label: '차례(단원)', text: unit ? `이 문제는 «${unit}» 단원이에요. 그 단원에서 배운 것을 떠올려 보세요.` : '지난 시간에 배운 단원을 떠올려 보세요.' }
+  const first = [...plain][0]
+  const h2: RetryHint = { step: 2, label: '첫 글자', text: first ? `정답은 «${first}»(으)로 시작해요.` : '이 문제는 첫 글자 단서가 없어요 — 해설 그림을 떠올려 보세요.' }
+  const words = plain.split(/[\s,·]+/).filter(Boolean)
+  let h3text = ''
+  if (words.length >= 2) h3text = `정답의 첫 낱말은 «${words[0]}»예요.`
+  else {
+    const sol = String(p.solution ?? '')
+    if (sol && !/^https?:/.test(sol)) {
+      const cand = (plainText(sol).match(/[가-힣]{2,}/g) ?? []).filter((w) => !STOP_WORDS.has(w) && !(plain && (w.includes(plain) || plain.includes(w))))
+      if (cand.length) h3text = `열쇠 낱말: «${cand[0]}»`
+    }
+    if (!h3text && plain) h3text = `정답은 ${[...plain.replace(/\s/g, '')].length}글자예요.`
+    if (!h3text) h3text = '마지막 단서가 없어요 — 풀이를 처음부터 차근차근 써 보세요.'
+  }
+  return [h1, h2, { step: 3, label: '낱말 하나', text: h3text }]
+}
+
+/** 메모를 MEMO_MAX 자로 자른다(줄바꿈 없앰) */
+export function clipMemo(s: string): string {
+  return [...s.replace(/\s+/g, ' ').trimStart()].slice(0, MEMO_MAX).join('')
 }
 
 /** 결과 한 개를 오늘 기록에 더한 새 기록 — 같은 문항을 오늘 또 풀면 마지막 결과로 바꾼다 */
