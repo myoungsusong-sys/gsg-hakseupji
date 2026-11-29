@@ -16,6 +16,7 @@ import StudentSolve from './pages/student/StudentSolve'
 import StudentResult from './pages/student/StudentResult'
 import StudentWorkbooks from './pages/student/StudentWorkbooks'
 import StudentVoca from './pages/student/StudentVoca'
+import StudentSentences from './pages/student/StudentSentences'
 import StudentExams from './pages/student/StudentExams'
 import StudentChallenge from './pages/student/StudentChallenge'
 import StudentLectures from './pages/student/StudentLectures'
@@ -144,6 +145,7 @@ function Gate() {
             <Route path="result/:wsId" element={<StudentResult />} />
             <Route path="workbooks" element={<StudentWorkbooks />} />
             <Route path="voca" element={<StudentVoca />} />
+            <Route path="sentences" element={<StudentSentences />} />
             <Route path="exams" element={<StudentExams />} />
             <Route path="mastery" element={<StudentMastery />} />
             <Route path="unit" element={<StudentUnit />} />

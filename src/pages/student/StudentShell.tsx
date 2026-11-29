@@ -143,6 +143,7 @@ export default function StudentShell() {
               <NavLink to="/student/challenge" className={tab}>챌린지</NavLink>
               <NavLink to="/student/workbooks" className={tab}>교재</NavLink>
               <NavLink to="/student/voca" className={tab}>영단어</NavLink>
+              <NavLink to="/student/sentences" className={tab}>영어문장</NavLink>
               <NavLink to="/student/worksheets" className={tab}>학습지</NavLink>
               <NavLink to="/student/naesin" className={tab}>시험대비</NavLink>
               <NavLink to="/student/mastery" className={tab}>승강제</NavLink>

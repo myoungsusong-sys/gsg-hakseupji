@@ -16,6 +16,7 @@ import AnalysisPanel from '../components/lesson/AnalysisPanel'
 import ReportPanel from '../components/lesson/ReportPanel'
 import VocaPanel from '../components/lesson/VocaPanel'
 import VocaClassPanel from '../components/lesson/VocaClassPanel'
+import SentencePanel from '../components/lesson/SentencePanel'
 import EngLessonTest from '../components/lesson/EngLessonTest'
 import CounselPanel from '../components/lesson/CounselPanel'
 import SchoolReviewPanel from '../components/lesson/SchoolReviewPanel'
@@ -23,7 +24,7 @@ import GroupPanel from '../components/lesson/GroupPanel'
 import StudentAppPreview from './student/StudentAppPreview'
 
 // 매쓰플랫과 동일한 6탭. 각 탭 구현은 components/lesson/* 모듈 (리마운트로 state 유실 방지)
-type Tab = 'history' | 'today' | 'analysis' | 'worksheet' | 'wrong' | 'material' | 'voca' | 'school' | 'counsel' | 'plan' | 'solvefb' | 'report'
+type Tab = 'history' | 'today' | 'analysis' | 'worksheet' | 'wrong' | 'material' | 'voca' | 'sent' | 'school' | 'counsel' | 'plan' | 'solvefb' | 'report'
 const TABS: { key: Tab; label: string }[] = [
   { key: 'history', label: '학습내역' },
   { key: 'today', label: '오늘의 학습' },
@@ -32,6 +33,7 @@ const TABS: { key: Tab; label: string }[] = [
   { key: 'wrong', label: '❌ 틀린 문제' },
   { key: 'material', label: '교재' },
   { key: 'voca', label: '영어단어' },
+  { key: 'sent', label: '영어문장' },
   { key: 'school', label: '학교복습' },
   { key: 'counsel', label: '주간상담' },
   { key: 'plan', label: '진도표' },
@@ -90,7 +92,7 @@ export default function Lesson() {
   //    (명수쌤 2026-08-26: "영어 카테고리를 따로 만들고 영단어를 그 안에")
   const [subject] = useSubject()
   const tabs = useMemo(
-    () => subject === '영어' ? TABS.filter(t => t.key === 'voca' || t.key === 'worksheet' || t.key === 'wrong' || t.key === 'report') : TABS.filter(t => t.key !== 'voca'),
+    () => subject === '영어' ? TABS.filter(t => t.key === 'voca' || t.key === 'sent' || t.key === 'worksheet' || t.key === 'wrong' || t.key === 'report') : TABS.filter(t => t.key !== 'voca' && t.key !== 'sent'),
     [subject])
   // 과목을 바꾸면 지금 탭이 목록에 없을 수 있다 — 첫 탭으로 돌린다(빈 화면 방지)
   useEffect(() => {
@@ -279,6 +281,7 @@ export default function Lesson() {
             {tab === 'worksheet' && <WorksheetPanel key={student.id} student={student} openGradeId={openGradeId} onGradeOpened={() => setOpenGradeId(null)} />}
             {tab === 'material' && <GradePanel key={student.id} student={student} />}
             {tab === 'voca' && <VocaPanel key={student.id} student={student} />}
+            {tab === 'sent' && <SentencePanel key={student.id} student={student} />}
             {tab === 'school' && <SchoolReviewPanel key={student.id} student={student} />}
             {tab === 'counsel' && <CounselPanel key={student.id} student={student} />}
             {tab === 'plan' && <LecturePlanPanel key={student.id} student={student} />}

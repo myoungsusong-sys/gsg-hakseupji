@@ -13,6 +13,7 @@ import VideoModal from '../../components/VideoModal'
 import { useStudentSelf, usePreview, useStickyState, PREVIEW_LOCK_TITLE } from './common'
 import { useNavigate } from 'react-router-dom'
 import { wrongTypesOf } from '../../lib/wrongTypes'
+import { isSentWorkbookName } from '../../lib/sentences'
 import { fileToScaledJpeg, scanAnswersFromPhoto, type ScanResult } from '../../lib/scanAnswers'
 
 // ── 교재 탭 (매쓰플랫 학생앱 교재 구조) ──
@@ -412,7 +413,8 @@ export default function StudentWorkbooks() {
   const [openId, setOpenId] = useStickyState<string | null>(pv0.on ? null : `${me.id}:wb-open`, null)
   const [tab, setTab] = useState<'일반교재' | '시그니처교재'>('일반교재')   // 매쓰플랫 동일 탭
 
-  const myBooks = useMemo(() => workbooks.filter(w => w.studentId === me.id), [workbooks, me.id])
+  // 🧠 «영어문장 · …» 은 교재가 아니라 문장 외우기 기록 묶음이다 — 교재 목록에 빈 교재로 뜨지 않게 뺀다 (2026-11-29)
+  const myBooks = useMemo(() => workbooks.filter(w => w.studentId === me.id && !isSentWorkbookName(w.name)), [workbooks, me.id])
 
   const rows = useMemo(() => {
     return myBooks.map(wb => {

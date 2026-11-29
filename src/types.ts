@@ -267,6 +267,8 @@ export interface Student {
   // 🎚️ 영단어 — 수준진단 결과로 선생님이 학생마다 정한다 (2026-09-14). 비면 학년 기본값(25개 · 단어시험).
   //    book: lib/voca.ts VOCA_BOOKS 의 key · perDay: 하루 단어 수 · modes: 'word'(뜻→영어) / 'meaning'(영어→뜻)
   voca?: { book?: string; perDay?: number; modes?: ('word' | 'meaning')[] }
+  // 🧠 영어 서술형 대비 문장 외우기 — 선생님이 내준 문장 묶음 id (lib/sentences.ts SENT_SETS). 묶음의 forNames 에 이름이 있으면 저절로 배정 (2026-11-29)
+  sentSets?: string[]
 }
 
 // ── 🏫 학교 시간표 (복습용) ─────────────────────────────────────────────

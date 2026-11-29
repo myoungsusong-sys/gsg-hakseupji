@@ -12,6 +12,7 @@ import { useStudentSelf } from './StudentShell'
 import { isNowBlock, planForBlock, SUBJECT_CLS, todayDayLabel } from '../../lib/timetable'
 import { computeMonth, MONTHLY_CAP, won } from '../../lib/points'
 import { flattenVoca, loadVoca, MODE_LABEL, vocaReviewQueue, vocaSettingsOf, vocaWorkbookOf, type VocaFlat } from '../../lib/voca'
+import { isSentWorkbookName, sentProgress, sentSetsFor, sentSummary, sentWorkbookOf } from '../../lib/sentences'
 import { dDayLabel, dayLabel, examPhase, examState, examTasks, upcomingExamOf } from '../../lib/exam'
 import {
   STEPS, STEP_LABEL, mondayOf, reviewKey, weekProgress, weekReview,
@@ -77,6 +78,12 @@ export default function StudentHome() {
       right: res.filter(r => r.correct).length, total: res.length,
     }
   }, [workbooks, gradings, me, vs, vflat])
+
+  // 🧠 영어 문장 외우기 — 선생님이 내준(또는 이름으로 배정된) 묶음이 있을 때만 카드를 띄운다 (2026-11-29)
+  const sents = useMemo(() => sentSetsFor(me).map(set => {
+    const wb = sentWorkbookOf(workbooks, me.id, set)
+    return { set, sum: sentSummary(set, sentProgress(set, myGradings, wb?.id), myGradings, wb?.id, todayKey()) }
+  }), [me, workbooks, myGradings])
 
 
   // 이번주(월~일 — 매쓰플랫 동일) 날짜들
@@ -189,7 +196,8 @@ export default function StudentHome() {
         contest: ws.tags.includes('경시대회') || ws.tags.includes('KMM'),
       })
     }
-    for (const wb of workbooks.filter(w => w.studentId === me.id)) {
+    // 🧠 «영어문장 · …» 은 문장 외우기 기록 묶음 — 교재 카드로 띄우지 않는다(위 «영어 문장 외우기» 카드가 따로 있다)
+    for (const wb of workbooks.filter(w => w.studentId === me.id && !isSentWorkbookName(w.name))) {
       const items = wbItems.filter(i => i.workbookId === wb.id)
       const gradedIds = new Set<string>()
       let first = ''
@@ -354,6 +362,24 @@ export default function StudentHome() {
                   : voca.started ? '이어서 보기 →' : `오늘 단어 ${voca.s.perDay}개 시험 보기 →`}
             </Link>
           </section>
+
+          {/* 🧠 영어 문장 외우기 — 서술형 대비 (게임형: 빈칸 → 배열 → 통째로 쓰기) */}
+          {sents.map(({ set, sum }) => (
+            <section key={set.id} className="rounded-2xl border border-line bg-white p-6">
+              <div className="mb-3 flex flex-wrap items-baseline gap-2">
+                <h2 className="font-black">🧠 영어 문장 외우기</h2>
+                <span className="rounded-full bg-paper2/80 px-2.5 py-1 text-xs font-semibold text-ink2">{set.short}</span>
+                {sum.review > 0
+                  ? <span className="rounded-full bg-amber-soft px-2.5 py-1 text-xs font-black text-amber">🔁 오늘 복습 {sum.review}문장</span>
+                  : <span className="text-xs text-ink2">★★★ 정복 {sum.mastered} / {sum.total} · Lv.{sum.level}</span>}
+              </div>
+              <Link to="/student/sentences"
+                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-black ${
+                  sum.mastered === sum.total && sum.review === 0 ? 'border border-line bg-white text-ink2 hover:border-pine' : 'bg-pine text-paper'}`}>
+                {sum.review > 0 ? '복습부터 하기 →' : sum.played ? '이어서 도전 →' : `문장 ${sum.total}개 외우기 시작 →`}
+              </Link>
+            </section>
+          ))}
 
           {/* ① 오늘의 학습 — 선생님 설정(dailyMasterOn·dailyOffIds)이 OFF면 숨김 */}
           {dailyOn && (
