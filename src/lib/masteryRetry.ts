@@ -167,7 +167,8 @@ type Ev = { at: string; ok: boolean; typeId: string; floor: number; retry: boole
  * «첫 회독» = 그 문제를 처음 다시 푼 것(round 1, 간격 복습 제외). 옛 기록(round 없음)은 첫 회독으로 본다.
  */
 export function paceOf(items: RetryItem[] | undefined): { pace: RetryPace; rate?: number; n: number } {
-  const first = (items ?? []).filter((x) => x && (x.kind ?? 'wrong') !== 'spaced' && (x.round ?? 1) === 1)
+  // 헷갈림 재풀이·간격 복습은 «첫 회독»이 아니다 — 틀린 문제를 처음 다시 푼 것만 센다
+  const first = (items ?? []).filter((x) => x && (x.kind ?? 'wrong') === 'wrong' && (x.round ?? 1) === 1)
   if (first.length < PACE_MIN_ITEMS) return { pace: 'normal', n: first.length }
   const rate = first.filter((x) => x.correct).length / first.length
   return { pace: rate >= PACE_HIGH ? 'reduce' : rate < PACE_LOW ? 'easier' : 'normal', rate, n: first.length }
@@ -266,8 +267,12 @@ export function retryPlan(
     let lw = -1
     for (let i = before.length - 1; i >= 0; i--) if (!before[i].ok) { lw = i; break }
     if (lw < 0 || dateKey(before[lw].at) < spacedSince) continue
-    const anchorDay = dateKey(before[lw + 1].at)                            // 틀린 뒤 처음 맞힌 날
-    const reviewDays = new Set(before.slice(lw + 1).filter((e) => e.retry && e.ok && !e.confused && dateKey(e.at) > anchorDay).map((e) => dateKey(e.at)))
+    // 기준일 = 틀린 뒤 «헷갈림 없이» 처음 맞힌 날(헷갈렸다고 한 날은 아직 안 굳은 것으로 본다)
+    let ai = lw + 1
+    while (ai < before.length && before[ai].confused) ai++
+    if (ai >= before.length) continue
+    const anchorDay = dateKey(before[ai].at)
+    const reviewDays = new Set(before.slice(ai + 1).filter((e) => e.retry && e.ok && !e.confused && dateKey(e.at) > anchorDay).map((e) => dateKey(e.at)))
     const k = reviewDays.size
     if (k >= steps.length) continue                                         // 졸업
     const target = shiftDay(anchorDay, steps[k])
@@ -309,10 +314,11 @@ export interface RetryHint { step: 1 | 2 | 3; label: string; text: string }
  */
 export function retryHints(p: { answer?: unknown; choices?: string[] | null; solution?: string | null }, unitName: string, typeLabel = ''): RetryHint[] {
   const raw = String(p.answer ?? '').trim()
-  const isImg = /^https?:|\.(png|jpe?g|webp|svg)$/i.test(raw)
   let ans = raw
   const ci = '①②③④⑤'.indexOf(raw)
   if (raw.length === 1 && ci >= 0) ans = String(p.choices?.[ci] ?? '').trim()
+  // 그림 답(또는 그림 보기)이면 글자 단서를 내지 않는다 — 주소 첫 글자가 새지 않게
+  const isImg = /^(https?:|data:)|\.(png|jpe?g|webp|svg|gif)(\?.*)?$/i.test(ans) || /<img|!\[/.test(ans)
   const plain = isImg ? '' : plainText(ans)
   const unit = unitName || typeLabel
   const h1: RetryHint = { step: 1, label: '차례(단원)', text: unit ? `이 문제는 «${unit}» 단원이에요. 그 단원에서 배운 것을 떠올려 보세요.` : '지난 시간에 배운 단원을 떠올려 보세요.' }
