@@ -108,7 +108,8 @@ function RecipeMaker({ student, onMake }: { student: Student; onMake: (r: SentRe
     : null
   const canMake = !!recipe && (text !== 'none' || !!mock)
 
-  if (books === null) return <div className="rounded-2xl border border-line bg-white p-5 text-sm text-ink2">문장 창고 목록을 불러오는 중… (창고가 아직 배포 전이면 여기서 멈춰요)</div>
+  if (books === null) return <div className="rounded-2xl border border-line bg-white p-5 text-sm text-ink2">문장 창고 목록을 불러오는 중…</div>
+  if (!books.length) return <div className="rounded-2xl border border-line bg-white p-5 text-sm text-ink2">➕ 교과서·모의고사로 묶음 만들기 — 교과서 문장 창고를 준비하고 있어요. 들어오면 여기서 출판사·단원·모의고사를 고를 수 있어요.</div>
   return (
     <div className="rounded-2xl border border-line bg-white p-5">
       <button onClick={() => setOpen(o => !o)} className="flex w-full flex-wrap items-center gap-2 text-left">

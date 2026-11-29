@@ -377,9 +377,13 @@ export default function StudentHome() {
                   ? <span className="rounded-full bg-amber-soft px-2.5 py-1 text-xs font-black text-amber">🔁 오늘 복습 {sentDue}문장</span>
                   : <span className="text-xs text-ink2">스테이지를 깨고 최종 암기 확인으로 정복 🏆</span>}
               </div>
-              <Link to="/student/sentences" className="inline-flex items-center gap-2 rounded-xl bg-pine px-4 py-2 text-sm font-black text-paper">
-                {sentDue > 0 ? '복습부터 하기 →' : '문장 외우러 가기 →'}
-              </Link>
+              {pv.on
+                ? <button onClick={() => pv.go('sentences')} className="inline-flex items-center gap-2 rounded-xl bg-pine px-4 py-2 text-sm font-black text-paper">
+                    {sentDue > 0 ? '복습부터 하기 →' : '문장 외우러 가기 →'}
+                  </button>
+                : <Link to="/student/sentences" className="inline-flex items-center gap-2 rounded-xl bg-pine px-4 py-2 text-sm font-black text-paper">
+                    {sentDue > 0 ? '복습부터 하기 →' : '문장 외우러 가기 →'}
+                  </Link>}
             </section>
           )}
 

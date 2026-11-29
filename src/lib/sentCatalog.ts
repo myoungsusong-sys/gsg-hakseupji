@@ -237,15 +237,15 @@ export function setRefsFor(st: Pick<Student, 'name' | 'grade' | 'engBook' | 'sen
   if (books) for (const r of middleAutoRecipes(st, books)) add({ kind: 'recipe', id: r.id, title: r.title, recipe: r, auto: 'book' })
   return out
 }
-/** 창고 목록(교과서) — 못 불러오면 null(중등 자동 묶음만 빠진다) */
+/** 창고 목록(교과서) — 불러오는 중 null, 못 불러오면 [](창고 배포 전 — 중등 자동·이름 레시피 묶음만 빠진다) */
 export function useCatBooks(): CatBook[] | null {
   const [b, setB] = useState<CatBook[] | null>(null)
-  useEffect(() => { let alive = true; loadBooks().then(x => { if (alive) setB(x) }).catch(() => {}); return () => { alive = false } }, [])
+  useEffect(() => { let alive = true; loadBooks().then(x => { if (alive) setB(x) }).catch(() => { if (alive) setB([]) }); return () => { alive = false } }, [])
   return b
 }
 export function useCatMocks(): CatMock[] | null {
   const [m, setM] = useState<CatMock[] | null>(null)
-  useEffect(() => { let alive = true; loadMocks().then(x => { if (alive) setM(x) }).catch(() => {}); return () => { alive = false } }, [])
+  useEffect(() => { let alive = true; loadMocks().then(x => { if (alive) setM(x) }).catch(() => { if (alive) setM([]) }); return () => { alive = false } }, [])
   return m
 }
 /** 묶음 하나를 연다 — 직접 만든 묶음은 바로, 레시피는 창고에서 조립 */

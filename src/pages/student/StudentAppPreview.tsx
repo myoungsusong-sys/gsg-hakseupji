@@ -7,6 +7,7 @@ import StudentWorksheets from './StudentWorksheets'
 import StudentWorkbooks from './StudentWorkbooks'
 import StudentChallenge from './StudentChallenge'
 import StudentLectures from './StudentLectures'
+import StudentSentences from './StudentSentences'
 import { BrandLogo } from '../../components/BrandMark'
 import MasteryPage from '../MasteryPage'
 
@@ -19,6 +20,7 @@ const MENUS: { key: StudentMenu; label: string }[] = [
   { key: 'home', label: '학습 홈' },
   { key: 'challenge', label: '챌린지' },
   { key: 'workbooks', label: '교재' },
+  { key: 'sentences', label: '영어문장' },   // 🧠 2026-11-29 — 미리보기에서도 그 학생의 문장 묶음·스테이지·정복을 본다(기록은 안 남음)
   { key: 'worksheets', label: '학습지' },
   { key: 'mastery', label: '승강제' },
   { key: 'lectures', label: '강의' },
@@ -73,6 +75,7 @@ export default function StudentAppPreview({ s, onClose }: { s: Student; onClose:
               {/* 🪜 승강제(2026-11-27 윤자혜 선생님) — 그 학생의 사다리를 그대로 연다(선생님이 풀면 학생 기록에 남는다) */}
               {menu === 'mastery' && <MasteryPage studentId={s.id} />}
               {menu === 'lectures' && <StudentLectures />}
+              {menu === 'sentences' && <StudentSentences />}
             </PreviewCtx.Provider>
           </StudentSelfCtx.Provider>
         </main>
