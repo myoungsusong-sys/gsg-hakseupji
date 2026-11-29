@@ -14,7 +14,7 @@ export default function StudentMastery() {
   const me = useStudentSelf()
   const { synced } = useStore()
   const plan = useRetryPlan(me.id)
-  const [run, setRun] = useState<{ items: RetryDueItem[]; fromDay: string } | null>(null)
+  const [run, setRun] = useState<{ items: RetryDueItem[]; fromDay: string; easier: boolean } | null>(null)
   const [passed, setPassed] = useState(false)
   // 클라우드에서 기록이 다 온 뒤에 한 번만 정한다 — 풀던 사다리 화면 위로 갑자기 끼어들지 않게.
   // 인터넷이 느려 첫 읽기가 오래 걸려도 8초 뒤에는 이 기기에 있는 기록으로 정한다(학생을 붙잡아 두지 않는다)
@@ -22,13 +22,13 @@ export default function StudentMastery() {
   useEffect(() => { const t = setTimeout(() => setWaited(true), 8_000); return () => clearTimeout(t) }, [])
   useEffect(() => {
     if (!(synced || waited) || run || passed) return
-    if (plan.due.length) setRun({ items: plan.due, fromDay: plan.fromDay })
+    if (plan.due.length) setRun({ items: plan.due, fromDay: plan.fromDay, easier: plan.pace === 'easier' })
     else setPassed(true)
   }, [synced, waited, plan, run, passed])
 
   if (!passed && !run) return <div className="py-10 text-center text-sm text-ink2">불러오는 중…</div>
   if (run && !passed) {
-    return <RetryRunner studentId={me.id} items={run.items} fromDay={run.fromDay} onFinish={() => setPassed(true)} />
+    return <RetryRunner studentId={me.id} items={run.items} fromDay={run.fromDay} easier={run.easier} onFinish={() => setPassed(true)} />
   }
   return <MasteryPage studentId={me.id} />
 }
