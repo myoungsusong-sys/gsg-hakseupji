@@ -13,6 +13,7 @@ import VideoModal from '../../components/VideoModal'
 import { useStudentSelf, usePreview, useStickyState, PREVIEW_LOCK_TITLE } from './common'
 import { useNavigate } from 'react-router-dom'
 import { wrongTypesOf } from '../../lib/wrongTypes'
+import { mergeGradeResults } from '../../lib/gradeMerge'
 import { isSentWorkbookName } from '../../lib/sentences'
 import { fileToScaledJpeg, scanAnswersFromPhoto, type ScanResult } from '../../lib/scanAnswers'
 
@@ -663,10 +664,13 @@ function WorkbookDetail({ wb, onBack }: { wb: Workbook; onBack: () => void }) {
       g.pageFrom === page && g.pageTo === page && dateKey(g.date) === today)
     // 🔴 올라간 것을 확인한 뒤에만 「저장됨」이라고 말한다 — 예전에는 부르자마자 무조건 저장됐다고 했고,
     //    실패하면 학생이 푼 것이 다음 동기화에서 통째로 사라졌다.
+    // 🧩 같은 날·같은 쪽 두 번째 채점은 앞 기록에 **합친다**(정밀점검 S6) — 예전엔 새 결과로 통째 바꿔
+    //    앞에서 채점한 문항(이번에 안 푼 문항)이 지워졌다. 이번에 다시 푼 문항만 새 결과로 바뀐다.
     void upsertGrading({
       id: exist?.id ?? uid('gr'),
       studentId: me.id, source: '교재', workbookId: wb.id, by: 'student',
-      date: new Date().toISOString(), pageFrom: page, pageTo: page, results,
+      date: new Date().toISOString(), pageFrom: page, pageTo: page,
+      results: mergeGradeResults(exist?.results, results),
     }).then(ok => {
       setSaveFailed(!ok)
       if (ok) setSavedAt(new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }))

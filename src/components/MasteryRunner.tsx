@@ -18,6 +18,7 @@ import { dateKey } from '../lib/dates'
 import { todaySet, type TodaySet } from '../lib/masterySet'
 import MathAnswerField, { levelFromCourse } from './student/MathAnswerField'
 import { answerUnit } from '../lib/mathAnswer'
+import { makePendingWrong, pendingWrongApplies, type PendingWrong } from '../lib/masteryPending'
 import {
   newMastery, normalizeMastery, step, passConcept, pickForFloor, conceptBlanks, topFloorOf,
   FLOOR_NAME, FLOOR_DESC, UP_STREAK, progressPercent,
@@ -244,8 +245,46 @@ export default function MasteryRunner({
 
   function mark(correct: boolean) {
     if (!current) return
+    clearPendingWrong()
     apply(step(state, current.id, correct, new Date().toISOString(), top))
   }
+
+  // 🧾 틀린 뒤 [해설을 봤습니다]를 안 누르고 나가도 오답은 남긴다(정밀점검 S11).
+  //    · 틀린 순간 «남은 오답»을 이 기기에 적어 두고(같은 층·같은 진행 수), 단추를 누르면 지운다.
+  //    · 화면을 닫으면(다른 화면으로) 그 자리에서 오답으로 기록해 넘겨 준다.
+  //    · 새로고침·앱 종료로 닫는 코드가 못 돌았으면, 다시 열 때 먼저 오답으로 기록하고 시작한다.
+  const pendKey = curKey ? `${studentId}:ladder-wrong:${typeId}` : null
+  const pendingRef = useRef<PendingWrong | null>(null)
+  const stateRef = useRef(state); stateRef.current = state
+  const topRef = useRef(top); topRef.current = top
+  const onChangeRef = useRef(onChange); onChangeRef.current = onChange
+  const pendKeyRef = useRef(pendKey); pendKeyRef.current = pendKey
+  function clearPendingWrong() {
+    pendingRef.current = null
+    if (pendKey) writeSticky(pendKey, null)
+  }
+  function notePendingWrong(pid: string) {
+    const p = makePendingWrong(state, pid)
+    pendingRef.current = p
+    if (pendKey) writeSticky(pendKey, p)
+  }
+  // 다시 열 때 — 지난번에 남긴 오답이 아직 반영 안 됐으면 먼저 기록
+  useEffect(() => {
+    if (!pendKey || needChoice) return
+    const p = readSticky<PendingWrong | null>(pendKey)
+    if (pendingWrongApplies(p, state)) {
+      clearPendingWrong()
+      apply(step(state, p.pid, false, new Date().toISOString(), top))
+    } else if (p) clearPendingWrong()
+  }, [])   // eslint-disable-line react-hooks/exhaustive-deps
+  // 닫을 때 — 화면 안에서 나가면 곧바로 오답으로 넘겨 준다
+  useEffect(() => () => {
+    const p = pendingRef.current
+    if (!pendingWrongApplies(p, stateRef.current)) return
+    pendingRef.current = null
+    if (pendKeyRef.current) writeSticky(pendKeyRef.current, null)
+    onChangeRef.current?.(step(stateRef.current, p.pid, false, new Date().toISOString(), topRef.current).next)
+  }, [])   // eslint-disable-line react-hooks/exhaustive-deps
 
   /** 학생 답을 채점한다. **맞으면 곧바로 다음 단계로 넘어간다.**
    *  틀렸을 때만 정답·해설을 띄우고 [다음 문제로] 를 한 번 누르게 한다 —
@@ -256,6 +295,7 @@ export default function MasteryRunner({
     setJudged(ok)
     setRevealed(true)
     if (ok) mark(true)
+    else notePendingWrong(current.id)
   }
 
   // ── 시작 방식 고르기 ──────────────────────────────────────────────────
@@ -649,7 +689,7 @@ export default function MasteryRunner({
                 <div className="mt-3 flex gap-2">
                   <button type="button" onClick={() => { setJudged(true); mark(true) }}
                     className="flex-1 rounded-lg bg-pine py-2.5 text-sm font-bold text-paper">맞았어요</button>
-                  <button type="button" onClick={() => setJudged(false)}
+                  <button type="button" onClick={() => { setJudged(false); notePendingWrong(current.id) }}
                     className="flex-1 rounded-lg border border-amber py-2.5 text-sm font-bold text-amber">틀렸어요</button>
                 </div>
               </div>
