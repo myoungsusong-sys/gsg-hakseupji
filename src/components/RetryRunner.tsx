@@ -17,6 +17,15 @@ import { answerUnit } from '../lib/mathAnswer'
 import Celebrate from './student/Celebrate'
 import { useNavigate } from 'react-router-dom'
 import { usePreview, PREVIEW_LOCK_TITLE } from '../pages/student/common'
+import SolutionText from './SolutionText'
+import { HOEDOK_PASS, canSkip, problemNo, type HoedokRow } from '../lib/hoedok'
+
+/** 📒 «틀린 것만 다시 풀기»로 쓸 때(2026-12-01) — 결과를 다시 풀기 기록(masteryRetries)이 아니라 회독 칸에만 적는다 */
+export interface HoedokMode {
+  /** 그 문항의 지금 회독(맞힘/푼 횟수) */
+  rowOf: (problemId: string) => HoedokRow | undefined
+  onRecord: (item: RetryDueItem, correct: boolean) => void
+}
 
 /**
  * 🔁 지난 시간 틀린 문제 다시 풀기 — 학생 화면 (2026-11-29 명수쌤 지시, 규칙은 lib/masteryRetry.ts)
@@ -86,13 +95,14 @@ export function useRetryProblems(items: { problemId: string; typeId: string }[])
   return { byId, missing }
 }
 
-export default function RetryRunner({ studentId, items, fromDay, onFinish, finishLabel = '오늘 승강제 시작하기 →' }: {
+export default function RetryRunner({ studentId, items, fromDay, onFinish, finishLabel = '오늘 승강제 시작하기 →', hoedok }: {
   studentId: string
   /** 시작할 때의 목록(스냅샷) — 푸는 도중 저장으로 계획이 바뀌어도 화면이 흔들리지 않게 */
   items: RetryDueItem[]
   fromDay: string
   onFinish: () => void
   finishLabel?: string
+  hoedok?: HoedokMode
 }) {
   const { saveRetryResult, allStudents } = useStore()
   const [day] = useState(() => dateKey(new Date()))
@@ -109,19 +119,21 @@ export default function RetryRunner({ studentId, items, fromDay, onFinish, finis
 
   if (!item) {
     return <Summary items={queue} results={results} fromDay={fromDay} skipped={items.length - queue.length}
-      onFinish={onFinish} finishLabel={finishLabel} />
+      onFinish={onFinish} finishLabel={finishLabel} hoedok={!!hoedok} />
   }
 
   return (
     <div className="rounded-2xl border-2 border-amber/60 bg-white p-5">
       <div className="mb-2 flex flex-wrap items-baseline gap-2">
-        <h2 className="text-base font-black">🔁 지난 시간 틀린 문제 다시 풀기</h2>
-        <span className="text-xs text-ink2">{fromDay ? `${dayLabelKo(fromDay)} 수업에서 틀린 문제예요` : '지난 수업에서 틀린 문제예요'}</span>
+        <h2 className="text-base font-black">{hoedok ? '🔁 틀린 것만 다시 풀기' : '🔁 지난 시간 틀린 문제 다시 풀기'}</h2>
+        <span className="text-xs text-ink2">{hoedok ? '마지막에 틀린 문제만 모았어요' : fromDay ? `${dayLabelKo(fromDay)} 수업에서 틀린 문제예요` : '지난 수업에서 틀린 문제예요'}</span>
         <span className="ml-auto rounded-full bg-amber-soft px-2.5 py-1 text-xs font-black tabular-nums text-amber">
           {Math.min(done + 1, queue.length)} / {queue.length}
         </span>
       </div>
-      <p className="mb-3 text-xs text-ink2">오늘 승강제를 하기 전에, 지난번에 틀린 문제를 한 번 더 풀어서 이해했는지 확인해요.</p>
+      <p className="mb-3 text-xs text-ink2">{hoedok
+        ? `문항번호로 기록이 이어져요. 같은 문제를 ${HOEDOK_PASS}번 맞히면 넘어가도 됩니다. 승강제 단계는 바뀌지 않아요.`
+        : '오늘 승강제를 하기 전에, 지난번에 틀린 문제를 한 번 더 풀어서 이해했는지 확인해요.'}</p>
       <div className="mb-4 h-1.5 rounded-full bg-line">
         <div className="h-1.5 rounded-full bg-amber transition-all" style={{ width: `${Math.round((done / Math.max(1, queue.length)) * 100)}%` }} />
       </div>
@@ -129,11 +141,14 @@ export default function RetryRunner({ studentId, items, fromDay, onFinish, finis
         <div className="py-10 text-center text-sm text-ink2">문제를 불러오는 중…</div>
       ) : (
         <SolveOne key={p.id} p={p} item={item} course={courseIdOfType(item.typeId) || undefined} grade={grade}
+          hoedok={hoedok ? { row: hoedok.rowOf(item.problemId) } : undefined}
           onJudged={(r) => {
             const rec: RetryItem = { problemId: item.problemId, typeId: item.typeId, floor: item.floor, wrongAt: item.wrongAt, at: new Date().toISOString(), ...r }
             setResults((m) => ({ ...m, [item.problemId]: rec }))
             setShownId(item.problemId)
-            saveRetryResult(studentId, day, fromDay, rec)
+            // 📒 «틀린 것만 다시 풀기»는 회독 칸에만 — 다음 수업 다시 풀기 기록(3번 틀리면 선생님 설명 등)을 움직이지 않는다
+            if (hoedok) hoedok.onRecord(item, r.correct)
+            else saveRetryResult(studentId, day, fromDay, rec)
           }}
           onNext={() => setShownId(null)} />
       )}
@@ -142,8 +157,9 @@ export default function RetryRunner({ studentId, items, fromDay, onFinish, finis
 }
 
 /** 문제 하나 — 답 입력 → 자동 채점(승강제와 같은 채점) → 맞음/또 틀림 → 다음 */
-function SolveOne({ p, item, course, grade, onJudged, onNext }: {
+function SolveOne({ p, item, course, grade, onJudged, onNext, hoedok }: {
   p: Problem; item: RetryDueItem; course?: string; grade?: string
+  hoedok?: { row?: HoedokRow }
   onJudged: (r: { correct: boolean; answer?: string; unknown?: boolean }) => void
   onNext: () => void
 }) {
@@ -189,6 +205,11 @@ function SolveOne({ p, item, course, grade, onJudged, onNext }: {
         <span className="rounded bg-pine-soft px-2 py-0.5 font-bold text-pine-dark">승강제 {FLOOR_NAME[(Math.min(4, Math.max(0, item.floor)) as Floor)]} 단계</span>
         <span className="rounded bg-paper2 px-2 py-0.5">{DIFF_LABEL[p.diff]}</span>
         {item.misses > 0 && <span className="rounded bg-amber-soft px-2 py-0.5 font-bold text-amber">다시 풀기 {item.misses + 1}번째</span>}
+        {hoedok && (
+          <span className="rounded bg-paper2 px-2 py-0.5 tabular-nums text-ink2" data-hoedok-chip>
+            문항번호 {problemNo(p.id)} · 회독 {hoedok.row?.ok ?? 0}/{hoedok.row?.n ?? 0}
+          </span>
+        )}
       </div>
 
       <div className="rounded-xl border border-line p-4">
@@ -282,6 +303,9 @@ function SolveOne({ p, item, course, grade, onJudged, onNext }: {
       {judged === true && (
         <div className="mt-3 rounded-xl border border-pine/50 bg-pine-soft/50 p-3">
           <p className="text-sm font-black text-pine-dark">○ 맞았어요! 이번엔 제대로 이해했어요 👏</p>
+          {hoedok && (canSkip(hoedok.row)
+            ? <p className="mt-1 text-sm font-bold text-pine-dark" data-hoedok-pass>✅ {HOEDOK_PASS}번 맞혔어요 — 이 문제는 넘어가도 됩니다.</p>
+            : <p className="mt-1 text-xs text-ink2">회독 {hoedok.row?.ok ?? 0}/{hoedok.row?.n ?? 0} — {HOEDOK_PASS}번 맞히면 넘어가도 됩니다.</p>)}
           <button type="button" onClick={onNext} className="mt-3 w-full rounded-lg bg-pine py-2.5 text-sm font-bold text-paper">다음 문제 →</button>
         </div>
       )}
@@ -289,7 +313,9 @@ function SolveOne({ p, item, course, grade, onJudged, onNext }: {
         <div className="mt-3 rounded-xl border border-clay/40 bg-red-50/60 p-3">
           <p className="text-sm font-bold text-clay">{unknown ? '괜찮아요 — 정답과 해설을 천천히 읽어 봐요' : '✕ 또 틀렸어요 — 정답과 해설을 꼭 읽어 봐요'}</p>
           <AnswerAndSolution p={p} />
-          <p className="mt-2 text-xs text-ink2">이 문제는 <b>다음 수업에 한 번 더</b> 나와요. 모르는 곳은 선생님께 물어보세요.</p>
+          {hoedok
+            ? <p className="mt-2 text-xs text-ink2">이 문제는 <b>«틀린 것만 다시 풀기»에 그대로 남아</b> 있어요(회독 {hoedok.row?.ok ?? 0}/{hoedok.row?.n ?? 0}). 모르는 곳은 선생님께 물어보세요.</p>
+            : <p className="mt-2 text-xs text-ink2">이 문제는 <b>다음 수업에 한 번 더</b> 나와요. 모르는 곳은 선생님께 물어보세요.</p>}
           <button type="button" onClick={onNext} className="mt-3 w-full rounded-lg bg-clay py-2.5 text-sm font-bold text-white">해설을 봤어요 — 다음 문제 →</button>
         </div>
       )}
@@ -315,14 +341,14 @@ function AnswerAndSolution({ p }: { p: Problem }) {
       )}
       {p.solution && (p.solution.startsWith('http')
         ? <img src={p.solution} alt="해설" className="mt-2 w-full max-w-[430px] rounded-lg bg-white" />
-        : <div className="mt-2 whitespace-pre-wrap text-xs leading-relaxed text-ink2"><MathText text={p.solution} /></div>)}
+        : <SolutionText typeId={p.typeId} solution={p.solution} />)}
     </>
   )
 }
 
-function Summary({ items, results, fromDay, skipped, onFinish, finishLabel }: {
+function Summary({ items, results, fromDay, skipped, onFinish, finishLabel, hoedok = false }: {
   items: RetryDueItem[]; results: Record<string, RetryItem>; fromDay: string; skipped: number
-  onFinish: () => void; finishLabel: string
+  onFinish: () => void; finishLabel: string; hoedok?: boolean
 }) {
   const rs = items.map((x) => results[x.problemId]).filter(Boolean) as RetryItem[]
   const ok = rs.filter((r) => r.correct).length
@@ -334,9 +360,10 @@ function Summary({ items, results, fromDay, skipped, onFinish, finishLabel }: {
       <p className="mt-2 text-lg font-black text-pine-dark">
         {rs.length ? `다시 풀기 끝! ${rs.length}문제 중 ${ok}문제 맞았어요` : '다시 풀 문제가 없어요'}
       </p>
-      {fromDay && <p className="mt-1 text-xs text-ink2">{dayLabelKo(fromDay)} 수업에서 틀린 문제</p>}
-      {rs.length > ok && (
-        <p className="mt-2 text-sm text-ink2">또 틀린 <b className="text-clay">{rs.length - ok}문제</b>는 다음 수업에 한 번 더 나와요. 선생님도 결과를 보고 계세요.</p>
+      {fromDay && !hoedok && <p className="mt-1 text-xs text-ink2">{dayLabelKo(fromDay)} 수업에서 틀린 문제</p>}
+      {rs.length > ok && (hoedok
+        ? <p className="mt-2 text-sm text-ink2">또 틀린 <b className="text-clay">{rs.length - ok}문제</b>는 «틀린 것만 다시 풀기»에 남아 있어요. 해설을 읽고 한 번 더 풀어 보시기 바랍니다.</p>
+        : <p className="mt-2 text-sm text-ink2">또 틀린 <b className="text-clay">{rs.length - ok}문제</b>는 다음 수업에 한 번 더 나와요. 선생님도 결과를 보고 계세요.</p>
       )}
       {skipped > 0 && <p className="mt-1 text-[11px] text-ink2">문제은행에서 원문을 찾지 못한 {skipped}문제는 건너뛰었어요.</p>}
       {rs.length > 0 && (
@@ -344,7 +371,7 @@ function Summary({ items, results, fromDay, skipped, onFinish, finishLabel }: {
           {rs.map((r, i) => (
             <span key={r.problemId} title={stripCountTag(typeName(r.typeId))}
               className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${r.correct ? 'bg-pine-soft text-pine-dark' : 'bg-red-100 text-clay'}`}>
-              {i + 1}번 {r.correct ? '○' : '✕'}
+              {hoedok ? problemNo(r.problemId) : `${i + 1}번`} {r.correct ? '○' : '✕'}
             </span>
           ))}
         </div>

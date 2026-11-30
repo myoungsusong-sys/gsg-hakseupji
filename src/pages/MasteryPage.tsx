@@ -10,6 +10,8 @@ import { newMastery, type MasteryState } from '../lib/mastery'
 import { todaySet } from '../lib/masterySet'
 import type { Problem } from '../types'
 import MasteryQueue, { typeNameOf, useWrongTypes } from '../components/MasteryQueue'
+import HoedokPanel from '../components/HoedokPanel'
+import { ENG3, eng3OfName, type Eng3 } from '../lib/engType3'
 
 // 🏫 학교급 단추 — 과목 단추 위(2026-10-28 명수쌤 «중등,고등 상위 단추만들어줘»).
 //    학년 글자가 «초»로 시작하면 초등, «중»이면 중등, 나머지(고1·고2·고3·공통수학1·대수…)는 고등.
@@ -158,6 +160,8 @@ export default function MasteryPage({ studentId: studentIdProp = 'me' }: { stude
     () => params.get('course') ?? unit?.course.id ?? (paramType && courseOfType(paramType)) ?? stuck?.course ?? gradeCourse ?? 'm1-1',
   )
   const [q, setQ] = useState('')
+  // 🔤 영어 3유형 따로 풀기 — 빈칸 추론·문장 삽입·함축 의미만 골라 본다 (2026-12-01 유튜브 조사 반영)
+  const [eng3, setEng3] = useState<Eng3 | null>(null)
   const [typeId, setTypeId] = useState<string | null>(paramType ?? stuck?.typeId ?? null)
   useEffect(() => { if (stickyKey) writeSticky(stickyKey, { course, typeId }) }, [stickyKey, course, typeId])
   // 🔙 2026-11-28 윤자혜 선생님 «되돌아가기를 누르면 전 화면이 아닌 처음 화면으로 돌아가 항목을 다시 찾아야» —
@@ -393,6 +397,16 @@ export default function MasteryPage({ studentId: studentIdProp = 'me' }: { stude
 
   // 🔗 오늘 단원 모드 — 그 단원 유형(문항 있는 것만)과 정복 수. 바뀔 때마다 관리앱에 알린다.
   const counts = useMemo(() => countByType(problems), [problems])
+  // 🔤 영어 과정이고 3유형(빈칸 추론·문장 삽입·함축 의미) 유형이 있을 때만 — 유형별 문제은행 문항 수
+  const eng3Counts = useMemo(() => {
+    if (!engCourse) return null
+    const n: Record<Eng3, number> = { '빈칸 추론': 0, '문장 삽입': 0, '함축 의미': 0 }
+    let any = false
+    for (const r of rows) { const k = eng3OfName(r.name); if (k) { any = true; n[k] += counts.get(r.id) ?? 0 } }
+    return any ? n : null
+  }, [engCourse, rows, counts])
+  const eng3On = eng3Counts ? eng3 : null
+  const shown3 = eng3On ? shown.filter((r) => eng3OfName(r.name) === eng3On) : shown
   const unitReady = !!unit && poolLoaded.has(unit.course.id)
   const unitTypes = useMemo(
     () => (unit ? unit.typeIds.filter((id) => (counts.get(id) ?? 0) > 0) : []),
@@ -705,6 +719,8 @@ export default function MasteryPage({ studentId: studentIdProp = 'me' }: { stude
       <>
       {/* 🪜 교재·학습지 오답이 만든 줄 — 여기서 누르면 바로 사다리 (2026-09-08 명수쌤: 문제집 오답도 승강제 유형정복에) */}
       <div className="mt-4"><MasteryQueue studentId={studentId} onPick={pickFromQueue} onRestart={(r) => restartType(r.typeId)} /></div>
+      {/* 📒 문항별 풀이 기록 — 틀린 문항만 모아 다시 풀기 (2026-12-01 유튜브 조사 반영). 승강제 단계는 안 바뀐다 */}
+      <HoedokPanel studentId={studentId} title="📒 틀린 문제 목록 · 문항별 풀이 기록" />
 
       <div className="mt-4 flex flex-wrap gap-2">
         {/* 📚 과목 단추 — 드롭다운 대신 한 번에 누르게(2026-10-28 명수쌤 «과목별 선택 단추를 만들어서 좀 편리하게»). 숫자 = 그 과목 과정 수 */}
@@ -759,8 +775,30 @@ export default function MasteryPage({ studentId: studentIdProp = 'me' }: { stude
         </p>
       )}
 
+      {/* 🔤 영어 3유형 따로 풀기 — 세 유형은 푸는 눈이 달라 섞지 않고 유형마다 따로 사다리를 탄다 (2026-12-01 유튜브 조사 반영) */}
+      {eng3Counts && (
+        <div className="mt-3 rounded-xl border border-pine/40 bg-pine-soft/30 p-3" data-eng3-bar>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <b className="text-sm text-pine-dark">🔤 3유형 따로 풀기</b>
+            {ENG3.map((k) => (
+              <button key={k} type="button" aria-pressed={eng3On === k} onClick={() => setEng3(eng3On === k ? null : k)} data-eng3={k}
+                className={`rounded-full px-3.5 py-1.5 text-sm font-bold ${eng3On === k ? 'bg-pine text-paper' : 'border border-line bg-white text-ink2 hover:bg-pine-soft'}`}>
+                {k}<span className="ml-1 text-xs font-normal opacity-70">{eng3Counts[k]}문항</span>
+              </button>
+            ))}
+            {eng3On && <button type="button" onClick={() => setEng3(null)} className="text-xs font-bold text-ink2 underline-offset-2 hover:underline">전체 유형 보기</button>}
+          </div>
+          <p className="mt-1.5 text-xs text-ink2">
+            {eng3On === '빈칸 추론' ? '빈칸 추론만 모았어요. 풀기 전에 빈칸 앞에 부정어(cannot 등)가 있나부터 확인합니다.'
+              : eng3On === '문장 삽입' ? '문장 삽입만 모았어요. 주어진 문장의 지시어·연결어가 가리키는 앞 문장부터 찾습니다.'
+              : eng3On === '함축 의미' ? '함축 의미만 모았어요. 밑줄 친 말을 글의 주제에 맞춰 풀어 씁니다.'
+              : '빈칸·문장 삽입·함축 의미는 섞어 풀지 않고 한 유형씩 따로 풉니다. 유형을 하나 고르세요.'}
+          </p>
+        </div>
+      )}
+
       <div className="mt-3 divide-y divide-line rounded-xl border border-line bg-paper">
-        {shown.map((r) => {
+        {shown3.map((r) => {
           const n = countByType(problems).get(r.id) ?? 0
           const st = masteries[`${studentId}|${r.id}`]
           return (
@@ -781,7 +819,7 @@ export default function MasteryPage({ studentId: studentIdProp = 'me' }: { stude
             </div>
           )
         })}
-        {!shown.length && !!courses.length &&
+        {!shown3.length && !!courses.length &&
           <p className="px-4 py-6 text-center text-sm text-ink2">해당하는 유형이 없습니다.</p>}
       </div>
       </>
