@@ -351,8 +351,9 @@ function SetTable({ mode }: { mode: 'textbook' | 'recommend' }) {
           klassOrder={klassOrder}
           initial={[]}
           onClose={() => setAssignMany(null)}
-          onSubmit={(ids, kind, reveal, exam) => {
-            for (const set of assignMany) { const id = materialize(set); if (id) addAssignment(id, ids, kind, reveal, exam) }
+          onSubmit={(ids, kind, reveal, exam, scheduledAt) => {
+            // T14 — 예약 출제 시각을 버리지 않고 넘긴다
+            for (const set of assignMany) { const id = materialize(set); if (id) addAssignment(id, ids, kind, reveal, exam, scheduledAt) }
             setAssignMany(null); setChecked(new Set())
             nav('/prep/worksheet')
           }}
@@ -365,9 +366,9 @@ function SetTable({ mode }: { mode: 'textbook' | 'recommend' }) {
           klassOrder={klassOrder}
           initial={[]}
           onClose={() => setAssignSet(null)}
-          onSubmit={(ids, kind, reveal, exam) => {
+          onSubmit={(ids, kind, reveal, exam, scheduledAt) => {
             const id = materialize(assignSet)
-            if (id) addAssignment(id, ids, kind, reveal, exam)
+            if (id) addAssignment(id, ids, kind, reveal, exam, scheduledAt)
             setAssignSet(null)
             if (id) nav(`/worksheet/${id}`)
           }}
