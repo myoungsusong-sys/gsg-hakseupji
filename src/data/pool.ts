@@ -117,6 +117,22 @@ function toProblem(id: string, r: Raw, host = 'freewheelin-contents.mathflat.com
 }
 
 const cache = new Map<string, Problem[]>()
+// 🔴 정밀점검 S10 (2026-12-01): 기본 문제 파일을 한 번 못 받으면 «빈/반쪽 결과»가 캐시에 박혀
+//    새로고침 전까지 그 과정 문제가 빠졌다. 이제 ① 그 자리에서 두 번 더 받아 보고(1초·3초 뒤)
+//    ② 그래도 못 받으면 캐시에 넣지 않고 여기 적어 둔다 — 부르는 쪽(store)이 조금 뒤 다시 부른다.
+const failed = new Set<string>()
+/** 이 과정 기본 문제 파일을 마지막에 못 받았나(받은 결과가 반쪽·빈 것) */
+export function poolFailed(course: string): boolean { return failed.has(course) }
+async function fetchRetry(url: string, waits = [1000, 3000]): Promise<Response> {
+  for (let i = 0; ; i++) {
+    try {
+      const r = await fetch(url)
+      // 404 는 파일이 정말 없는 것 — 다시 받아도 같다. 5xx·네트워크 오류만 다시 받는다.
+      if (r.ok || r.status === 404 || i >= waits.length) return r
+    } catch (e) { if (i >= waits.length) throw e }
+    await new Promise(res => setTimeout(res, waits[i]))
+  }
+}
 const inflight = new Map<string, Promise<Problem[]>>()
 
 export function loadPool(course: string): Promise<Problem[]> {
@@ -127,8 +143,10 @@ export function loadPool(course: string): Promise<Problem[]> {
   if (hit) return Promise.resolve(hit)
   let p = inflight.get(course)
   if (!p) {
-    p = fetch(`${import.meta.env.BASE_URL}pool-${course}.json`)
-      .then(r => { if (!r.ok) throw new Error('pool ' + course + ' ' + r.status); return r.json() })
+    let baseFailed = false
+    p = fetchRetry(`${import.meta.env.BASE_URL}pool-${course}.json`)
+      // 404 = 이 과정 기본 파일이 원래 없다(자체 문항만) — 실패 아님, 빈 기본으로 그대로 캐시
+      .then(r => { if (r.status === 404) return {}; if (!r.ok) throw new Error('pool ' + course + ' ' + r.status); return r.json() })
       .then((d: Record<string, Raw | WanjaRaw>) => {
         const host = SCI_POOL_COURSES.includes(course) ? 'scienceflat-contents.scienceflat.com' : 'freewheelin-contents.mathflat.com'
         // 한 과정에 두 포맷이 섞일 수 있다(예: 중1-1 = 사이언스플랫 + 오투 편입분).
@@ -140,7 +158,7 @@ export function loadPool(course: string): Promise<Problem[]> {
             : toProblem(k.startsWith('mf') ? k : 'mf' + k, r as Raw, host))
         return arr
       })
-      .catch(err => { inflight.delete(course); console.warn('pool', course, String(err).slice(0, 80)); return [] as Problem[] })
+      .catch(err => { baseFailed = true; inflight.delete(course); console.warn('pool', course, String(err).slice(0, 80)); return [] as Problem[] })
       // 🆕 자체 생성 문항 — public/gen-<course>.json (Problem 객체 배열, custom:true). 없으면(404) 조용히 넘어간다.
       //    2026-09-04: 유형마다 새로 지은 문제(정답을 독립 풀이자 2명이 교차검증한 것만)를 여기로 넣는다.
       //    문항 권리가 우리 것이라 어디에 내놔도 되는 풀이다.
@@ -176,7 +194,9 @@ export function loadPool(course: string): Promise<Problem[]> {
             for (const q of fl) if (q && q.id && !seen.has(q.id)) arr.push({ ...q, custom: true, source: q.source || '유사 문항' })
           }
         } catch { /* 채우기 파일이 없어도 그대로 */ }
-        cache.set(course, arr)
+        // 기본 파일을 못 받았으면 반쪽 결과를 캐시하지 않는다 — 다음 부름에 다시 받는다
+        if (baseFailed) { failed.add(course); inflight.delete(course) }
+        else { failed.delete(course); cache.set(course, arr) }
         return arr
       })
     inflight.set(course, p)

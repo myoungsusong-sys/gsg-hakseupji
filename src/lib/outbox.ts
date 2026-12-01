@@ -19,11 +19,14 @@
 // ■ 안 건드리는 것
 //   live_* · replay_* · rubric_* 는 cloud.* 를 거치지 않고 supabase 를 직접 부른다(초 단위 쓰기).
 //   여기 들어오지 않으므로 큐가 스냅샷·녹화로 부풀지 않는다.
+import { applyRowPatch, joinRowPatch, type RowPatch } from './rowMerge'
 import { supabase } from './supabase'
 import { applyAssignmentCmds, ASSIGN_KEY, ASSIGN_TABLE, type AssignmentCmd } from './assignmentCmds'
 import type { Assignment } from '../types'
 
 export type PendingOp =
+  // 🔴 2026-12-01 정밀점검 T9: 행 자체가 자료인 표(일일 보고서)는 «바꾼 칸만» — 서버 최신 행 위에 얹어 CAS (rowMerge.ts)
+  | { kind: 'rmerge'; table: string; id: string; patch: RowPatch; at: string }
   | { kind: 'upsert'; table: string; id: string; data: unknown; at: string }
   | { kind: 'del'; table: string; id: string; at: string }
   // 배정은 스냅샷 upsert(마지막 쓰기가 이김) 대신 명령으로 남긴다 — 보낼 때마다 서버 최신을
@@ -108,6 +111,7 @@ async function send(op: PendingOp): Promise<string | null> {
       const { error } = await supabase.from(op.table).delete().eq('id', op.id)
       return error ? error.message : null
     }
+    if (op.kind === 'rmerge') return casMergeRow(op.table, op.id, op.patch)
     if (op.kind === 'aops') return casMergeAssignments(op.cmds)
     if (op.kind === 'kmerge') return casMerge(op.table, op.id, cur => mergeKeys(cur, op.set, op.del))
     const { error } = await supabase.from(op.table)
@@ -156,6 +160,33 @@ async function casMerge(table: string, id: string, apply: (cur: unknown) => unkn
         : base.eq('updated_at', row.updated_at as string)).select('id')
       if (error) return error.message
       if (hit && hit.length > 0) return null   // 갱신 성공
+    }
+  }
+  return lastErr
+}
+
+/** rmerge 용 CAS — casMerge 와 같은 줄 세우기지만 행의 data 자체가 자료다({__id,value} 껍데기 없음) */
+async function casMergeRow(table: string, id: string, patch: RowPatch): Promise<string | null> {
+  if (!supabase) return '클라우드 연결 없음'
+  let lastErr = '저장 경합 — 재시도 초과'
+  for (let attempt = 0; attempt < 6; attempt++) {
+    if (attempt > 0) await new Promise(r => setTimeout(r, 150 + Math.floor(Math.random() * 300) * attempt))
+    const { data: row, error: readErr } = await supabase
+      .from(table).select('data, updated_at').eq('id', id).maybeSingle()
+    if (readErr) return readErr.message
+    const payload = { data: applyRowPatch(row?.data, patch), updated_at: new Date().toISOString() }
+    if (!row) {
+      const { error } = await supabase.from(table).insert({ id, ...payload })
+      if (!error) return null
+      if (error.code !== '23505') return error.message
+      lastErr = error.message
+    } else {
+      const base = supabase.from(table).update(payload).eq('id', id)
+      const { data: hit, error } = await (row.updated_at == null
+        ? base.is('updated_at', null)
+        : base.eq('updated_at', row.updated_at as string)).select('id')
+      if (error) return error.message
+      if (hit && hit.length > 0) return null
     }
   }
   return lastErr
@@ -217,6 +248,22 @@ export async function write(op: PendingOp): Promise<boolean> {
 }
 
 /**
+ * 행의 칸 몇 개만 바꾼다(위 rmerge). 아직 못 보낸 변경이 있으면 이어 붙이고,
+ * 옛 방식 통째 쓰기가 대기 중이면 그 위에 얹어 통째 쓰기로 — 대기분을 잃지 않는다.
+ */
+export async function writeRowMerge(table: string, id: string, patch: RowPatch): Promise<boolean> {
+  const k = keyOf(table, id)
+  const prev = ops.get(k)
+  const at = new Date().toISOString()
+  const op: PendingOp = prev?.kind === 'rmerge'
+    ? { ...prev, patch: joinRowPatch(prev.patch, patch), at }
+    : prev?.kind === 'upsert'
+      ? { ...prev, data: applyRowPatch(prev.data, patch), at }
+      : { kind: 'rmerge', table, id, patch, at }
+  return enqueueAndSend(k, op)
+}
+
+/**
  * 배정 명령 쓰기. 같은 칸에 아직 못 보낸 명령이 있으면 **바꿔치기가 아니라 뒤에 잇는다** —
  * 오프라인에 여러 배정을 만들어도 전부 순서대로 서버에 병합된다. 명령이 멱등이라
  * 재전송으로 같은 명령이 두 번 적용돼도 결과는 같다.
@@ -272,6 +319,11 @@ export function applyTo(
   if (mine.length === 0) return rows
   const byId = new Map(rows.map(r => [r.id, r]))
   for (const o of mine) {
+    if (o.kind === 'rmerge') {
+      // 칸 변경은 클라우드 행 위에 얹는다 — 다른 과목 선생님이 쓴 칸을 화면에서 안 지운다
+      byId.set(o.id, { id: o.id, data: applyRowPatch(byId.get(o.id)?.data, o.patch) })
+      continue
+    }
     if (o.kind === 'del') byId.delete(o.id)
     else if (o.kind === 'aops') {
       // 배정 명령은 덮어쓰기가 아니라 클라우드 값 위에 적용 — 다른 기기의 배정을 화면에서도 안 지운다

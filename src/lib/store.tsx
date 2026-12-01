@@ -9,13 +9,14 @@ import { SEED_PROBLEMS } from '../data/problems'
 import type { MasteryState } from './mastery'
 import { addRetryResult, retryKey, staleRetryKeys, type Retries, type RetryItem } from './masteryRetry'
 import { loadWbMatch, deriveWBItems, courseOfGrade, type MatchData } from '../data/wbMatch'
-import { loadPool } from '../data/pool'
+import { loadPool, poolFailed } from '../data/pool'
 import { coursesForWorksheet, defaultCurriculumForGrade, stripCountTag } from '../data/curriculum'
 import { problemCoursesOf } from '../data/problemCourses'
 import { useAuthEmail } from './auth'
 import { isStudentEmail, matchStudentByEmail } from './role'
 import { cloud, loadAll, loadChanged, loadStudentsOnly, noteId, type CloudData, type CloudPatch, type LoadFail, type RowChange } from './backend'
 import { ALL, setBranch, useBranchScope } from './branch'
+import { applyRowPatch, type RowPatch } from './rowMerge'
 
 const LS_KEY = 'gsg-hakseupji-v1'
 
@@ -132,7 +133,8 @@ interface Store extends Persisted {
   //    (못 올라가도 outbox 가 계속 재시도하므로 데이터는 잃지 않는다 — lib/outbox.ts)
   saveGrading: (g: Omit<Grading, 'id'>) => Promise<boolean>
   upsertGrading: (g: Grading) => Promise<boolean>   // 같은 id면 교체 — 실시간 자동 저장용
-  saveDailyNote: (n: DailyNote) => void
+  /** patch 를 주면 바꾼 칸만 서버 최신 행에 병합(정밀점검 T9) — 화면에도 그 칸만 얹는다 */
+  saveDailyNote: (n: DailyNote, patch?: RowPatch) => void
   setLecturePlan: (p: LecturePlan) => void          // 진도표 저장/갱신 (학생×교재 1개)
   removeLecturePlan: (id: string) => void
   saveSolveFeedback: (f: SolveFeedback) => void      // 학생 풀이 AI 피드백 저장 (학생×학습지×문항 최신 1개)
@@ -436,10 +438,43 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const poolPendingRef = useRef<Record<string, Problem[]>>({})
   const poolFlushRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const poolFirstPendingRef = useRef<number | null>(null)
+  // 🔴 정밀점검 S10 (12/01): 문제 파일을 못 받은 과정(반쪽·빈 결과)은 여기 적고 조금 뒤 다시 받는다.
+  //    다시 받은 결과는 반쪽 결과를 «갈아 끼운다»(원래는 처음 넣은 것만 남아 새로고침 전까지 문제가 빠졌다).
+  const poolPartialRef = useRef<Set<string>>(new Set())
+  const poolRetryRef = useRef<Record<string, { n: number; t: ReturnType<typeof setTimeout> | null }>>({})
+  function retryCourseLater(courseId: string) {
+    const r = poolRetryRef.current[courseId] ?? (poolRetryRef.current[courseId] = { n: 0, t: null })
+    if (r.t || r.n >= 6) return                      // 15초·30초·1분·2분·4분·8분 — 그 뒤엔 온라인 복귀·새로고침 때
+    const wait = 15000 * 2 ** r.n
+    r.n++
+    r.t = setTimeout(() => { r.t = null; poolReqRef.current.delete(courseId); ensureCourse(courseId) }, wait)
+  }
+  useEffect(() => {
+    const again = () => {
+      for (const c of poolPartialRef.current) {
+        const r = poolRetryRef.current[c]
+        if (r?.t) { clearTimeout(r.t); r.t = null }
+        if (r) r.n = 0
+        poolReqRef.current.delete(c); ensureCourse(c)
+      }
+    }
+    window.addEventListener('online', again)
+    return () => window.removeEventListener('online', again)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   function ensureCourse(courseId: string) {
     if (!courseId || poolReqRef.current.has(courseId)) return
     poolReqRef.current.add(courseId)
     loadPool(courseId).then(arr => {
+      if (poolFailed(courseId)) { poolPartialRef.current.add(courseId); retryCourseLater(courseId) }
+      else if (poolPartialRef.current.has(courseId)) {
+        // 반쪽이던 과정을 이번에 다 받았다 → 바로 갈아 끼운다(아래 «처음 것만 남기기»를 건너뛴다)
+        poolPartialRef.current.delete(courseId)
+        delete poolRetryRef.current[courseId]
+        delete poolPendingRef.current[courseId]
+        setPools(prev => ({ ...prev, [courseId]: arr }))
+        return
+      }
       // 🔴 빈 결과(파일 없음·네트워크 실패)도 **기록**한다. 예전엔 그냥 return 해서
       //    pools 에 그 과정이 영영 안 생겼고, 화면은 「불러오는 중…」에 갇힌 채
       //    출제·미리보기가 잠겼다(2026-09-04 내신관 리뷰). 재요청은 poolReqRef 가 막으므로 새로고침 말곤 길이 없었다.
@@ -492,14 +527,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   //       다시 훑어 중복을 제거했다. 과정이 20여 개면 같은 문항을 20번 다시 검사하는 셈이라
   //       메인 스레드가 통째로 멈춘다(실측: 총 23.1초, 한 번에 6.9초).
   //       이미 합친 과정은 건너뛰고 **새로 온 과정만** 뒤에 붙인다 — 결과 배열은 완전히 같다.
-  const mergedPoolRef = useRef<{ courses: Set<string>; seen: Set<string>; out: Problem[] }>(
-    { courses: new Set(), seen: new Set(), out: [] })
+  //    (정밀점검 S10, 12/01) 반쪽으로 받았던 과정을 다시 받아 갈아 끼우면 배열이 바뀐다 → 그 과정만 다시 훑어
+  //    새 문항을 뒤에 붙인다(반쪽 결과의 문항은 새 결과에도 있으니 빠지는 것은 없다).
+  const mergedPoolRef = useRef<{ courses: Map<string, Problem[]>; seen: Set<string>; out: Problem[] }>(
+    { courses: new Map(), seen: new Set(), out: [] })
   const poolProblems = useMemo(() => {
     const m = mergedPoolRef.current
     let added = false
     for (const [course, arr] of Object.entries(pools)) {
-      if (m.courses.has(course)) continue
-      m.courses.add(course); added = true
+      if (m.courses.get(course) === arr) continue
+      m.courses.set(course, arr); added = true
       for (const p of arr) {
         if (m.seen.has(p.id)) continue
         m.seen.add(p.id); m.out.push(p)
@@ -1161,9 +1198,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       set(s => ({ ...s, gradings: exists ? s.gradings.map(x => x.id === g.id ? g : x) : [g, ...s.gradings] }))
       return cloud.upsert(cloud.T.gradings, g.id, g)
     },
-    saveDailyNote: n => {
-      set(s => ({ ...s, dailyNotes: [...s.dailyNotes.filter(x => !(x.studentId === n.studentId && x.date === n.date)), n] }))
-      cloud.upsert(cloud.T.dailyNotes, noteId(n), n)
+    saveDailyNote: (n, patch) => {
+      const same = (x: DailyNote) => x.studentId === n.studentId && x.date === n.date
+      const next = (cur: DailyNote | undefined): DailyNote => patch ? applyRowPatch(cur ?? n, patch) as unknown as DailyNote : n
+      set(s => ({ ...s, dailyNotes: [...s.dailyNotes.filter(x => !same(x)), next(s.dailyNotes.find(same))] }))
+      if (patch) void cloud.mergeRow(cloud.T.dailyNotes, noteId(n), patch)
+      else cloud.upsert(cloud.T.dailyNotes, noteId(n), n)
     },
     setLecturePlan: p => {
       const next = [...stateRef.current.lecturePlans.filter(x => x.id !== p.id), p]
