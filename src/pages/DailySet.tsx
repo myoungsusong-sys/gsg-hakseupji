@@ -1,3 +1,4 @@
+import { probIndex } from '../lib/probIndex'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useStore } from '../lib/store'
@@ -102,7 +103,7 @@ async function typeOrderOfRail(wbKey: string, bookName: string, course: string):
 
 export default function DailySet() {
   const {
-    students, problems, saveWorksheet, addAssignment, ensureCourse, dailyBooks, setDailyBook, gradings, workbooks,
+    students, problems, saveWorksheet, addAssignment, ensureCourse, dailyBooks, setDailyBook, gradings, workbooks, worksheets,
   } = useStore()
   const brand = useBrand()
   const day = todayKey()
@@ -317,6 +318,18 @@ export default function DailySet() {
         })
         if (!picks.length) { skip.push(`${s.name} ${subject} — 이 범위·회차에 문제가 없어요`); continue }
         const id = dailyWsId(s.id, subject, day)
+        // 🔴 같은 날 다시 만들 때, 학생이 이미 푼(채점 기록이 있는) 학습지는 문제를 바꾸지 않는다 (정밀점검 T19, 2026-12-01).
+        //    같은 id 로 덮어쓰면 학생이 푼 답·채점이 엉뚱한 문제에 붙고 선생님 채점판·보고서가 어긋났다.
+        //    아직 아무도 안 풀었으면 예전처럼 새로 만든다(선생님이 범위·회차를 바꿔 다시 만드는 흐름).
+        const old = worksheets.find(w => w.id === id && !w.deletedAt)
+        const solved = !!old && gradings.some(g => g.worksheetId === id && g.studentId === s.id && g.results.length > 0)
+        if (old && solved) {
+          const byId = probIndex(pool)
+          const keep = old.problemIds.map(pid => byId.get(pid)).filter((p): p is Problem => !!p)
+          skip.push(`${s.name} ${subject} — 오늘 학습지를 이미 풀어서 문제를 바꾸지 않았어요(그대로 인쇄)`)
+          if (old.subject === subject && keep.length) out.push({ student: s, subject: subject as '수학' | '과학' | '사회', wsId: id, n: keep.length, problems: keep })
+          continue
+        }
         saveWorksheet({
           id,
           title: `${subject} 기본과제 ${round}회차 - ${s.name} (${day.slice(5).replace('-', '.')})`,
