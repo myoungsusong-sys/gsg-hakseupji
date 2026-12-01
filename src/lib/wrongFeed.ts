@@ -37,6 +37,11 @@ export async function pushWrong(stu: { id: string; name?: string; mgmtId?: strin
       e = { ...e, imageUrl: abs(pics[0]), body: e.body.replace(/\[\[그림:[^\]]+\]\]/g, pics.length > 1 ? '(그림)' : '').trim() || undefined }
     }
   }
+  // 12/01 19:31 박성우 선생님 «문제가 안 보이는 것이 있어요» — 학원관리앱 오답 카드는 다른 주소에서 열려
+  //   «/sci/…»·«/wanja/…» 같은 앞부분 없는 그림 주소가 관리앱 주소로 풀려 깨졌다 → 써밋온 전체 주소로 적는다.
+  const full = (u?: string) => (u && !/^(https?:|data:|blob:)/.test(u) && /\.(png|jpe?g|gif|webp|svg)(\?|$)/i.test(u)
+    ? `https://gsg-hakseupji.vercel.app${u.startsWith('/') ? '' : '/'}${u}` : u)
+  e = { ...e, imageUrl: full(e.imageUrl), answer: full(e.answer), solution: full(e.solution) }
   const d = day()
   const id = `wrong_${stu.id}_${d}`
   try {
