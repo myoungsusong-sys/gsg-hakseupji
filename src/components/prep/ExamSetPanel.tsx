@@ -164,10 +164,11 @@ export default function ExamSetPanel() {
             klassOrder={klassOrder}
             initial={sheetStat(assignWs).assignedIds}
             onClose={() => setAssignWs(null)}
-            onSubmit={(ids, k, reveal, exam) => {
+            onSubmit={(ids, k, reveal, exam, scheduledAt) => {
               const already = new Set(sheetStat(assignWs).assignedIds)
               const add = ids.filter(id => !already.has(id))
-              if (add.length) addAssignment(assignWs, add, k, reveal, exam)
+              // T14 — 예약 출제를 켜면 그 시각에 열리게(예전엔 예약 칸을 무시하고 바로 나감). 이미 받은 학생은 그대로.
+              if (add.length) addAssignment(assignWs, add, k, reveal, exam, scheduledAt)
               setAssignWs(null)
             }}
           />

@@ -21,7 +21,19 @@ export type AssignmentCmd =
   // (학습지×학생) 제거, kind 지정 시 그 종류만 — store.removeAssignment 와 동일
   | { type: 'remove'; worksheetId: string; studentId: string; kind?: Assignment['kind'] }
   // 이 학습지를 받는 학생을 통째로 맞춘다 — store.syncAssignments 와 동일 (출제 다이얼로그)
-  | { type: 'sync'; worksheetId: string; studentIds: string[]; kind: Assignment['kind']; reveal?: Assignment['reveal']; exam?: Assignment['exam']; scheduledAt?: string; items: Assignment[] }
+  | { type: 'sync'; worksheetId: string; studentIds: string[]; kind: Assignment['kind']; reveal?: Assignment['reveal']; exam?: Assignment['exam']; scheduledAt?: string; items: Assignment[]; at?: string }
+
+// 정밀점검 T14 (12/01) — 출제 다이얼로그에서 한 명 더하며 예약을 걸면, 이미 학생 화면에 나간 배정에도
+// 그 예약 시각이 덮여 받은 학생 화면에서 학습지가 사라졌다. 명령 시각(at)에 이미 열린 배정은 열린 채로 두고,
+// 아직 안 열린 예약 배정만 새 예약 시각(없애면 바로 열림)을 따른다.
+export function restampAssignment(a: Assignment, reveal: Assignment['reveal'], exam: Assignment['exam'], scheduledAt: string | undefined, atMs: number): Assignment {
+  const opened = !a.scheduledAt || new Date(a.scheduledAt).getTime() <= atMs
+  const next: Assignment = { ...a, reveal, exam }
+  if (opened) return next
+  if (scheduledAt) next.scheduledAt = scheduledAt
+  else delete next.scheduledAt
+  return next
+}
 
 export function applyAssignmentCmds(cur: Assignment[], cmds: AssignmentCmd[]): Assignment[] {
   let out = cur
@@ -37,7 +49,7 @@ export function applyAssignmentCmds(cur: Assignment[], cmds: AssignmentCmd[]): A
       const keep = new Set(c.studentIds)
       const kept = out
         .filter(a => a.worksheetId !== c.worksheetId || keep.has(a.studentId))
-        .map(a => (a.worksheetId === c.worksheetId ? { ...a, reveal: c.reveal, exam: c.exam, scheduledAt: c.scheduledAt } : a))
+        .map(a => (a.worksheetId === c.worksheetId ? restampAssignment(a, c.reveal, c.exam, c.scheduledAt, c.at ? new Date(c.at).getTime() : Date.now()) : a))
       const has = new Set(kept.filter(a => a.worksheetId === c.worksheetId && a.kind === c.kind).map(a => a.studentId))
       out = [...kept, ...c.items.filter(n => !has.has(n.studentId) && !kept.some(a => a.id === n.id))]
     }
