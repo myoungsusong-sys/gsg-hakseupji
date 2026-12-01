@@ -16,6 +16,7 @@ import { useAuthEmail } from './auth'
 import { isStudentEmail, matchStudentByEmail } from './role'
 import { cloud, loadAll, loadChanged, loadStudentsOnly, noteId, type CloudData, type CloudPatch, type LoadFail, type RowChange } from './backend'
 import { ALL, setBranch, useBranchScope } from './branch'
+import { applyRowPatch, type RowPatch } from './rowMerge'
 
 const LS_KEY = 'gsg-hakseupji-v1'
 
@@ -132,7 +133,8 @@ interface Store extends Persisted {
   //    (못 올라가도 outbox 가 계속 재시도하므로 데이터는 잃지 않는다 — lib/outbox.ts)
   saveGrading: (g: Omit<Grading, 'id'>) => Promise<boolean>
   upsertGrading: (g: Grading) => Promise<boolean>   // 같은 id면 교체 — 실시간 자동 저장용
-  saveDailyNote: (n: DailyNote) => void
+  /** patch 를 주면 바꾼 칸만 서버 최신 행에 병합(정밀점검 T9) — 화면에도 그 칸만 얹는다 */
+  saveDailyNote: (n: DailyNote, patch?: RowPatch) => void
   setLecturePlan: (p: LecturePlan) => void          // 진도표 저장/갱신 (학생×교재 1개)
   removeLecturePlan: (id: string) => void
   saveSolveFeedback: (f: SolveFeedback) => void      // 학생 풀이 AI 피드백 저장 (학생×학습지×문항 최신 1개)
@@ -544,14 +546,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   //       다시 훑어 중복을 제거했다. 과정이 20여 개면 같은 문항을 20번 다시 검사하는 셈이라
   //       메인 스레드가 통째로 멈춘다(실측: 총 23.1초, 한 번에 6.9초).
   //       이미 합친 과정은 건너뛰고 **새로 온 과정만** 뒤에 붙인다 — 결과 배열은 완전히 같다.
-  const mergedPoolRef = useRef<{ courses: Set<string>; seen: Set<string>; out: Problem[] }>(
-    { courses: new Set(), seen: new Set(), out: [] })
+  //    (정밀점검 S10, 12/01) 반쪽으로 받았던 과정을 다시 받아 갈아 끼우면 배열이 바뀐다 → 그 과정만 다시 훑어
+  //    새 문항을 뒤에 붙인다(반쪽 결과의 문항은 새 결과에도 있으니 빠지는 것은 없다).
+  const mergedPoolRef = useRef<{ courses: Map<string, Problem[]>; seen: Set<string>; out: Problem[] }>(
+    { courses: new Map(), seen: new Set(), out: [] })
   const poolProblems = useMemo(() => {
     const m = mergedPoolRef.current
     let added = false
     for (const [course, arr] of Object.entries(pools)) {
-      if (m.courses.has(course)) continue
-      m.courses.add(course); added = true
+      if (m.courses.get(course) === arr) continue
+      m.courses.set(course, arr); added = true
       for (const p of arr) {
         if (m.seen.has(p.id)) continue
         m.seen.add(p.id); m.out.push(p)
@@ -1214,9 +1218,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       set(s => ({ ...s, gradings: exists ? s.gradings.map(x => x.id === g.id ? g : x) : [g, ...s.gradings] }))
       return cloud.upsert(cloud.T.gradings, g.id, g)
     },
-    saveDailyNote: n => {
-      set(s => ({ ...s, dailyNotes: [...s.dailyNotes.filter(x => !(x.studentId === n.studentId && x.date === n.date)), n] }))
-      cloud.upsert(cloud.T.dailyNotes, noteId(n), n)
+    saveDailyNote: (n, patch) => {
+      const same = (x: DailyNote) => x.studentId === n.studentId && x.date === n.date
+      const next = (cur: DailyNote | undefined): DailyNote => patch ? applyRowPatch(cur ?? n, patch) as unknown as DailyNote : n
+      set(s => ({ ...s, dailyNotes: [...s.dailyNotes.filter(x => !same(x)), next(s.dailyNotes.find(same))] }))
+      if (patch) void cloud.mergeRow(cloud.T.dailyNotes, noteId(n), patch)
+      else cloud.upsert(cloud.T.dailyNotes, noteId(n), n)
     },
     setLecturePlan: p => {
       const next = [...stateRef.current.lecturePlans.filter(x => x.id !== p.id), p]
