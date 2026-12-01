@@ -12,18 +12,39 @@ import type { Worksheet } from '../types'
 export const OUTPUT_PARTS = ['문제지', '문제+정답', '빠른정답', '정답해설', 'OMR'] as const
 export type OutputPart = (typeof OUTPUT_PARTS)[number]
 
+// 이름 찍을 학생을 인쇄 주소에 싣는다 — 동명이인도 고른 그 학생 id 로(T13)
+export function whoParams(sp: URLSearchParams, people: { id?: string; name: string }[], pick: number, all: boolean) {
+  if (all && people.length > 1) {
+    for (const p of people) sp.append('who', `${p.id ?? ''}~${p.name}`)
+    return
+  }
+  const p = people[pick]
+  if (!p?.name) return
+  sp.set('name', p.name)
+  if (p.id) sp.set('sid', p.id)
+}
+
 export default function WorksheetOutputDialog({ mode, ws, extraWs, studentNames, studentList, onClose }: {
   mode: 'download' | 'print'
   ws: Worksheet
   extraWs?: Worksheet[]         // 다중 선택 시 나머지 학습지 — 같은 옵션으로 새 탭에서 자동 인쇄
   studentNames: string[]        // 이 학습지가 출제된 학생명 (이름 표시 옵션용)
-  studentList?: { id: string; name: string }[]   // 같은 학생들의 id — 주면 학생마다 다른 QR 이 찍힌다
+  studentList?: { id: string; name: string; klass?: string }[]   // 같은 학생들의 id — 주면 학생마다 다른 QR 이 찍힌다
   onClose: () => void
 }) {
   const nav = useNavigate()
   const [parts, setParts] = useState<Set<OutputPart>>(new Set(['문제지', '정답해설']))
   const [showName, setShowName] = useState(false)
-  const [name, setName] = useState(studentNames[0] ?? '')
+  // 정밀점검 T13 (12/01) — 이름이 아니라 «몇 번째 학생»으로 고른다. 동명이인이 있으면 예전엔 이름으로 id 를 찾아
+  // 두 장 모두 첫 학생 QR 이 찍혔다(다른 학생 채점에 들어감). studentList 가 있으면 그 순서·id 그대로 쓴다.
+  const people: { id?: string; name: string; klass?: string }[] =
+    studentList?.length ? studentList : studentNames.map(n => ({ name: n }))
+  const dupName = (n: string) => people.filter(p => p.name === n).length > 1
+  const labelOf = (p: { id?: string; name: string; klass?: string }, i: number) =>
+    !dupName(p.name) ? p.name
+      : `${p.name} (${p.klass || `${people.slice(0, i + 1).filter(q => q.name === p.name).length}번째`})`
+  const [pick, setPick] = useState(0)
+  const name = people[pick]?.name ?? ''
   const [pdfMode, setPdfMode] = useState<'one' | 'each'>('one')
   // 이름 찍을 학생 — 한 명(name) 또는 출제받은 학생 모두(한 파일에 학생 수만큼 이어 뽑는다)
   const [allNames, setAllNames] = useState(false)
@@ -33,7 +54,6 @@ export default function WorksheetOutputDialog({ mode, ws, extraWs, studentNames,
   const [pages, setPages] = useState('')
   const [reverse, setReverse] = useState(false)
   const [bw, setBw] = useState(false)
-  const idOf = (n: string) => studentList?.find(x => x.name === n)?.id
 
   const actionLabel = mode === 'download' ? '다운로드' : '인쇄하기'
 
@@ -52,13 +72,7 @@ export default function WorksheetOutputDialog({ mode, ws, extraWs, studentNames,
     sp.set('out', sel.join(','))
     sp.set('mode', mode === 'download' ? pdfMode : 'one')
     sp.set('act', mode)                                  // download=PDF 저장 / print=PDF 만들어 바로 인쇄창
-    if (showName && allNames && studentNames.length > 1) {
-      for (const n of studentNames) sp.append('who', `${idOf(n) ?? ''}~${n}`)
-    } else if (showName && name) {
-      sp.set('name', name)
-      const id = idOf(name)
-      if (id) sp.set('sid', id)
-    }
+    if (showName) whoParams(sp, people, pick, allNames)
     if (copies > 1) sp.set('copies', String(copies))
     if (rangeMode === 'pick' && pages.trim()) sp.set('pages', pages.trim())
     if (reverse) sp.set('rev', '1')
@@ -91,22 +105,22 @@ export default function WorksheetOutputDialog({ mode, ws, extraWs, studentNames,
               checked={!showName} onChange={() => setShowName(false)} />
             표시 안 함
           </label>
-          <label className={`flex items-center gap-1.5 ${studentNames.length === 0 ? 'opacity-40' : 'cursor-pointer'}`}>
+          <label className={`flex items-center gap-1.5 ${people.length === 0 ? 'opacity-40' : 'cursor-pointer'}`}>
             <input type="radio" name="wsout-name" className="h-4 w-4 accent-blue-600"
-              disabled={studentNames.length === 0}
+              disabled={people.length === 0}
               checked={showName} onChange={() => setShowName(true)} />
             학생 이름 표시
           </label>
-          {showName && studentNames.length > 1 && (
-            <select value={allNames ? '__all__' : name}
-              onChange={e => { if (e.target.value === '__all__') setAllNames(true); else { setAllNames(false); setName(e.target.value) } }}
+          {showName && people.length > 1 && (
+            <select value={allNames ? '__all__' : String(pick)}
+              onChange={e => { if (e.target.value === '__all__') setAllNames(true); else { setAllNames(false); setPick(Number(e.target.value)) } }}
               className="rounded-lg border border-line px-2 py-1 text-sm">
-              <option value="__all__">출제받은 학생 모두 ({studentNames.length}명)</option>
-              {studentNames.map(n => <option key={n} value={n}>{n}</option>)}
+              <option value="__all__">출제받은 학생 모두 ({people.length}명)</option>
+              {people.map((p, i) => <option key={p.id ?? `${p.name}-${i}`} value={String(i)}>{labelOf(p, i)}</option>)}
             </select>
           )}
-          {showName && studentNames.length === 1 && <b className="text-blue-600">{name}</b>}
-          {studentNames.length === 0 && <span className="text-xs text-ink2">(출제된 학생 없음)</span>}
+          {showName && people.length === 1 && <b className="text-blue-600">{name}</b>}
+          {people.length === 0 && <span className="text-xs text-ink2">(출제된 학생 없음)</span>}
         </div>
 
         {/* 분류 선택 — 토글 칩 4종 (선택: 파란 테두리 + 연파랑) */}
