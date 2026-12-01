@@ -100,3 +100,42 @@ export function sheetClearedResult(prev: GradeResult): GradeResult | null {
   }
   return null
 }
+
+// ── 그룹 채점(GroupGrade) — 한 학생 줄을 고칠 때 결과 다시 만들기 (정밀점검 T11, 2026-12-01) ──
+// 예전: 화면 문제 목록(list)에 있고 표시가 있는 문항만으로 결과를 새로 만들었다 →
+//   · ○/✕를 바꾼 문항은 { itemId, typeId, correct } 만 남아 학생 답·풀이 사진·풀이 시간·AI 판정이 지워짐
+//   · 문제은행이 덜 불러와져 list 에 없는 문항, itemId 없는 옛 결과는 통째로 빠짐
+//   · 학생이 제출한 문항을 «취소»하면 학생 답·사진까지 사라짐
+// 지금: 바꾼 칸만 고치고 나머지 칸은 그대로 둔다. list 에 없는 결과는 손대지 않는다.
+//       지운 문항은 학생 답·사진이 있으면 «선생님 확인 대기»로 되돌린다(sheetClearedResult).
+export function groupSaveResults(
+  baseResults: GradeResult[],            // 화면이 읽은 최신 기록의 결과
+  wsProblemIds: string[],                // 옛 기록(itemId 없음) 순서 해석용
+  list: { id: string; typeId?: string }[],  // 지금 화면에 보이는 문제
+  before: Map<string, 'o' | 'x'>,        // 바꾸기 전 표시
+  after: Map<string, 'o' | 'x'>,         // 바꾼 뒤 표시
+  nowIso: string,
+): GradeResult[] {
+  const shown = new Set(list.map(p => p.id))
+  const typeOf = new Map(list.map(p => [p.id, p.typeId]))
+  const out: GradeResult[] = []
+  const done = new Set<string>()
+  baseResults.forEach((r, i) => {
+    const id = r.itemId ?? wsProblemIds[i]
+    if (!id || !shown.has(id) || done.has(id)) { if (!id || !shown.has(id)) out.push(r); return }   // 화면 밖 결과는 그대로
+    done.add(id)
+    const b = before.get(id), v = after.get(id)
+    if (b === v) { out.push(r); return }                         // 안 건드린 칸 — 원본 그대로
+    if (!v) { const kept = sheetClearedResult({ ...r, itemId: id }); if (kept) out.push(kept); return }
+    // 바꾼 칸 — 다른 칸(학생 답·사진·시간·AI 판정)은 두고 판정만 바꾼다. 선생님이 정했으니 승인 대기는 풀린다.
+    const { pending: _p, unknown: _u, ...rest } = r
+    out.push({ ...rest, itemId: id, typeId: r.typeId ?? typeOf.get(id), correct: v === 'o', at: nowIso,
+      ...(r.pending ? { approvedAt: nowIso } : {}) })
+  })
+  for (const p of list) {                                       // 새로 매긴 칸
+    if (done.has(p.id)) continue
+    const v = after.get(p.id)
+    if (v) out.push({ itemId: p.id, typeId: p.typeId, correct: v === 'o', at: nowIso })
+  }
+  return out
+}
