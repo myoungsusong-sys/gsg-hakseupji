@@ -15,6 +15,7 @@ import { answerParts, joinAnswerParts, joinPlainParts, plainAnswerParts } from '
 import MathAnswerField, { levelFromCourse } from './student/MathAnswerField'
 import { answerUnit } from '../lib/mathAnswer'
 import Celebrate from './student/Celebrate'
+import { slowPicks, secLabel, elapsedSec, SLOW_MSG } from '../lib/slowItems'
 import { useNavigate } from 'react-router-dom'
 import { usePreview, PREVIEW_LOCK_TITLE } from '../pages/student/common'
 
@@ -111,7 +112,15 @@ export default function RetryRunner({ studentId, items, fromDay, onFinish, finis
 
   if (!item) {
     return <Summary items={queue} results={results} fromDay={fromDay} skipped={items.length - queue.length}
-      onFinish={onFinish} finishLabel={finishLabel} />
+      onFinish={onFinish} finishLabel={finishLabel}
+      onMarkConfused={(pid) => {
+        // ⏱ «오래 걸린 문제» 제안을 받아 헷갈림 표시 — 맞힌 문제도 다음 회독에 한 번 더 나온다
+        const rec = results[pid]
+        if (!rec || rec.confused) return
+        const next: RetryItem = { ...rec, confused: true }
+        setResults((m) => ({ ...m, [pid]: next }))
+        saveRetryResult(studentId, day, fromDay, next)
+      }} />
   }
 
   return (
@@ -153,17 +162,50 @@ export default function RetryRunner({ studentId, items, fromDay, onFinish, finis
   )
 }
 
+/** ⏱ 오래 걸린 문제 — 평균 시간과 가장 오래 고민한 1~2문제, «헷갈린 문제» 표시 후보 제안 */
+function SlowBox({ avg, picks, onMark }: {
+  avg: number
+  picks: { key: string; no: number; sec: number; correct: boolean; confused: boolean }[]
+  onMark?: (problemId: string) => void
+}) {
+  return (
+    <div className="mx-auto mt-3 max-w-md rounded-lg border border-amber/40 bg-amber-soft/30 px-3 py-2 text-left text-sm">
+      <p className="font-bold text-ink">⏱ 오래 걸린 문제 <span className="text-xs font-semibold text-ink2">· 문제당 평균 {secLabel(avg)}</span></p>
+      {picks.length === 0 ? (
+        <p className="mt-1 text-xs text-ink2">유난히 오래 멈춘 문제는 없었어요. 지금처럼 풀어 보시기 바랍니다.</p>
+      ) : picks.map((x) => (
+        <div key={x.key} className="mt-1.5 rounded-md bg-white/80 px-2.5 py-1.5">
+          <p className="text-xs"><b>{x.no}번 · {secLabel(x.sec)}</b> — {SLOW_MSG}</p>
+          {x.correct ? (
+            x.confused
+              ? <p className="mt-0.5 text-[11px] font-bold text-amber">✓ 헷갈린 문제로 표시했어요 — 다음 시간에 한 번 더 나와요.</p>
+              : onMark && (
+                <button type="button" onClick={() => onMark(x.key)}
+                  className="mt-1 rounded-md border border-amber px-2 py-0.5 text-[11px] font-bold text-amber hover:bg-amber-soft">
+                  헷갈린 문제로 표시하기 (추천)
+                </button>
+              )
+          ) : <p className="mt-0.5 text-[11px] text-ink2">또 틀린 문제라 다음 수업에 다시 나와요.</p>}
+        </div>
+      ))}
+    </div>
+  )
+}
+
 /** 문제 하나 — 답 입력 → 자동 채점(승강제와 같은 채점) → 맞음/또 틀림 → 다음 */
 export const KIND_LABEL: Record<RetryKind, string> = { wrong: '틀린 문제', confused: '헷갈렸던 문제', spaced: '복습' }
 
 function SolveOne({ p, item, course, grade, easier, onJudged, onNext }: {
   p: Problem; item: RetryDueItem; course?: string; grade?: string; easier?: boolean
-  onJudged: (r: { correct: boolean; answer?: string; unknown?: boolean; hints?: number }) => void
+  onJudged: (r: { correct: boolean; answer?: string; unknown?: boolean; hints?: number; sec?: number }) => void
   onNext: (note: { confused: boolean; memo: string }) => void
 }) {
   const kind: RetryKind = item.kind ?? 'wrong'
   // ⏳ 먼저 떠올려 보세요 — RECALL_SECONDS 초 동안 답 칸을 잠근다
   const [wait, setWait] = useState(RECALL_SECONDS)
+  // ⏱ 풀이 시간 — 답 칸이 풀린 순간(먼저 떠올리기 5초 뒤)부터 채점까지
+  const startMs = useRef(0)
+  useEffect(() => { if (wait <= 0 && !startMs.current) startMs.current = Date.now() }, [wait])
   useEffect(() => {
     if (wait <= 0) return
     const t = setTimeout(() => setWait((w) => w - 1), 1000)
@@ -201,12 +243,12 @@ function SolveOne({ p, item, course, grade, easier, onJudged, onNext }: {
     if (judged !== null) return
     const ok = autoCorrect(p, answer)
     setJudged(ok); setRevealed(true)
-    onJudged({ correct: ok, answer, hints: hintN || undefined })
+    onJudged({ correct: ok, answer, hints: hintN || undefined, sec: elapsedSec(startMs.current, Date.now()) })
   }
   function giveUp() {
     if (judged !== null) return
     setUnknown(true); setJudged(false); setRevealed(true)
-    onJudged({ correct: false, unknown: true, hints: hintN || undefined })
+    onJudged({ correct: false, unknown: true, hints: hintN || undefined, sec: elapsedSec(startMs.current, Date.now()) })
   }
 
   return (
@@ -393,9 +435,9 @@ function AnswerAndSolution({ p }: { p: Problem }) {
   )
 }
 
-function Summary({ items, results, fromDay, skipped, onFinish, finishLabel }: {
+function Summary({ items, results, fromDay, skipped, onFinish, finishLabel, onMarkConfused }: {
   items: RetryDueItem[]; results: Record<string, RetryItem>; fromDay: string; skipped: number
-  onFinish: () => void; finishLabel: string
+  onFinish: () => void; finishLabel: string; onMarkConfused?: (problemId: string) => void
 }) {
   const rs = items.map((x) => results[x.problemId]).filter(Boolean) as RetryItem[]
   const ok = rs.filter((r) => r.correct).length
@@ -403,6 +445,8 @@ function Summary({ items, results, fromDay, skipped, onFinish, finishLabel }: {
   const nConfused = rs.filter((r) => r.correct && r.confused).length
   const pv = paceOf(rs)
   const pct = pv.rate !== undefined ? Math.round(pv.rate * 100) : null
+  const slow = slowPicks(rs.map((r) => ({ key: r.problemId, sec: r.sec })))
+  const noOf = (pid: string) => rs.findIndex((r) => r.problemId === pid) + 1
   return (
     <div className="rounded-2xl border-2 border-pine bg-white p-6 text-center">
       {all && <Celebrate />}
@@ -423,6 +467,12 @@ function Summary({ items, results, fromDay, skipped, onFinish, finishLabel }: {
             : '좋아요. 남은 문제만 다음 시간에 다시 나와요.'}
         </p>
       )}
+      {slow.timed >= 2 && (
+        <SlowBox avg={slow.avg} picks={slow.picks.map((x) => {
+          const r = results[x.key]
+          return { key: x.key, no: noOf(x.key), sec: x.sec, correct: !!r?.correct, confused: !!r?.confused }
+        })} onMark={onMarkConfused} />
+      )}
       {skipped > 0 && <p className="mt-1 text-[11px] text-ink2">문제은행에서 원문을 찾지 못한 {skipped}문제는 건너뛰었어요.</p>}
       {rs.length > 0 && <p className="mt-2 text-xs text-ink2">메모한 단서는 다음 수업 전에 한 번 읽어 보기 바랍니다.</p>}
       {rs.length > 0 && (
@@ -430,7 +480,7 @@ function Summary({ items, results, fromDay, skipped, onFinish, finishLabel }: {
           {rs.map((r, i) => (
             <span key={r.problemId} title={stripCountTag(typeName(r.typeId))}
               className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${r.correct ? 'bg-pine-soft text-pine-dark' : 'bg-red-100 text-clay'}`}>
-              {i + 1}번 {r.correct ? '○' : '✕'}
+              {i + 1}번 {r.correct ? '○' : '✕'}{r.sec ? ` · ${secLabel(r.sec)}` : ''}
             </span>
           ))}
         </div>

@@ -11,6 +11,7 @@ import AskProblemButton from '../../components/student/AskProblemButton'
 import MathText from '../../components/MathText'
 import { useStudentSelf } from './StudentShell'
 import { latestGradingFor, statusOf, summaryOf, AnswerText, isImgAnswer, usePreview, examOf } from './common'
+import { slowPicks, secLabel, SLOW_MSG } from '../../lib/slowItems'
 import { useSupplement, supplementKindOf, SUPPLEMENT_RULE_MSG, WRONG_DONE_MSG, ONE_CLICK_OFF_MSG } from './supplement'
 
 // 자동 오답학습지 이중 발화 방어 — 같은 채점(g.id)으로는 한 세션에 한 번만 시도.
@@ -274,6 +275,28 @@ export default function StudentResult() {
                 </span>
               )}
             </div>
+            {/* ⏱ 오래 걸린 문제 — 가장 오래 고민한 1~2문항을 «헷갈린 문제» 후보로 제안(유튜브 조사 반영 2026-12-01) */}
+            {(() => {
+              const slow = slowPicks(items.map(x => ({ key: x.no, sec: x.r?.sec })))
+              if (slow.timed < 2) return null
+              return (
+                <div className="mt-3 rounded-xl border border-amber/40 bg-amber-soft/30 px-4 py-2.5 text-sm">
+                  <b>⏱ 오래 걸린 문제</b> <span className="text-xs text-ink2">· 문제당 평균 {secLabel(slow.avg)}</span>
+                  {slow.picks.length === 0
+                    ? <p className="mt-1 text-xs text-ink2">유난히 오래 멈춘 문제는 없었어요. 지금처럼 풀어 보시기 바랍니다.</p>
+                    : slow.picks.map(x => {
+                      const it = items.find(y => y.no === x.key)
+                      return (
+                        <p key={x.key} className="mt-1 text-xs">
+                          <b>{x.key}번 · {secLabel(x.sec)}</b>
+                          <span className="ml-1 rounded bg-amber-soft px-1 py-0.5 text-[10px] font-bold text-amber">헷갈린 문제 후보</span>
+                          {' '}{SLOW_MSG}{it?.r && !it.r.correct ? ' 틀린 유형은 승강제에서 다시 나와요.' : ''}
+                        </p>
+                      )
+                    })}
+                </div>
+              )
+            })()}
             {/* 🪜 모든 오답은 승강제에서 (2026-10-02 명수쌤) — 틀린 유형만 줄 세워 개념→최상까지 */}
             {wrongTypeCount > 0 && (
               <button type="button" disabled={preview.on}
