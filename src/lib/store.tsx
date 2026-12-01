@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import { carryResultAt } from './wrongTypes'
 import { withBlockHistory } from './points'
 import { todayKey } from './dates'
+import { applyAssignmentCmds, type AssignmentCmd } from './assignmentCmds'
 import type { ReactNode, SetStateAction } from 'react'
 import type {
   AcademyProfile, Assignment, Branch, BugReport, Counsel, DailyConfig, DailyNote, DiffMatrix, Grading, LecturePlan, MyBook, MyList, PointEntry, PointSettlement, Problem, SavedReport, SheetTemplate, SolveFeedback, Student, Teacher, StudentAppConfig, UploadRec, Workbook, WBItem, Worksheet, SchoolExam,
@@ -963,16 +964,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     // 🔴 add/remove 를 연달아 부르면 안 된다. stateRef 는 렌더 뒤에야 갱신돼서
     //    두 번째 호출이 첫 번째의 결과를 지운다 (2026-08-07 실측). 한 번에 계산한다.
     syncAssignments: (worksheetId, studentIds, kind = '수업', reveal, exam, scheduledAt) => {
-      const keep = new Set(studentIds)
-      const now = scheduledAt || new Date().toISOString()
-      const kept = stateRef.current.assignments
-        .filter(a => a.worksheetId !== worksheetId || keep.has(a.studentId))
-        .map(a => (a.worksheetId === worksheetId ? { ...a, reveal, exam, scheduledAt } : a))   // 공개 설정·시험 규칙·예약 시각은 이 학습지 전체에 같게
-      const has = new Set(kept.filter(a => a.worksheetId === worksheetId && a.kind === kind).map(a => a.studentId))
+      const at = new Date().toISOString()
+      const now = scheduledAt || at
+      const has = new Set(stateRef.current.assignments.filter(a => a.worksheetId === worksheetId && a.kind === kind && studentIds.includes(a.studentId)).map(a => a.studentId))
       const fresh: Assignment[] = studentIds.filter(sid => !has.has(sid))
         .map(sid => ({ id: uid('as'), worksheetId, studentId: sid, date: now, kind, reveal, exam, ...(scheduledAt ? { scheduledAt } : {}) }))
-      set(s => ({ ...s, assignments: [...kept, ...fresh] }))
-      cloud.assignmentOps([{ type: 'sync', worksheetId, studentIds, kind, reveal, exam, scheduledAt, items: fresh }])
+      // 공개 설정·시험 규칙은 이 학습지 전체에 같게, 예약 시각은 아직 안 열린 배정만 (T14 — 로컬·서버 같은 규칙)
+      const cmd: AssignmentCmd = { type: 'sync', worksheetId, studentIds, kind, reveal, exam, scheduledAt, items: fresh, at }
+      set(s => ({ ...s, assignments: applyAssignmentCmds(s.assignments, [cmd]) }))
+      cloud.assignmentOps([cmd])
     },
     removeAssignment: (worksheetId, studentId, kind) => {
       // kind 지정 시 그 종류만 제거 (숙제 취소가 수업 출제까지 지우던 버그 방지)
