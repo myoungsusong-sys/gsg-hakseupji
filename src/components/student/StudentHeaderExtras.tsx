@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Student } from '../../types'
+import { legacyOpinions } from '../../lib/opinions'
 import { useStore } from '../../lib/store'
 import DotCalendar from '../DotCalendar'
 import { getNotifyPrefs, notifyOn, setNotifyPref } from '../../lib/studentPrefs'
@@ -97,18 +98,28 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
   )
 }
 
-// ── 💬 의견 남기기 (원본 모달 구조 — 제출은 로컬 수신함에 저장, 단일 학원이라 선생님이 확인) ──
+// ── 💬 의견 남기기 — 정밀점검 S13 (12/01): 예전엔 이 기기 localStorage 에만 쌓이고 «전달되었어요»라고 했다.
+//    이제 서버(settings 'studentOpinions')로 보내 선생님 질문함 «💬 학생 의견»에 뜬다.
+//    이 기기에 남아 있던 예전 의견(stu-feedbacks)도 처음 낼 때 함께 올리고 비운다.
+const LEGACY_KEY = 'stu-feedbacks'
+const opinionId = () => `op_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`
 function FeedbackModal({ me, preview, onClose }: { me: Student; preview: boolean; onClose: () => void }) {
+  const { addStudentOpinion } = useStore()
   const [text, setText] = useState('')
   function submit() {
     if (!text.trim() || preview) return
     try {
-      const raw = localStorage.getItem('stu-feedbacks')
-      const list = raw ? JSON.parse(raw) as unknown[] : []
-      list.push({ studentId: me.id, name: me.name, text: text.trim(), at: new Date().toISOString() })
-      localStorage.setItem('stu-feedbacks', JSON.stringify(list))
-    } catch { /* 쿼터 초과 무시 */ }
-    alert('의견이 전달되었어요. 감사합니다!')
+      const raw = localStorage.getItem(LEGACY_KEY)
+      const old = legacyOpinions(raw, me)
+      for (const o of old) addStudentOpinion(o)
+      if (raw) {
+        // 다른 학생 몫(같은 기기 공용)은 남겨 둔다 — 그 학생이 낼 때 올라간다
+        const rest = (JSON.parse(raw) as { studentId?: string }[]).filter(x => x?.studentId !== me.id)
+        if (rest.length) localStorage.setItem(LEGACY_KEY, JSON.stringify(rest)); else localStorage.removeItem(LEGACY_KEY)
+      }
+    } catch { /* 예전 의견 못 읽으면 넘어감 */ }
+    addStudentOpinion({ id: opinionId(), studentId: me.id, name: me.name, text: text.trim().slice(0, 2000), at: new Date().toISOString() })
+    alert(SUPABASE_ON ? '의견을 선생님께 보냈어요. 감사합니다!' : '의견을 저장했어요(인터넷이 연결되면 선생님께 전달돼요). 감사합니다!')
     onClose()
   }
   return (
