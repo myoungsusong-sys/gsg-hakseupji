@@ -204,8 +204,18 @@ function SolveOne({ p, item, course, grade, easier, onJudged, onNext }: {
   // ⏳ 먼저 떠올려 보세요 — RECALL_SECONDS 초 동안 답 칸을 잠근다
   const [wait, setWait] = useState(RECALL_SECONDS)
   // ⏱ 풀이 시간 — 답 칸이 풀린 순간(먼저 떠올리기 5초 뒤)부터 채점까지
+  //    창을 뒤로 보낸(다른 앱·탭) 시간은 빼서 «오래 걸린 문제»가 부풀지 않게 한다
   const startMs = useRef(0)
+  const hiddenAt = useRef(0)
   useEffect(() => { if (wait <= 0 && !startMs.current) startMs.current = Date.now() }, [wait])
+  useEffect(() => {
+    const onVis = () => {
+      if (document.hidden) hiddenAt.current = Date.now()
+      else if (hiddenAt.current) { if (startMs.current) startMs.current += Date.now() - hiddenAt.current; hiddenAt.current = 0 }
+    }
+    document.addEventListener('visibilitychange', onVis)
+    return () => document.removeEventListener('visibilitychange', onVis)
+  }, [])
   useEffect(() => {
     if (wait <= 0) return
     const t = setTimeout(() => setWait((w) => w - 1), 1000)
