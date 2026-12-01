@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { allQuestions, isTestQuestion, stuckMinutes, workerBeats, type Question, type QnaStatus, type WorkerBeat } from '../lib/qna'
 import { SUPABASE_ON } from '../lib/supabase'
+import { useStore } from '../lib/store'
+import { opinionView } from '../lib/opinions'
 
 // ── 선생님 질문함 — 학생이 올린 질문과 자동 생성된 해설 노트 ─────────
 // 자동이 원칙이다(선생님이 먼저 눌러야 하는 일은 없다). 여기는 «보는» 곳이고,
@@ -73,6 +75,8 @@ export default function Questions() {
           </button>
         ))}
       </div>
+
+      <StudentOpinions />
 
       {beats === undefined ? null : beats.length === 0 ? <WorkerStatus beat={null} />
         // 하루 넘게 소식 없는 맥(치운 맥)은 숨긴다 — 전부 그렇다면 가장 최근 것 하나만 🔴 로 보인다
@@ -236,6 +240,49 @@ function WorkerStatus({ beat }: { beat: WorkerBeat | null | undefined }) {
           <div className="text-ink2">워커 시작 {beat.시작?.slice(0, 16).replace('T', ' ') ?? '-'} · 설정 v{beat.설정버전 ?? '-'}</div>
         </div>
       )}
+    </div>
+  )
+}
+
+// ── 💬 학생 의견 — 정밀점검 S13 (12/01). 학생앱 «의견 남기기»가 여기로 온다(예전엔 학생 기기에만 쌓였다).
+//    안 읽은 것부터, 읽은 것은 접어 둔다. «확인»은 표시만 바꾸고 지우지 않는다.
+function StudentOpinions() {
+  const { studentOpinions, students, markOpinionRead } = useStore()
+  const [showRead, setShowRead] = useState(false)
+  const ids = useMemo(() => new Set(students.map(s => s.id)), [students])
+  const { unread, read } = useMemo(() => opinionView(studentOpinions, ids), [studentOpinions, ids])
+  if (unread.length + read.length === 0) return null
+  const row = (o: (typeof unread)[number]) => {
+    const full = studentOpinions[o.id]
+    return (
+      <div key={o.id} className={`flex items-start gap-3 rounded-xl border px-3 py-2 text-sm ${o.readAt ? 'border-line bg-white text-ink2' : 'border-pine/30 bg-pine-soft/40'}`}>
+        <div className="min-w-0 grow">
+          <div className="text-xs text-ink2"><b className="text-ink">{full?.name}</b> · {o.at.slice(5, 16).replace('T', ' ')}</div>
+          <div className="whitespace-pre-wrap break-words">{full?.text}</div>
+        </div>
+        <button onClick={() => markOpinionRead(o.id, !o.readAt)}
+          className="shrink-0 rounded-lg border border-line bg-white px-2.5 py-1 text-xs font-semibold text-ink2 hover:text-ink">
+          {o.readAt ? '안 읽음으로' : '✓ 확인'}
+        </button>
+      </div>
+    )
+  }
+  return (
+    <div className="mb-4 rounded-2xl border border-line bg-paper2/40 p-4">
+      <div className="mb-2 flex items-center gap-2">
+        <b>💬 학생 의견</b>
+        <span className="text-sm text-ink2">학생앱 «의견 남기기» · 안 읽음 {unread.length}</span>
+        <div className="grow" />
+        {read.length > 0 && (
+          <button onClick={() => setShowRead(v => !v)} className="text-xs font-semibold text-ink2 underline">
+            {showRead ? '읽은 것 접기' : `읽은 것 ${read.length}개 보기`}
+          </button>
+        )}
+      </div>
+      <div className="grid gap-2">
+        {unread.slice(0, 30).map(row)}
+        {showRead && read.slice(0, 50).map(row)}
+      </div>
     </div>
   )
 }
