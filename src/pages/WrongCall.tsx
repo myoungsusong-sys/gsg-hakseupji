@@ -1,0 +1,111 @@
+import { useState } from 'react'
+import MathText from '../components/MathText'
+import { isImgAnswer } from '../components/student/AnswerInput'
+import { CALL_SUBJECTS, askNotify, entryKey, setChecked, subjectOf, useWrongCalls } from '../lib/wrongCall'
+import type { WrongEntry } from '../lib/wrongFeed'
+
+/**
+ * 🆘 틀린 문제 — 학생 불러 설명하기 (2026-12-01 명수쌤 «박성우 선생님한테 학생별 틀린 문제와 해설이 알림으로»
+ *   · «학생 불러서 수학·과학은 다 설명을 할 수 있게 체크리스트»)
+ * 오늘 승강제에서 틀린 문제를 학생별로 모아 문제·정답·해설을 보여 주고, 수학·과학은 «설명함»을 눌러 지운다.
+ */
+const FLOOR = ['개념', '기본', '표준', '심화', '최상']
+const hm = (iso: string) => { const d = new Date(iso); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}` }
+
+function Rich({ text, small }: { text: string; small?: boolean }) {
+  if (isImgAnswer(text)) return <img src={text} alt="" className={small ? 'max-h-10' : 'max-w-full rounded border border-line'} />
+  return <div className="whitespace-pre-wrap"><MathText text={text} /></div>
+}
+
+function Item({ sid, e, done, onToggle }: { sid: string; e: WrongEntry; done?: { at: string }; onToggle?: (on: boolean) => void }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className={`rounded-xl border p-3 ${done ? 'border-line bg-paper2/60 opacity-70' : 'border-red-300 bg-white'}`} data-key={entryKey(sid, e)}>
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        {onToggle && (
+          <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-pine px-2 py-1 font-black text-pine-dark">
+            <input type="checkbox" className="h-5 w-5 accent-pine" checked={!!done} onChange={(ev) => onToggle(ev.target.checked)} />
+            {done ? `설명함 ${hm(done.at)}` : '불러서 설명함'}
+          </label>
+        )}
+        <b className="text-ink">{e.typeName}</b>
+        <span className="rounded bg-paper2 px-1.5 text-[11px] text-ink2">{FLOOR[e.floor] ?? e.floor}</span>
+        <span className="text-[11px] text-ink2">{subjectOf(e.course)} · {hm(e.at)} 틀림</span>
+        {e.needsTeacher && <span className="rounded bg-red-600 px-1.5 text-[11px] font-bold text-paper">같은 유형 3번 막힘</span>}
+        <div className="grow" />
+        <button type="button" onClick={() => setOpen((o) => !o)} className="rounded-lg border border-line px-2 py-1 text-xs font-bold text-ink2 hover:bg-paper2">
+          {open ? '접기' : '문제·해설 보기'}
+        </button>
+      </div>
+      {open && (
+        <div className="mt-2 grid gap-2 text-sm">
+          {e.imageUrl && <img src={e.imageUrl} alt="문제" className="max-w-full rounded border border-line" />}
+          {e.body && <Rich text={e.body} />}
+          {e.choices?.length ? <ol className="ml-1 grid gap-0.5">{e.choices.map((c, i) => <li key={i} className="flex gap-1"><span>{'①②③④⑤'[i]}</span><MathText text={c} /></li>)}</ol> : null}
+          <div className="flex items-center gap-1"><b className="text-pine-dark">정답</b>{e.answer ? <Rich text={e.answer} small /> : <span className="text-ink2">없음</span>}</div>
+          <div className="rounded-lg bg-pine-soft/30 p-2"><b className="text-pine-dark">해설</b>{e.solution ? <Rich text={e.solution} /> : <p className="text-ink2">이 문항은 해설이 없습니다.</p>}</div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default function WrongCall() {
+  const { rows, checks, todo } = useWrongCalls()
+  const [only, setOnly] = useState<'설명' | '전체'>('설명')
+  const [hideDone, setHideDone] = useState(false)
+  const [perm, setPerm] = useState(typeof Notification === 'undefined' ? 'unsupported' : Notification.permission)
+
+  return (
+    <div className="mx-auto max-w-[960px] p-4">
+      <h1 className="text-xl font-black text-ink">🆘 틀린 문제 — 학생 불러 설명하기</h1>
+      <p className="mt-1 text-sm text-ink2">
+        오늘 승강제에서 학생이 틀린 문제가 바로 여기에 뜹니다(20초마다 새로 읽음, 새 오답이면 딩동). 수학·과학은 학생을 불러 설명한 뒤 <b>«불러서 설명함»</b>을 눌러 주세요.
+      </p>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <span className="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-black text-paper">설명할 문제 {todo}개 남음</span>
+        <div className="flex overflow-hidden rounded-lg border border-line text-sm">
+          {(['설명', '전체'] as const).map((k, i) => (
+            <button key={k} type="button" onClick={() => setOnly(k)} aria-pressed={only === k}
+              className={`${i ? 'border-l border-line ' : ''}px-3 py-1.5 font-bold ${only === k ? 'bg-pine text-paper' : 'bg-white text-ink2'}`}>
+              {k === '설명' ? '수학·과학만' : '모든 과목'}
+            </button>
+          ))}
+        </div>
+        <label className="flex items-center gap-1 text-sm text-ink2"><input type="checkbox" checked={hideDone} onChange={(e) => setHideDone(e.target.checked)} /> 설명한 것 숨기기</label>
+        {perm !== 'granted' && perm !== 'unsupported' && (
+          <button type="button" onClick={async () => setPerm(await askNotify())} className="rounded-lg border border-pine px-3 py-1.5 text-sm font-bold text-pine-dark">
+            🔔 이 기기에 알림 켜기
+          </button>
+        )}
+        {perm === 'granted' && <span className="text-xs text-pine-dark">🔔 이 기기 알림 켜짐</span>}
+      </div>
+
+      {rows.length === 0 && <p className="mt-6 text-sm text-ink2">오늘은 아직 틀린 문제가 없습니다.</p>}
+      <div className="mt-4 grid gap-4">
+        {rows.map((r) => {
+          const es = [...r.entries].reverse().filter((e) => only === '전체' || CALL_SUBJECTS.includes(subjectOf(e.course)))
+            .filter((e) => !hideDone || !checks[entryKey(r.studentId, e)])
+          if (!es.length) return null
+          const left = es.filter((e) => CALL_SUBJECTS.includes(subjectOf(e.course)) && !checks[entryKey(r.studentId, e)]).length
+          return (
+            <section key={r.studentId} className="rounded-2xl border border-line bg-paper p-3">
+              <h2 className="flex items-center gap-2 text-base font-black text-ink">
+                👤 {r.name || r.studentId}
+                <span className="text-xs font-bold text-ink2">틀린 {es.length}문제</span>
+                {left > 0 ? <span className="rounded bg-red-600 px-1.5 text-xs text-paper">설명 {left}개 남음</span> : <span className="rounded bg-pine px-1.5 text-xs text-paper">설명 다 함</span>}
+              </h2>
+              <div className="mt-2 grid gap-2">
+                {es.map((e) => {
+                  const k = entryKey(r.studentId, e)
+                  const call = CALL_SUBJECTS.includes(subjectOf(e.course))
+                  return <Item key={k} sid={r.studentId} e={e} done={checks[k]} onToggle={call ? (on) => setChecked(k, on) : undefined} />
+                })}
+              </div>
+            </section>
+          )
+        })}
+      </div>
+    </div>
+  )
+}

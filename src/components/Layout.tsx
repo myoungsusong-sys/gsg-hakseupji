@@ -14,6 +14,7 @@ import AiApprovalPanel from './lesson/AiApprovalPanel'
 import { qnaFeed, stuckMinutes, type QnaLite } from '../lib/qna'
 import { SUPABASE_ON } from '../lib/supabase'
 import { notifyKakao, shouldNotify } from '../lib/notify'
+import { useWrongCalls } from '../lib/wrongCall'
 
 // ── 알림센터: 최근 채점(학생 제출)·출제 이벤트를 알림으로 파생 ─────────
 interface Notif {
@@ -206,6 +207,7 @@ export default function Layout() {
   const { entries: changelog, stale, unseen } = useChangelog()
   const [logOpen, setLogOpen] = useState(false)
   const qna = useQnaNotifs()
+  const wrongCall = useWrongCalls()
   const { items, unread, markRead } = useNotifications(qna.items)
   // 🔴 선생님 오류·요청 보고에 **누가 올렸는지**를 싣는다. 예전엔 who 를 안 넘겨서
   //    선생님 보고가 전원 익명이었다 — 누가 부탁했는지 모르면 되물을 수도, 자동 처리할 수도 없다.
@@ -261,6 +263,7 @@ export default function Layout() {
             <NavLink to="/today" className={topTab}>오늘 교실</NavLink>
             <NavLink to="/manage" className={topTab}>관리</NavLink>
             <NavLink to="/points" className={topTab}>포인트</NavLink>
+            <NavLink to="/wrong-call" className={topTab}>🆘 틀린 문제{wrongCall.todo > 0 && <span className="ml-1 rounded-full bg-red-600 px-1.5 text-[11px] font-black text-white">{wrongCall.todo}</span>}</NavLink>
             <NavLink to="/questions" className={topTab}>질문함{qna.attention > 0 && (
               <span title="전송 못 함·보류·늦음 — 선생님 확인이 필요한 질문"
                 className="ml-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-clay px-1 align-middle text-[10px] font-bold text-white">{qna.attention}</span>

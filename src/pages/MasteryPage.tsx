@@ -482,7 +482,7 @@ export default function MasteryPage({ studentId: studentIdProp = 'me' }: { stude
               at: new Date().toISOString(), course, typeId, typeName: row.name, floor: it.floor, problemId: p.id,
               imageUrl: p.imageUrl, body: p.body ? String(p.body).slice(0, 800) : undefined,
               choices: Array.isArray(p.choices) ? (p.choices as unknown[]).map(String).slice(0, 5) : undefined,
-              answer: p.answer ? String(p.answer).slice(0, 200) : undefined, needsTeacher: !!st.needsTeacher,
+              answer: p.answer ? String(p.answer).slice(0, 200) : undefined, solution: p.solution ? String(p.solution).slice(0, 1500) : undefined, needsTeacher: !!st.needsTeacher,
             })
           }
           if (isSelf) void noteMastery(progStu, progNow(st, row.name))
@@ -512,7 +512,7 @@ export default function MasteryPage({ studentId: studentIdProp = 'me' }: { stude
               at: last.at, course, typeId, typeName: row.name, floor: last.floor, problemId: last.problemId,
               imageUrl: p?.imageUrl, body: p?.body ? String(p.body).slice(0, 800) : undefined,
               choices: Array.isArray(p?.choices) ? (p!.choices as unknown[]).map(String).slice(0, 5) : undefined,
-              answer: p?.answer ? String(p.answer).slice(0, 200) : undefined, needsTeacher: !!st.needsTeacher,
+              answer: p?.answer ? String(p.answer).slice(0, 200) : undefined, solution: p?.solution ? String(p.solution).slice(0, 1500) : undefined, needsTeacher: !!st.needsTeacher,
             })
           }
           if (isSelf && prev !== undefined && logs.length > prev && last) {

@@ -1,0 +1,159 @@
+// 🆘 틀린 문제 바로 알림 + 설명 확인 목록 (2026-12-01 명수쌤
+//   «모든 승강제 학생이 풀 때 틀린 문제는 바로바로 박성우 선생님한테 학생별 틀린 문제와 해설이 알림으로 뜨게 해줘»
+//   «박성우 선생님은 그 문제들 학생 불러서 수학·과학은 다 설명을 할 수 있게 체크리스트도 만들어줘»)
+//
+// 학생 기기는 틀릴 때마다 wrong_<학생id>_<날짜> 행을 갱신한다(lib/wrongFeed.ts).
+// 선생님 화면(어느 쪽을 열어 두든)은 20초마다 «지난번 이후 바뀐 행만» 읽어서 새 오답이 있으면
+//   딩동 + 탭 제목 + (권한이 있으면) 시스템 알림을 띄운다.
+// 설명 확인은 하루 한 행 wrong_chk_<날짜> = { "<학생id>|<문항id>|<시각>": { at, by } } 에 남긴다.
+//   (wrong_% 라서 학습지앱 부팅 로드에서 이미 빠진다 — backend.ts)
+
+import { useEffect, useState } from 'react'
+import { supabase } from './supabase'
+import type { WrongEntry } from './wrongFeed'
+import { CURRICULA } from '../data/curriculum'
+import { ding } from './qnaNotify'
+
+export interface WrongRow { studentId: string; name: string; mgmtId: string | null; day: string; entries: WrongEntry[] }
+export type CheckMap = Record<string, { at: string; by?: string }>
+
+export const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+export const entryKey = (sid: string, e: WrongEntry) => `${sid}|${e.problemId}|${e.at}`
+export const subjectOf = (course: string) => CURRICULA.find((c) => c.id === course)?.subject ?? '수학'
+/** 박성우 선생님이 불러서 설명할 과목 */
+export const CALL_SUBJECTS = ['수학', '과학']
+
+const POLL = 20_000
+const SEEN_KEY = 'gsg-wrongcall-seen'
+
+// 화면 여럿(위 메뉴 숫자·틀린 문제 화면)이 한 번만 읽도록 모듈에 하나만 둔다
+const rows = new Map<string, WrongRow>()
+let checks: CheckMap = {}
+let lastAt = ''
+let day = ''
+let started = false
+const subs = new Set<() => void>()
+const emit = () => subs.forEach((f) => f())
+
+function seenSet(): Set<string> {
+  try { return new Set(JSON.parse(localStorage.getItem(SEEN_KEY) || '[]')) } catch { return new Set() }
+}
+function saveSeen(s: Set<string>) {
+  try { localStorage.setItem(SEEN_KEY, JSON.stringify([...s].slice(-2000))) } catch { /* 무시 */ }
+}
+
+let 원제목: string | null = null
+function 제목(n: number) {
+  if (typeof document === 'undefined') return
+  if (원제목 === null) 원제목 = document.title
+  document.title = `🆘 틀린 문제 ${n} · ${원제목}`
+  const back = () => {
+    if (document.visibilityState !== 'visible') return
+    if (원제목 !== null) document.title = 원제목
+    원제목 = null
+    document.removeEventListener('visibilitychange', back)
+  }
+  document.addEventListener('visibilitychange', back)
+  back()
+}
+
+async function announce(fresh: { row: WrongRow; e: WrongEntry }[]) {
+  if (!fresh.length) return
+  ding()
+  제목(fresh.length)
+  if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return
+  const byStu = new Map<string, string[]>()
+  for (const { row, e } of fresh) byStu.set(row.name || row.studentId, [...(byStu.get(row.name || row.studentId) ?? []), e.typeName])
+  const body = [...byStu].map(([n, t]) => `${n} — ${[...new Set(t)].slice(0, 3).join(', ')}${t.length > 1 ? ` (${t.length}문제)` : ''}`).join('\n')
+  try {
+    const nt = new Notification('🆘 승강제 틀린 문제', { body, tag: 'wrong-call', icon: '/apple-touch-icon.png' })
+    nt.onclick = () => { window.focus(); location.hash = '#/wrong-call' }
+  } catch { /* 일부 브라우저는 서비스워커로만 된다 — 화면 안 알림으로 충분 */ }
+}
+
+async function poll(first: boolean) {
+  if (!supabase) return
+  const d = today()
+  if (d !== day) { day = d; rows.clear(); checks = {}; lastAt = '' }
+  try {
+    let q = supabase.from('hj_settings').select('id,data,updated_at').like('id', `wrong_%_${d}`)
+    if (lastAt) q = q.gt('updated_at', lastAt)
+    const { data } = await q.limit(500)
+    const fresh: { row: WrongRow; e: WrongEntry }[] = []
+    const seen = seenSet()
+    for (const r of (data ?? []) as { id: string; data?: { value?: unknown }; updated_at: string }[]) {
+      if (r.updated_at > lastAt) lastAt = r.updated_at
+      if (r.id === `wrong_chk_${d}`) { checks = (r.data?.value as CheckMap) ?? {}; continue }
+      const v = r.data?.value as WrongRow | undefined
+      if (!v || !Array.isArray(v.entries)) continue
+      rows.set(v.studentId, v)
+      for (const e of v.entries) {
+        const k = entryKey(v.studentId, e)
+        if (!seen.has(k)) { seen.add(k); if (!first) fresh.push({ row: v, e }) }
+      }
+    }
+    saveSeen(seen)
+    if (data?.length) emit()
+    void announce(fresh)
+  } catch { /* 다음 번에 다시 */ }
+}
+
+function start() {
+  if (started) return
+  started = true
+  void poll(true)
+  setInterval(() => { void poll(false) }, POLL)
+}
+
+/** 오늘 틀린 문제(학생별) + 설명 확인 표 — 선생님 화면에서만 쓴다 */
+export function useWrongCalls() {
+  const [, set] = useState(0)
+  useEffect(() => {
+    start()
+    const f = () => set((n) => n + 1)
+    subs.add(f)
+    return () => { subs.delete(f) }
+  }, [])
+  const list = [...rows.values()].sort((a, b) => (b.entries.at(-1)?.at ?? '').localeCompare(a.entries.at(-1)?.at ?? ''))
+  let todo = 0
+  for (const r of list) for (const e of r.entries) if (CALL_SUBJECTS.includes(subjectOf(e.course)) && !checks[entryKey(r.studentId, e)]) todo++
+  return { rows: list, checks, todo }
+}
+
+let writing: Promise<void> = Promise.resolve()
+/** 설명함 / 취소 — 같은 날 행 하나를 바로 전에 다시 읽어 고쳐 쓴다(선생님 둘이 동시에 눌러도 서로 지우지 않게) */
+export function setChecked(key: string, on: boolean, by?: string) {
+  const mark = { at: new Date().toISOString(), by }
+  if (on) checks = { ...checks, [key]: mark }
+  else { const n = { ...checks }; delete n[key]; checks = n }
+  emit()
+  writing = writing.then(async () => {
+    if (!supabase) return
+    const id = `wrong_chk_${today()}`
+    try {
+      const { data } = await supabase.from('hj_settings').select('data').eq('id', id).maybeSingle()
+      const cur: CheckMap = ((data as { data?: { value?: CheckMap } } | null)?.data?.value) ?? {}
+      if (on) cur[key] = mark
+      else delete cur[key]
+      checks = { ...cur }
+      await supabase.from('hj_settings').upsert({ id, data: { __id: id, value: cur }, updated_at: new Date().toISOString() })
+      emit()
+    } catch { /* 다음 읽기에서 맞춰진다 */ }
+  })
+}
+
+// 개발 서버에서만 — 로그인 없이 화면을 확인하려고 가짜 오답을 넣는다(운영 빌드에서는 빠진다)
+if (import.meta.env.DEV && typeof window !== 'undefined') {
+  (window as unknown as { __wrongDemo?: (r: WrongRow[]) => void }).__wrongDemo = (rs) => {
+    for (const r of rs) rows.set(r.studentId, r)
+    void announce(rs.flatMap((row) => row.entries.map((e) => ({ row, e }))))
+    emit()
+  }
+}
+
+/** 알림 권한 — 단추 누름 안에서 부른다 */
+export async function askNotify(): Promise<NotificationPermission | 'unsupported'> {
+  if (typeof Notification === 'undefined') return 'unsupported'
+  if (Notification.permission === 'default') return Notification.requestPermission()
+  return Notification.permission
+}

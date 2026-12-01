@@ -19,6 +19,7 @@ export interface WrongEntry {
   body?: string         // 글 문제 — 지문(앞 800자)
   choices?: string[]
   answer?: string       // 정답 (선생님 확인용)
+  solution?: string     // 해설 — 앞 1500자 또는 그림 주소 (2026-12-01 «틀린 문제와 해설이 알림으로»)
   needsTeacher?: boolean // 같은 유형에서 혼자 3번 막힘
 }
 

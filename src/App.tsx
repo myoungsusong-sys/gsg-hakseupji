@@ -22,6 +22,7 @@ import StudentChallenge from './pages/student/StudentChallenge'
 import StudentLectures from './pages/student/StudentLectures'
 import StudentQuestions from './pages/student/StudentQuestions'
 import Questions from './pages/Questions'
+import WrongCall from './pages/WrongCall'
 import Layout from './components/Layout'
 import Help from './pages/Help'
 import SaveGuard from './components/SaveGuard'
@@ -210,6 +211,7 @@ function Gate() {
             <Route path="/timetable/:studentId" element={<Page><TimetablePage /></Page>} />
             <Route path="/points" element={<Page><PointsPage /></Page>} />
             <Route path="/questions" element={<Page><Questions /></Page>} />
+            <Route path="/wrong-call" element={<Page><WrongCall /></Page>} />
           </Route>
           </Route>
         </Routes>
