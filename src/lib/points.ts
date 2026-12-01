@@ -48,36 +48,85 @@ function dayLabelOf(date: string): string {
   return TT_DAYS[(d.getDay() + 6) % 7]
 }
 
+// ── 정밀점검 T15 (12/01) ── 시간표를 고치면 지난 날 포인트도 새 시간표로 다시 계산되던 것 막기.
+// 시간표를 저장할 때 바뀌기 전 요일별 칸 수를 blockHistory 에 남기고, 지난 날은 그 칸 수로 센다.
+// 시간표가 처음 생기는 날도 «그 전엔 0칸»으로 남겨, 만든 날 이전 날짜에 «못 한 시간» 차감이 생기지 않게 한다.
+function blockCounts(tt: StudentTimetable | undefined): Record<string, number> {
+  const out: Record<string, number> = {}
+  for (const d of TT_DAYS) out[d] = tt?.blocks?.[d]?.length ?? 0
+  return out
+}
+export function withBlockHistory(
+  prev: StudentTimetable | undefined, next: StudentTimetable, todayKeyStr: string,
+): StudentTimetable {
+  const hist = (prev?.blockHistory ?? next.blockHistory ?? []).slice()
+  const before = blockCounts(prev), after = blockCounts(next)
+  const changed = TT_DAYS.some(d => before[d] !== after[d])
+  // 같은 날 여러 번 고치면 그날 첫 고침 전 칸 수만 남긴다(지난 날 기준은 하루에 하나).
+  if (changed && !hist.some(h => h.until === todayKeyStr)) hist.push({ until: todayKeyStr, counts: before })
+  const kept = hist.slice(-120)                     // 넉 달치 이상 고침이면 오래된 것부터 버림
+  return kept.length ? { ...next, blockHistory: kept } : next
+}
+export function blocksOnDate(tt: StudentTimetable | undefined, date: string): number {
+  const label = dayLabelOf(date)
+  for (const h of (tt?.blockHistory ?? []).slice().sort((a, b) => a.until.localeCompare(b.until))) {
+    if (date < h.until) return h.counts[label] ?? 0
+  }
+  return tt?.blocks?.[label]?.length ?? 0
+}
+
+// 그날 채점을 «한 장»으로 묶는 열쇠 — 교재는 같은 교재(쪽 범위를 나눠 채점해도 하루 한 번),
+// 학습지는 같은 학습지(같은 날 여러 번 채점해도 한 번). 옛 이관 기록·열쇠 없는 기록은 건별.
+function sheetKeyOf(g: Grading): string {
+  if (g.imported) return `g:${g.id}`
+  if (g.source === '학습지') return g.worksheetId ? `ws:${g.worksheetId}` : `g:${g.id}`
+  return g.workbookId ? `wb:${g.workbookId}|${g.round ?? 1}` : `g:${g.id}`
+}
+
 // 하루치 자동 계산 — 시간표 완료/미완 + 그날 학습지 점수
 function autoDay(
   date: string, todayKeyStr: string, timetable: StudentTimetable | undefined,
   studentId: string, ttChecks: Record<string, true>, gradings: Grading[],
 ): { label: string; amount: number }[] {
   const items: { label: string; amount: number }[] = []
-  const blocks = timetable?.blocks?.[dayLabelOf(date)] ?? []
-  if (blocks.length > 0) {
+  const nBlocks = blocksOnDate(timetable, date)
+  if (nBlocks > 0) {
     let done = 0
-    blocks.forEach((_, i) => { if (ttChecks[`${studentId}|${date}|${i}`]) done++ })
+    for (let i = 0; i < nBlocks; i++) if (ttChecks[`${studentId}|${date}|${i}`]) done++
     if (done > 0) items.push({ label: `공부 시간 ${done}칸 완료`, amount: POINT_RULES.block * done })
-    if (done === blocks.length) items.push({ label: '오늘 계획 전부 완료 보너스', amount: POINT_RULES.perfectDay })
+    if (done === nBlocks) items.push({ label: '오늘 계획 전부 완료 보너스', amount: POINT_RULES.perfectDay })
     // 미완 차감은 지난 날짜만 (오늘·미래는 아직 할 시간이 남았다)
-    const missed = blocks.length - done
+    const missed = nBlocks - done
     if (missed > 0 && date < todayKeyStr) {
       items.push({ label: `못 한 시간 ${missed}칸`, amount: POINT_RULES.blockMissed * missed })
     }
   }
-  // 학습지 점수 — 그날 채점 건별
+  // 학습지 점수 — 그날 «한 장»(같은 교재·같은 학습지)마다 한 번 (T15: 쪽 범위를 잘게 나눠 채점해도 +1,000원 한 번)
+  const groups = new Map<string, Grading[]>()
   for (const g of gradings) {
     if (g.studentId !== studentId || dateKey(g.date) !== date) continue
+    const k = sheetKeyOf(g)
+    const arr = groups.get(k); if (arr) arr.push(g); else groups.set(k, [g])
+  }
+  for (const [k, gs] of groups) {
     // 🔴 선생님 승인 대기(AI 1차 채점)가 남아 있으면 아직 점수가 확정된 게 아니다.
     //    미리 포인트를 줬다가 승인 뒤에 뺏는 일이 없도록 확정될 때까지 건너뛴다 (2026-08-13).
-    if (g.results.some(r => r.pending)) continue
-    const total = g.results.length
+    if (gs.some(g => g.results.some(r => r.pending))) continue
+    // 같은 문항을 그날 여러 번 매겼으면 마지막 판정 하나만 센다.
+    const byItem = new Map<string, boolean>(); let loose = 0, looseOk = 0
+    for (const g of gs.slice().sort((a, b) => a.date.localeCompare(b.date))) {
+      for (const r of g.results) {
+        if (r.itemId) byItem.set(r.itemId, !!r.correct)
+        else { loose++; if (r.correct) looseOk++ }
+      }
+    }
+    const total = byItem.size + loose
     if (total === 0) continue
-    const correct = g.results.filter(r => r.correct).length
+    const correct = [...byItem.values()].filter(Boolean).length + looseOk
     const score = Math.round((correct / total) * 100)
-    if (score === 100) items.push({ label: `학습지 100점 (${total}문항)`, amount: POINT_RULES.sheet100 })
-    else if (score >= 80) items.push({ label: `학습지 ${score}점 (${total}문항)`, amount: POINT_RULES.sheet80 })
+    const what = k.startsWith('wb:') ? '교재' : '학습지'
+    if (score === 100) items.push({ label: `${what} 100점 (${total}문항)`, amount: POINT_RULES.sheet100 })
+    else if (score >= 80) items.push({ label: `${what} ${score}점 (${total}문항)`, amount: POINT_RULES.sheet80 })
   }
   return items
 }

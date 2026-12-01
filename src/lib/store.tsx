@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { carryResultAt } from './wrongTypes'
+import { withBlockHistory } from './points'
+import { todayKey } from './dates'
 import type { ReactNode, SetStateAction } from 'react'
 import type {
   AcademyProfile, Assignment, Branch, BugReport, Counsel, DailyConfig, DailyNote, DiffMatrix, Grading, LecturePlan, MyBook, MyList, PointEntry, PointSettlement, Problem, SavedReport, SheetTemplate, SolveFeedback, Student, Teacher, StudentAppConfig, UploadRec, Workbook, WBItem, Worksheet, SchoolExam,
@@ -982,6 +984,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     updateStudent: (id, patch) => {
       const cur = stateRef.current.students.find(x => x.id === id); if (!cur) return
       const next = { ...cur, ...patch }
+      // 정밀점검 T15 — 시간표를 바꾸면 바뀌기 전 요일별 칸 수를 남겨 지난 날 포인트가 다시 계산되지 않게
+      if (patch.timetable) next.timetable = withBlockHistory(cur.timetable, patch.timetable, todayKey())
       set(s => ({ ...s, students: s.students.map(x => x.id === id ? next : x) })); cloud.upsert(cloud.T.students, id, next)
     },
     importBulk: (students, gradings) => {
