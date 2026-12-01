@@ -257,7 +257,7 @@ function StudentOpinions() {
     return (
       <div key={o.id} className={`flex items-start gap-3 rounded-xl border px-3 py-2 text-sm ${o.readAt ? 'border-line bg-white text-ink2' : 'border-pine/30 bg-pine-soft/40'}`}>
         <div className="min-w-0 grow">
-          <div className="text-xs text-ink2"><b className="text-ink">{full?.name}</b> · {o.at.slice(5, 16).replace('T', ' ')}</div>
+          <div className="text-xs text-ink2"><b className="text-ink">{full?.name}</b> · {new Date(o.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>
           <div className="whitespace-pre-wrap break-words">{full?.text}</div>
         </div>
         <button onClick={() => markOpinionRead(o.id, !o.readAt)}
