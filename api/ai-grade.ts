@@ -403,10 +403,12 @@ export class AiCapError extends Error {
   }
 }
 const memCap = new Map<string, CapRow>()
+let capClient: { key: string; sb: any } | null = null   // 서버 인스턴스 안에서 한 번만 만든다
 function capDb(): any | null {
   const sk = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!sk) return null
-  return createClient(process.env.SUPABASE_URL || 'https://rttqkpquyzfrdxqhgqvi.supabase.co', sk, { auth: { persistSession: false } })
+  if (capClient?.key !== sk) capClient = { key: sk, sb: createClient(process.env.SUPABASE_URL || 'https://rttqkpquyzfrdxqhgqvi.supabase.co', sk, { auth: { persistSession: false } }) }
+  return capClient.sb
 }
 /** 한 줄 바꾸기(rev 로 겨루기 — 동시에 둘이 세도 한 번씩만 오른다). 못 하면 메모리로 */
 async function capUpdate(day: string, fn: (row: CapRow | null) => CapRow | null): Promise<void> {
