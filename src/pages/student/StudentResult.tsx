@@ -9,6 +9,7 @@ import ProblemContent from '../../components/ProblemContent'
 import VideoModal from '../../components/VideoModal'
 import AskProblemButton from '../../components/student/AskProblemButton'
 import MathText from '../../components/MathText'
+import { aiCheckState, studentReasonLine, aiClosing, AI_FIRST_MSG, AI_STATE_LABEL } from '../../lib/aiGradeView'
 import { useStudentSelf } from './StudentShell'
 import { latestGradingFor, statusOf, summaryOf, AnswerText, isImgAnswer, usePreview, examOf } from './common'
 import { useSupplement, supplementKindOf, SUPPLEMENT_RULE_MSG, WRONG_DONE_MSG, ONE_CLICK_OFF_MSG } from './supplement'
@@ -130,6 +131,26 @@ export default function StudentResult() {
               </b>
             : <span className="text-ink2/60">미입력</span>}
         </div>
+        {/* 🤖 AI 먼저 채점 · 선생님 확인 — 상태(확인 중/선생님 확인 완료)와 «왜 이렇게 채점했는지» 한 줄 (2026-12-02) */}
+        {(() => {
+          const st = r ? aiCheckState(r) : 'none'
+          if (!r || st === 'none') return null
+          return (
+            <div className={`grid gap-1 rounded-xl px-3 py-2 ${st === 'checking' ? 'bg-violet-50' : 'bg-pine-soft/50'}`}>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-bold text-ink2">🤖 {AI_FIRST_MSG}</span>
+                <span className={`rounded-full px-2 py-0.5 text-[10px] font-black ${
+                  st === 'checking' ? 'bg-violet-100 text-violet-700' : 'bg-pine text-paper'}`}>
+                  {AI_STATE_LABEL[st]}
+                </span>
+              </div>
+              <p className="text-[12px] leading-relaxed text-ink">
+                <span className="font-bold text-ink2">왜 이렇게 채점했는지 · </span>{studentReasonLine(r)}
+              </p>
+              <p className="text-[11px] text-ink2">{aiClosing(st)}</p>
+            </div>
+          )
+        })()}
         {/* ✍️ 서술형 부분점수 + 첨삭 — 점수가 있는 기록에만 뜬다.
             옛 기록은 score 가 undefined 라 이 블록이 통째로 안 그려진다(예전 화면 그대로).
             🔴 r.ai.reason 은 선생님용 문장이라 여기 절대 노출하지 않는다 — feedback 만 보여준다. */}
@@ -270,7 +291,12 @@ export default function StudentResult() {
               {g.results.some(r => r.pending) && (
                 <span className="rounded-lg bg-violet-50 px-3 py-1.5 text-xs font-bold text-violet-700"
                   title="서술형 등 자동채점이 어려운 문항은 AI가 1차 채점하고 선생님이 확인 후 확정돼요">
-                  🤖 AI 가채점 {g.results.filter(r => r.pending).length}문항 — 선생님 확인 중 (점수 잠정)
+                  🤖 {AI_FIRST_MSG} — {g.results.filter(r => r.pending).length}문항 {AI_STATE_LABEL.checking} (점수 잠정)
+                </span>
+              )}
+              {!g.results.some(r => r.pending) && g.results.some(r => aiCheckState(r) === 'done') && (
+                <span className="rounded-lg bg-pine-soft px-3 py-1.5 text-xs font-bold text-pine-dark">
+                  🤖 AI 채점 {g.results.filter(r => aiCheckState(r) === 'done').length}문항 — {AI_STATE_LABEL.done}
                 </span>
               )}
             </div>
