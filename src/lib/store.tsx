@@ -5,7 +5,7 @@ import { todayKey } from './dates'
 import { applyAssignmentCmds, type AssignmentCmd } from './assignmentCmds'
 import type { ReactNode, SetStateAction } from 'react'
 import type {
-  AcademyProfile, Assignment, Branch, BugReport, Counsel, DailyConfig, DailyNote, DiffMatrix, Grading, LecturePlan, MyBook, MyList, PointEntry, PointSettlement, Problem, SavedReport, SheetTemplate, SolveFeedback, Student, Teacher, StudentAppConfig, UploadRec, Workbook, WBItem, Worksheet, SchoolExam,
+  AcademyProfile, Assignment, Branch, BugReport, Counsel, DailyConfig, DailyNote, DiffMatrix, Grading, LecturePlan, MyBook, MyList, PointEntry, PointSettlement, Problem, SavedReport, SheetTemplate, SolveFeedback, StudentOpinion, Student, Teacher, StudentAppConfig, UploadRec, Workbook, WBItem, Worksheet, SchoolExam,
 } from '../types'
 import { DEFAULT_DIFF_MATRIX, DEFAULT_SHEET_OPTIONS, DEFAULT_STUDENT_APP_CONFIG, isScheduledLater } from '../types'
 import { SEED_PROBLEMS } from '../data/problems'
@@ -61,6 +61,7 @@ interface Persisted {
   reviewChecks: Record<string, true>
   /** ✅ 선생님 하루 루틴 체크 — 키 `강사키|날짜|항목id`, 호출 기록 `강사키|날짜|call|학생id` (lib/routine.ts) */
   routineChecks: Record<string, true>
+  studentOpinions: Record<string, StudentOpinion>
   /** 🏫 학교 시험 일정 — 학생이 직접 입력(settings 'schoolExams', lib/exam.ts) */
   schoolExams: SchoolExam[]
   /** 🪜 유형 마스터 진행상태 — 키는 `학생id|유형id`. 기기를 바꿔도 이어서 올라간다 */
@@ -94,6 +95,7 @@ const EMPTY: Persisted = {
   ttChecks: {},
   reviewChecks: {},
   routineChecks: {},
+  studentOpinions: {},
   schoolExams: [],
   masteries: {},
   masteryRetries: {},
@@ -138,6 +140,8 @@ interface Store extends Persisted {
   saveDailyNote: (n: DailyNote) => void
   setLecturePlan: (p: LecturePlan) => void          // 진도표 저장/갱신 (학생×교재 1개)
   removeLecturePlan: (id: string) => void
+  addStudentOpinion: (o: StudentOpinion) => void            // S13 학생 의견 — 서버로(바꾼 칸만 병합)
+  markOpinionRead: (id: string, read: boolean) => void
   saveSolveFeedback: (f: SolveFeedback) => void      // 학생 풀이 AI 피드백 저장 (학생×학습지×문항 최신 1개)
   saveBugReport: (r: BugReport) => void              // 🛠 AI 점검 오류 보고 접수/갱신 (최근 200건 유지)
   // ── 지점(Branch) — 당진·내포처럼 나눠 운영하는 단위. 자세한 설계는 types.ts Branch 주석 ──
@@ -271,6 +275,7 @@ function fromCloud(r: CloudData & { __failed?: LoadFail }, prev?: Persisted): Pe
     ttChecks: keep('ttChecks', r.ttChecks ?? {}, f.settings),
     reviewChecks: keep('reviewChecks', r.reviewChecks ?? {}, f.settings),
     routineChecks: keep('routineChecks', r.routineChecks ?? {}, f.settings),
+    studentOpinions: keep('studentOpinions', r.studentOpinions ?? {}, f.settings),
     schoolExams: keep('schoolExams', r.schoolExams ?? [], f.settings),
     masteries: keep('masteries', r.masteries ?? {}, f.settings),
     masteryRetries: keep('masteryRetries', r.masteryRetries ?? {}, f.settings),
@@ -360,7 +365,7 @@ function toCloud(s: Persisted): CloudData {
     myBooks: s.myBooks, uploads: s.uploads, sheetTemplates: s.sheetTemplates,
     lecturePlans: s.lecturePlans, solveFeedbacks: s.solveFeedbacks, teachers: s.teachers, branches: s.branches,
     bugReports: s.bugReports,
-    lectureLog: s.lectureLog, ttChecks: s.ttChecks, reviewChecks: s.reviewChecks, routineChecks: s.routineChecks, schoolExams: s.schoolExams, masteries: s.masteries, masteryRetries: s.masteryRetries, schoolBooks: s.schoolBooks,
+    lectureLog: s.lectureLog, ttChecks: s.ttChecks, reviewChecks: s.reviewChecks, routineChecks: s.routineChecks, studentOpinions: s.studentOpinions, schoolExams: s.schoolExams, masteries: s.masteries, masteryRetries: s.masteryRetries, schoolBooks: s.schoolBooks,
     pointEntries: s.pointEntries, pointSettlements: s.pointSettlements,
   }
 }
@@ -678,7 +683,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     // 학생 기기: 반 전체가 같이 쓰는 큰 설정 행(승강제 진행·체크표·피드백 등)은 1분에 한 번만 다시 받는다.
     // 학생 본인 칸은 이 기기가 쓴 것이라 이미 최신이고, 남의 칸은 학생 화면에 안 쓰인다.
     // (승강제를 반 전체가 풀면 한 문제마다 이 행이 바뀌어, 그때마다 전 기기가 큰 행을 다시 받게 된다)
-    const SLOW_FOR_STUDENT = new Set(['masteries', 'masteryRetries', 'lectureLog', 'ttChecks', 'reviewChecks', 'routineChecks', 'solveFeedbacks',
+    const SLOW_FOR_STUDENT = new Set(['masteries', 'masteryRetries', 'lectureLog', 'ttChecks', 'reviewChecks', 'routineChecks', 'solveFeedbacks', 'studentOpinions',
       'bugReports', 'pointEntries', 'pointSettlements', 'counsels', 'savedReports', 'uploads'])
     const SLOW_MS = 60_000
     const slow = new Set<string>()
@@ -1010,6 +1015,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     removeSchoolExam: id => {
       const next = stateRef.current.schoolExams.filter(x => x.id !== id)
       set(s => ({ ...s, schoolExams: next })); cloud.setSetting('schoolExams', next)
+    },
+    addStudentOpinion: o => {
+      set(s => ({ ...s, studentOpinions: { ...s.studentOpinions, [o.id]: o } }))
+      cloud.mergeSettingKeys('studentOpinions', { [o.id]: o })
+    },
+    markOpinionRead: (id, read) => {
+      const cur = stateRef.current.studentOpinions[id]; if (!cur) return
+      const next: StudentOpinion = { ...cur }
+      if (read) next.readAt = new Date().toISOString(); else delete next.readAt
+      set(s => ({ ...s, studentOpinions: { ...s.studentOpinions, [id]: next } }))
+      cloud.mergeSettingKeys('studentOpinions', { [id]: next })
     },
     setRoutineCheck: (key, on) => {
       const cur = stateRef.current.routineChecks

@@ -4,7 +4,7 @@ import type { Retries } from './masteryRetry'
 import * as outbox from './outbox'
 import type { AssignmentCmd } from './assignmentCmds'
 import type {
-  AcademyProfile, Assignment, Branch, BugReport, Counsel, DailyConfig, DailyNote, DiffMatrix, Grading, LecturePlan, MyBook, MyList, PointEntry, PointSettlement, Problem, SavedReport, SheetTemplate, SolveFeedback, Student, Teacher, StudentAppConfig, UploadRec, Workbook, WBItem, Worksheet, SchoolExam,
+  AcademyProfile, Assignment, Branch, BugReport, Counsel, DailyConfig, DailyNote, DiffMatrix, Grading, LecturePlan, MyBook, MyList, PointEntry, PointSettlement, Problem, SavedReport, SheetTemplate, SolveFeedback, StudentOpinion, Student, Teacher, StudentAppConfig, UploadRec, Workbook, WBItem, Worksheet, SchoolExam,
 } from '../types'
 
 // 각 컬렉션 ↔ Supabase 테이블 (테이블 = id text + data jsonb)
@@ -51,6 +51,7 @@ export interface CloudData {
   lectureLog: Record<string, string>           // 강의 출제·시청 기록 (settings 'lectureLog', 키=`a|학생|과정|강의id` 출제 · `w|학생|과정|강의id` 시청)
   ttChecks: Record<string, true>               // 시간표 블록 완료 체크 (settings 'ttChecks', 키=`학생|날짜|블록idx`)
   reviewChecks: Record<string, true>           // 🏫 학교 복습 체크 (settings 'reviewChecks', 키=`학생|날짜|과목|solve|wrong`)
+  studentOpinions: Record<string, StudentOpinion>   // 💬 학생앱 의견 남기기 (settings 'studentOpinions', 키=의견 id) — S13
   routineChecks: Record<string, true>          // ✅ 선생님 하루 루틴 체크 (settings 'routineChecks', 키=`강사키|날짜|항목id`)
   schoolExams: SchoolExam[]                    // 🏫 학교 시험 일정 (settings 'schoolExams')
   masteries: Record<string, MasteryState>      // 🪜 유형 마스터 진행상태 (settings 'masteries', 키=`학생id|유형id`)
@@ -138,7 +139,7 @@ const SETTING_DEFAULT: Partial<Record<keyof CloudData, unknown>> = {
   favorites: [], diffMatrix: null, assignments: [], dailyConfigs: {}, dailyBooks: {}, counsels: [],
   studentAppConfig: null, klassOrder: [], academyProfile: null, savedReports: [], myBooks: [], uploads: [],
   sheetTemplates: [], lecturePlans: [], solveFeedbacks: [], bugReports: [], teachers: [], branches: [],
-  lectureLog: {}, ttChecks: {}, reviewChecks: {}, routineChecks: {}, schoolExams: [], masteries: {}, masteryRetries: {}, schoolBooks: {},
+  lectureLog: {}, ttChecks: {}, reviewChecks: {}, routineChecks: {}, studentOpinions: {}, schoolExams: [], masteries: {}, masteryRetries: {}, schoolBooks: {},
   pointEntries: [], pointSettlements: [],
 }
 
@@ -247,6 +248,7 @@ export async function loadAll(opts?: { gradingsOf?: string | null }): Promise<(C
     ttChecks: (settingsMap.get('ttChecks') as Record<string, true>) ?? {},
     reviewChecks: (settingsMap.get('reviewChecks') as Record<string, true>) ?? {},
     routineChecks: (settingsMap.get('routineChecks') as Record<string, true>) ?? {},
+    studentOpinions: (settingsMap.get('studentOpinions') as Record<string, StudentOpinion>) ?? {},
     schoolExams: (settingsMap.get('schoolExams') as SchoolExam[]) ?? [],
     masteries: (settingsMap.get('masteries') as CloudData['masteries']) ?? {},
     masteryRetries: (settingsMap.get('masteryRetries') as CloudData['masteryRetries']) ?? {},

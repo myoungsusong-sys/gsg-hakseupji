@@ -554,6 +554,17 @@ export interface LecturePlan {
 }
 
 // 학생 풀이 AI 피드백 (학생×학습지×문항) — 태블릿 풀이 사진/필기에 대한 단계별 피드백
+// 정밀점검 S13 (12/01) — 학생앱 «의견 남기기». 예전엔 그 기기 localStorage 에만 쌓이고 아무도 못 봤다.
+// settings 'studentOpinions' 한 행에 «의견 id → 의견» 칸으로 모은다(동시에 내도 서로 안 지움 — kmerge).
+export interface StudentOpinion {
+  id: string
+  studentId: string
+  name: string
+  text: string
+  at: string
+  readAt?: string          // 선생님이 «확인» 누른 시각
+}
+
 export interface SolveFeedback {
   id: string            // `${studentId}_${worksheetId}_${problemId}`
   studentId: string
