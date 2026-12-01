@@ -28,6 +28,15 @@ const day = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.
 
 export async function pushWrong(stu: { id: string; name?: string; mgmtId?: string }, e: WrongEntry): Promise<void> {
   if (!supabase || !stu.id || stu.id === 'me') return
+  // 12/01 박성우 선생님 «그림이 안 떠요» — 수업세트·족보 문항은 그림이 본문 속 «[[그림:/figs/…png]]» 글자로만 있어
+  //   학원관리앱 오답 카드에 글자째 나왔다. 첫 그림을 운영 주소로 imageUrl 에 옮기고 본문에서는 그 표시를 뗀다.
+  if (!e.imageUrl && e.body && e.body.includes('[[그림:')) {
+    const pics = [...e.body.matchAll(/\[\[그림:([^\]]+)\]\]/g)].map((m) => m[1].trim())
+    if (pics.length) {
+      const abs = (u: string) => (/^https?:/.test(u) ? u : `https://gsg-hakseupji.vercel.app${u.startsWith('/') ? '' : '/'}${u}`)
+      e = { ...e, imageUrl: abs(pics[0]), body: e.body.replace(/\[\[그림:[^\]]+\]\]/g, pics.length > 1 ? '(그림)' : '').trim() || undefined }
+    }
+  }
   const d = day()
   const id = `wrong_${stu.id}_${d}`
   try {
