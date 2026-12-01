@@ -19,6 +19,7 @@ function Rich({ text, small }: { text: string; small?: boolean }) {
 
 function Item({ sid, e, done, onToggle }: { sid: string; e: WrongEntry; done?: { at: string }; onToggle?: (on: boolean) => void }) {
   const [open, setOpen] = useState(false)
+  const [bad, setBad] = useState(false)
   return (
     <div className={`rounded-xl border p-3 ${done ? 'border-line bg-paper2/60 opacity-70' : 'border-red-300 bg-white'}`} data-key={entryKey(sid, e)}>
       <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -39,7 +40,15 @@ function Item({ sid, e, done, onToggle }: { sid: string; e: WrongEntry; done?: {
       </div>
       {open && (
         <div className="mt-2 grid gap-2 text-sm">
-          {e.imageUrl && <img src={e.imageUrl} alt="문제" className="max-w-full rounded border border-line" />}
+          {e.imageUrl && !bad && <img src={e.imageUrl} alt="문제" onError={() => setBad(true)} className="max-w-full rounded border border-line" />}
+          {e.imageUrl && bad && (
+            // 12/01 박성우 선생님 «문제가 안 나오는 것이 있음» — 그림이 안 열리면 주소를 보이고 학생 화면으로 바로 가게
+            <div className="rounded-lg border border-red-300 bg-red-50 p-2 text-xs text-ink2">
+              문제 그림을 불러오지 못했습니다.{' '}
+              <a href={`#/prep/mastery?student=${encodeURIComponent(sid)}`} className="font-bold text-pine-dark underline">학생 승강제 화면에서 보기</a>
+              <div className="mt-1 break-all text-[10px]">{e.imageUrl.startsWith('data:') ? '(앱 안 그림)' : e.imageUrl}</div>
+            </div>
+          )}
           {e.body && <Rich text={e.body} />}
           {e.choices?.length ? <ol className="ml-1 grid gap-0.5">{e.choices.map((c, i) => <li key={i} className="flex gap-1"><span>{'①②③④⑤'[i]}</span><MathText text={c} /></li>)}</ol> : null}
           <div className="flex items-center gap-1"><b className="text-pine-dark">정답</b>{e.answer ? <Rich text={e.answer} small /> : <span className="text-ink2">없음</span>}</div>
