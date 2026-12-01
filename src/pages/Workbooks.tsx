@@ -9,7 +9,7 @@ import { DIFF_LABEL, DIFFS } from '../types'
 
 // 시중문제집 관리: 정답표(문항→정답·유형)만 등록. 문제 원문은 저장하지 않는다.
 export default function Workbooks() {
-  const { workbooks, wbItems, addWorkbook, removeWorkbook, setWBItems } = useStore()
+  const { workbooks, wbItems, gradings, students, addWorkbook, removeWorkbook, setWBItems } = useStore()
   const [subject] = useSubject()
   // 교재 과목: 저장값 → course로 유도 → 수학(레거시). 헤더 과목 스위처로 필터
   const shownWorkbooks = useMemo(
@@ -22,10 +22,29 @@ export default function Workbooks() {
   // 과목 전환 시 선택된 교재가 현재 과목에 없으면 첫 항목으로
   const selInSubject = shownWorkbooks.some(w => w.id === sel)
   const current = (selInSubject ? workbooks.find(w => w.id === sel) : shownWorkbooks[0]) ?? null
+  // 정밀점검 T5: 정답표는 «화면에 보이는 교재»(current) 기준으로 읽는다 — sel 이 다른 과목 교재를 가리키면
+  // 그 교재 문항이 편집기에 뜨고, 저장하면 current 정답표가 남의 문항으로 바뀌어 지워졌다.
+  const curId = current?.id ?? null
   const items = useMemo(
-    () => wbItems.filter(i => i.workbookId === sel).sort((a, b) => a.page - b.page || a.no - b.no),
-    [wbItems, sel],
+    () => wbItems.filter(i => i.workbookId === curId).sort((a, b) => a.page - b.page || a.no - b.no),
+    [wbItems, curId],
   )
+  // 정밀점검 T6: 이 화면(공용 정답표)의 ✕ 는 학생 채점 기록을 지우지 않는다.
+  //  · 학생에게 배정된 교재 → 그 학생 «교재» 창에서만 제거(거기선 채점 기록 삭제를 따로 묻는다)
+  //  · 채점 기록이 붙은 교재 → 지우지 않고 몇 건인지 알려 준다
+  function askRemove(w: Workbook) {
+    if (w.studentId) {
+      const who = students.find(s => s.id === w.studentId)?.name ?? '학생'
+      alert(`"${w.name}" 은 ${who} 에게 배정된 교재입니다.\n여기서는 지울 수 없어요 — 수업 화면의 그 학생 «교재» 창에서 제거하세요.`)
+      return
+    }
+    const n = gradings.filter(g => g.workbookId === w.id).length
+    if (n > 0) {
+      alert(`"${w.name}" 에 채점 기록 ${n}건이 있어 지울 수 없어요.\n(지우면 학생 채점 기록까지 사라집니다)`)
+      return
+    }
+    if (confirm(`"${w.name}" 교재와 정답표를 삭제할까요?`)) { removeWorkbook(w.id); if (sel === w.id) setSel(null) }
+  }
 
   return (
     <div>
@@ -44,12 +63,12 @@ export default function Workbooks() {
           )}
           {shownWorkbooks.map(w => (
             <div key={w.id}
-              className={`mb-1 flex items-center gap-1 rounded-lg px-3 py-2 text-sm ${sel === w.id ? 'bg-pine-soft' : 'hover:bg-paper2'}`}>
+              className={`mb-1 flex items-center gap-1 rounded-lg px-3 py-2 text-sm ${current?.id === w.id ? 'bg-pine-soft' : 'hover:bg-paper2'}`}>
               <button onClick={() => setSel(w.id)} className="min-w-0 grow text-left">
-                <div className={`truncate font-bold ${sel === w.id ? 'text-pine-dark' : ''}`}>{w.name}</div>
+                <div className={`truncate font-bold ${current?.id === w.id ? 'text-pine-dark' : ''}`}>{w.name}</div>
                 <div className="text-xs text-ink2">{w.publisher} · {w.grade} · {wbItems.filter(i => i.workbookId === w.id).length}문항</div>
               </button>
-              <button onClick={() => { if (confirm(`"${w.name}" 교재와 정답표를 삭제할까요?`)) { removeWorkbook(w.id); if (sel === w.id) setSel(null) } }}
+              <button onClick={() => askRemove(w)}
                 className="text-xs text-line hover:text-clay">✕</button>
             </div>
           ))}
@@ -63,7 +82,7 @@ export default function Workbooks() {
             <MatchSummary name={current.name} items={items} />
           ) : (
             <ItemEditor key={current.id} workbook={current}
-              items={items} onSave={next => setWBItems(current.id, next)} />
+              items={items} onSave={next => setWBItems(current.id, next.map(r => r.workbookId === current.id ? r : { ...r, workbookId: current.id }))} />
           )}
         </div>
       </div>

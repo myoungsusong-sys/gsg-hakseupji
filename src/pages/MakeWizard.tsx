@@ -7,6 +7,7 @@ import { pickProblems, twinProblems, similarProblems } from '../lib/select'
 import { buildSixSet, subUnitMap, SIX_SLOTS } from '../lib/sixSet'
 import { useStore, uid } from '../lib/store'
 import { countByType, probIndex } from '../lib/probIndex'
+import { insertByOrder } from '../lib/keepOrder'
 import { getSubject, useSubject, SUBJECTS } from '../lib/subject'
 import { brandFor, myAuthorSet , DEFAULT_ACADEMY } from '../lib/brand'
 import MathText, { isImageUrl } from '../components/MathText'
@@ -197,6 +198,8 @@ export default function MakeWizard() {
     if (!editing) return
     const byId = probIndex(problems)
     setItems(editing.problemIds.map(pid => byId.get(pid)).filter(p => p != null))
+    // 정밀점검 T7: 문제은행이 덜 불러와진 채 열면 못 찾은 문항을 기억해 두고, 도착하면 제자리에 끼운다
+    unloadedRef.current = new Set(editing.problemIds.filter(pid => !byId.has(pid)))
     setTitle(editing.title)
     setAuthor(editing.author)
     setTags(new Set(editing.tags))
@@ -208,6 +211,19 @@ export default function MakeWizard() {
       .filter((t): t is string => !!t)))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editId])
+
+  // 정밀점검 T7: 수정 모드에서 늦게 도착한 문항을 원래 순서 자리에 되살린다(선생님이 지운 문항은 다시 넣지 않음 —
+  //   처음 열 때 화면에 없던 문항만 대상).
+  const unloadedRef = useRef<Set<string>>(new Set())
+  useEffect(() => {
+    if (!editing || unloadedRef.current.size === 0) return
+    const byId = probIndex(problems)
+    const arrived = [...unloadedRef.current].filter(pid => byId.has(pid))
+    if (!arrived.length) return
+    for (const pid of arrived) unloadedRef.current.delete(pid)
+    setItems(prev => insertByOrder(prev, arrived.map(pid => byId.get(pid)!), p => p.id, editing.problemIds))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [problems, editId])
 
   // URL 프리셋: ?types=id1,id2&course=courseId → 해당 과정·유형이 선택된 상태로 STEP1 시작
   useEffect(() => {
@@ -415,17 +431,25 @@ export default function MakeWizard() {
     // 저장 후 바로 인쇄: 학습지 화면(WorksheetView)에서 조판 완료 후 문제지를 자동 인쇄한다
     // (미리보기 화면에서 브라우저 인쇄를 누르면 축소 미리보기가 인쇄돼 빈 페이지가 나오는 문제 방지)
     const suffix = printAfter ? '?out=문제지' : ''
+    // 정밀점검 T7: 수정 모드 과목은 학습지 원래 과목(헤더 과목으로 바뀌지 않게)
+    const subj = editing ? (editing.subject ?? '수학') : (cur.subject ?? '수학')
+    // 정밀점검 T7: 아직 못 불러온 문항은 «지운 것»이 아니다 — 저장 때 원래 자리에 그대로 남긴다
+    const 못불러옴 = editing ? [...unloadedRef.current].filter(pid => !items.some(p => p.id === pid)) : []
+    if (못불러옴.length && !confirm(`문제은행에서 아직 ${못불러옴.length}문항을 못 불러왔습니다.\n그 문항은 그대로 두고(지우지 않고) 저장할까요?\n\n[취소]를 누르면 잠시 뒤 다시 저장할 수 있어요.`)) return
+    const keepIds = editing && 못불러옴.length
+      ? insertByOrder(items.map(p => p.id), 못불러옴, x => x, editing.problemIds)
+      : items.map(p => p.id)
     const payload = {
       title: title.trim(),
       // 우리 학원 브랜드 출제자면 이 학습지 과목에 맞춰 표기(깊은생각수학/과학), 커스텀 출제자는 그대로
       author: myAuthorSet(academyName).has(author.trim())
-        ? brandFor(academyName, cur.subject ?? '수학')
+        ? brandFor(academyName, subj)
         : (author.trim() || '출제자'),
       grade: gradeValue,
-      subject: cur.subject ?? '수학',
+      subject: subj,
       tags: [...tags],
       theme,
-      problemIds: items.map(p => p.id),
+      problemIds: keepIds,
       conceptIds: [...conceptIds],
       options: opts,
     }
