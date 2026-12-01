@@ -303,6 +303,9 @@ export interface StudentTimetable {
   resources: TTResource[]
   blocks: Record<string, TTBlock[]>     // 요일별 배치 결과 (수동 삭제 반영)
   updatedAt: string
+  // 정밀점검 T15 — 시간표를 바꾸기 전 요일별 칸 수. until 날짜(YYYY-MM-DD) 전의 날은 이 칸 수로
+  // 포인트를 계산한다(시간표를 고쳐도 지난 날 포인트가 다시 계산되지 않게). 오래된 것부터.
+  blockHistory?: { until: string; counts: Record<string, number> }[]
 }
 
 // ── 포인트 리워드 (1포인트 = 1원, 월말 현금 정산) ──────────────────
