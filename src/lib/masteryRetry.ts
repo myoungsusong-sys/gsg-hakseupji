@@ -93,6 +93,8 @@ export interface RetryItem {
   confused?: boolean
   /** 한 줄 메모(틀린 단서·다음에 할 행동, MEMO_MAX 자) */
   memo?: string
+  /** 풀이 시간(초) — 답 칸이 풀린 때부터 채점까지(«오래 걸린 문제» 칸, lib/slowItems) */
+  sec?: number
   /** 본 단서 단계 수(0~3) */
   hints?: number
 }
