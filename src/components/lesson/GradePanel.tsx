@@ -14,6 +14,7 @@ import DrillModal, { type DrillWrong, type PagePicker } from './DrillModal'
 import StudentBookDialog from './StudentBookDialog'
 import { useNavigate } from 'react-router-dom'
 import { wrongTypesOf } from '../../lib/wrongTypes'
+import { planGradeSave } from '../../lib/gradeCorrect'
 
 // 정답 표시 (매쓰플랫 채점판 동일): 객관식 숫자→①~⑤, 수식(LaTeX)→KaTeX 렌더, 그 외 원문
 const CIRCLED = ['①', '②', '③', '④', '⑤']
@@ -269,7 +270,8 @@ export default function GradePanel({ student }: { student: Student }) {
 
   // ── 실시간 자동 저장 (매쓰플랫 방식) ────────────────────────
   // 문항 클릭마다 디바운스 저장. 같은 날·같은 범위 채점은 한 기록에 덮어쓰기(upsert).
-  const pendingRef = useRef<Grading | null>(null)
+  // 대기 저장분 — 오늘 기록 + (지난 채점을 고쳤으면) 고친 지난 기록들. 기록 id → 기록 (정밀점검 T10)
+  const pendingRef = useRef<Map<string, Grading>>(new Map())
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const gidRef = useRef<string | null>(null)
   const gradingsRef = useRef(gradings)
@@ -283,10 +285,11 @@ export default function GradePanel({ student }: { student: Student }) {
   //    실패해도 데이터는 안 잃는다. outbox 가 될 때까지 다시 보내고 그동안 화면에도 남는다.
   function flushSave() {
     if (timerRef.current) { clearTimeout(timerRef.current); timerRef.current = null }
-    const g = pendingRef.current
-    if (!g) return
-    pendingRef.current = null
-    void upsertGrading(g).then(ok => {
+    const gs = [...pendingRef.current.values()]
+    if (gs.length === 0) return
+    pendingRef.current = new Map()
+    void Promise.all(gs.map(g => upsertGrading(g))).then(oks => {
+      const ok = oks.every(Boolean)
       setSaveState(ok ? 'saved' : 'retry')
       if (ok) setSavedAt(new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }))
     })
@@ -297,25 +300,33 @@ export default function GradePanel({ student }: { student: Student }) {
   function queueSave(next: Record<string, Mark>) {
     if (!wb || inRange.length === 0) return
     // ★ 마킹된 문항만 기록 — 미채점 문항은 결과에 넣지 않는다 (진도·통계 오염 방지)
-    const results: GradeResult[] = inRange
-      .filter(i => next[i.id] != null)
-      .map(i => {
-        const m = next[i.id]!
-        return { itemId: i.id, correct: m === '정답', unknown: m === '모름' || undefined }
-      })
+    // 🔴 지난 채점(어제·다른 범위)에서 불러온 표시는 오늘 기록에 다시 넣지 않는다 — 고친 칸만 그 기록 안에서 고친다
+    //    (예전엔 한 칸만 고쳐도 화면 표시 전부가 오늘 기록으로 또 저장돼 문항 수·오답 수·포인트가 두 번 셌다. lib/gradeCorrect.ts)
     const today = todayKey()
-    const exist = gradingsRef.current.find(g =>
-      g.studentId === student.id && g.workbookId === wb.id && (g.round ?? 1) === round &&
+    const pend = pendingRef.current
+    const mine = (g: Grading) => g.studentId === student.id && g.workbookId === wb.id && (g.round ?? 1) === round
+    const known = new Map<string, Grading>()
+    for (const g of gradingsRef.current) if (mine(g)) known.set(g.id, g)
+    for (const g of pend.values()) if (mine(g)) known.set(g.id, g)   // 아직 store 에 안 들어간 대기분이 최신
+    const exist = [...known.values()].find(g =>
       g.pageFrom === from && g.pageTo === to && dateKey(g.date) === today)
+    const todayId = exist?.id ?? gidRef.current ?? uid('gr')
+    const plan = planGradeSave({
+      gradings: [...known.values()], todayId, todayExists: !!exist || gidRef.current === todayId,
+      inRangeIds: inRange.map(i => i.id), next,
+    })
     // 아무것도 마킹돼 있지 않고 기존 기록도 없으면 빈 기록을 만들지 않는다
-    if (results.length === 0 && !exist && !gidRef.current) return
-    const id = exist?.id ?? gidRef.current ?? uid('gr')
-    gidRef.current = id
-    pendingRef.current = {
-      id, studentId: student.id, source: '교재', workbookId: wb.id,
-      date: new Date().toISOString(), pageFrom: from, pageTo: to, results,
-      ...(round > 1 ? { round } : {}),
+    if (!plan.writeToday && plan.patched.length === 0) return
+    if (plan.writeToday) {
+      gidRef.current = todayId
+      pend.set(todayId, {
+        ...exist,
+        id: todayId, studentId: student.id, source: '교재', workbookId: wb.id,
+        date: new Date().toISOString(), pageFrom: from, pageTo: to, results: plan.todayResults,
+        ...(round > 1 ? { round } : {}),
+      })
     }
+    for (const g of plan.patched) pend.set(g.id, g)   // 지난 기록은 날짜 그대로
     setSaveState('saving')
     if (timerRef.current) clearTimeout(timerRef.current)
     timerRef.current = setTimeout(() => flushRef.current(), 900)
@@ -326,14 +337,20 @@ export default function GradePanel({ student }: { student: Student }) {
   //    오래된→최신 순으로 병합(최신이 덮어씀)해 복원한다. 그래서 채점 후 다른 페이지를
   //    보다가 학생을 갔다 와도(=복원 범위가 채점 범위와 달라도) 정답·오답 표시가 유지된다.
   useEffect(() => {
-    const pend = pendingRef.current   // 아직 store에 반영 안 된 대기 저장분(같은 학생 범위 전환 시)
+    const pend = [...pendingRef.current.values()]   // 아직 store에 반영 안 된 대기 저장분(같은 학생 범위 전환 시)
     flushRef.current()
     gidRef.current = null
     const relevant = gradingsRef.current
       .filter(g => g.studentId === student.id && g.workbookId === wbId && (g.round ?? 1) === round)
       .slice()
       .sort((a, b) => a.date.localeCompare(b.date))
-    if (pend && pend.workbookId === wbId && (pend.round ?? 1) === round) relevant.push(pend)   // 방금 마킹분을 최신으로 취급
+    for (const p of pend) {   // 방금 마킹분이 최신 — 같은 id 의 옛 것을 갈아 끼운다
+      if (p.studentId !== student.id || p.workbookId !== wbId || (p.round ?? 1) !== round) continue
+      const at = relevant.findIndex(g => g.id === p.id)
+      if (at >= 0) relevant[at] = p
+      else relevant.push(p)
+    }
+    relevant.sort((a, b) => a.date.localeCompare(b.date))
     const seeded: Record<string, Mark> = {}
     for (const g of relevant) {
       for (const r of g.results) {
