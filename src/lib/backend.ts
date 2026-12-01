@@ -1,3 +1,4 @@
+import type { RowPatch } from './rowMerge'
 import { supabase } from './supabase'
 import type { MasteryState } from './mastery'
 import type { Retries } from './masteryRetry'
@@ -286,6 +287,11 @@ export const cloud = {
       }
     }
     return ok
+  },
+  // 🔴 2026-12-01 정밀점검 T9: 일일 보고서처럼 행 자체가 자료인 표는 바꾼 칸만 서버 최신 행에 병합(CAS) (outbox rmerge)
+  async mergeRow(table: string, id: string, patch: RowPatch): Promise<boolean> {
+    if (!supabase) return true
+    return outbox.writeRowMerge(table, id, patch)
   },
   async del(table: string, id: string): Promise<boolean> {
     if (!supabase) return true
