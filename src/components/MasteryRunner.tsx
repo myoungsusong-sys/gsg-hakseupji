@@ -245,8 +245,19 @@ export default function MasteryRunner({
     `flex h-9 w-9 items-center justify-center rounded-lg border text-sm font-bold transition ${
       on ? 'border-pine bg-pine text-paper' : 'border-line bg-white text-ink2 hover:text-ink'}`
 
+  // 🔴 12/03 점검: 틀린 뒤 «해설을 봤습니다»를 안 누르고 닫거나 새로고침하면 오답이 안 남고, 정답·해설을 본 그 문제가 다시 나왔다.
+  //    → 틀린 순간 이 기기에 표시해 두고, 다시 열어 같은 문제가 뜨면 그때 오답으로 기록하고 개념으로 내려간다.
+  const pendKey = curKey ? `gsg-mastery-pendwrong:${curKey}` : null
+  useEffect(() => {
+    if (!pendKey || !current || judged !== null) return
+    let pid: string | null = null
+    try { pid = localStorage.getItem(pendKey) } catch { /* 저장소를 못 쓰는 기기 */ }
+    if (pid && pid === current.id) mark(false)
+  }, [current?.id])   // eslint-disable-line react-hooks/exhaustive-deps
+
   function mark(correct: boolean) {
     if (!current) return
+    if (pendKey) try { localStorage.removeItem(pendKey) } catch { /* 무시 */ }
     apply(step(state, current.id, correct, new Date().toISOString(), top))
   }
 
@@ -259,6 +270,7 @@ export default function MasteryRunner({
     setJudged(ok)
     setRevealed(true)
     if (ok) mark(true)
+    else if (pendKey) try { localStorage.setItem(pendKey, current.id) } catch { /* 무시 */ }
   }
 
   // ── 시작 방식 고르기 ──────────────────────────────────────────────────
@@ -652,7 +664,7 @@ export default function MasteryRunner({
                 <div className="mt-3 flex gap-2">
                   <button type="button" onClick={() => { setJudged(true); mark(true) }}
                     className="flex-1 rounded-lg bg-pine py-2.5 text-sm font-bold text-paper">맞았어요</button>
-                  <button type="button" onClick={() => setJudged(false)}
+                  <button type="button" onClick={() => { setJudged(false); if (pendKey && current) try { localStorage.setItem(pendKey, current.id) } catch { /* 무시 */ } }}
                     className="flex-1 rounded-lg border border-amber py-2.5 text-sm font-bold text-amber">틀렸어요</button>
                 </div>
               </div>

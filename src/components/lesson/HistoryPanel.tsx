@@ -1,3 +1,4 @@
+import { scoreOfResults } from '../../lib/reportFeed'
 import { Fragment, useMemo, useState } from 'react'
 import { homeworkCheckKey } from '../../lib/lectureLog'
 import { useStore } from '../../lib/store'
@@ -84,8 +85,8 @@ export default function HistoryPanel({ student }: { student: Student }) {
 
   // 그날 채점 → 학습 목록 행
   const rows = useMemo<Row[]>(() => dayGradings.map(g => {
-    const total = g.results.length
-    const correct = g.results.filter(r => r.correct).length
+    // 12/03: 승인 대기 문항은 점수에서 뺀다(보고서와 같은 기준)
+    const { total, correct } = scoreOfResults(g.results)
     const unknown = g.results.filter(r => r.unknown).length
     if (g.imported) {
       // 매쓰플랫 이관 이력 — 원본 참조 없이 저장된 제목·분류로 직접 렌더

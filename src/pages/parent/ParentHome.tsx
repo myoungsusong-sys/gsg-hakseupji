@@ -1,3 +1,4 @@
+import { scoreOfResults } from '../../lib/reportFeed'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { SUPABASE_ON } from '../../lib/supabase'
@@ -262,9 +263,11 @@ function MoreCards({ bundle }: { bundle: ChildBundle }) {
     let latest: ChildBundle['gradings'][number] | undefined
     for (const g of bundle.gradings) if (g.worksheetId === wsId && (!latest || g.date > latest.date)) latest = g
     if (!latest || latest.results.length === 0) return { label: '아직 안 함', cls: 'bg-paper2 text-ink2' }
-    const ok = latest.results.filter(r => r.correct).length
     if (latest.results.length < count) return { label: `푸는 중 ${latest.results.length}/${count}`, cls: 'bg-amber-soft text-amber' }
-    return { label: `${Math.round(ok / latest.results.length * 100)}점`, cls: 'bg-pine-soft text-pine-dark' }
+    // 12/03: 위 «오늘 점수»와 같은 기준 — 선생님 확인을 기다리는 문항은 점수에서 뺀다
+    const sc = scoreOfResults(latest.results)
+    if (sc.score == null) return { label: '선생님 확인 중', cls: 'bg-amber-soft text-amber' }
+    return { label: `${sc.score}점`, cls: 'bg-pine-soft text-pine-dark' }
   }
   // 유형별 성취도 — 채점 기록의 유형별 정답률(3문제 이상 푼 유형만). 약한 순 5개 · 잘하는 순 5개
   const types = useMemo(() => {

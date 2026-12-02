@@ -1,3 +1,4 @@
+import { scoreOfResults } from '../../lib/reportFeed'
 import { createContext, useContext, useEffect, useState } from 'react'
 import type { Assignment, ExamOptions, Grading, Problem, Student, Worksheet } from '../../types'
 import MathText from '../../components/MathText'
@@ -237,12 +238,14 @@ export function fmtHM(sec: number): string {
 //   새 제출은 미입력 문항도 blank(틀림)로 기록돼 전체 문항이 분모가 된다(StudentSolve submit).
 //   skipped = 그 전 제출(«답을 입력한 문제만 채점됩니다» 시절)에서 기록이 없는 미입력 문항 수 — 표시만 한다.
 export function summaryOf(ws: Worksheet, g: Grading) {
-  const total = g.results.length
-  const correct = g.results.filter(r => r.correct).length
+  // 12/03: 선생님 확인을 기다리는 서술형은 점수에서 뺀다 — 보고서·학부모 화면과 같은 기준(lib/reportFeed scoreOfResults)
+  const sc = scoreOfResults(g.results)
+  const total = sc.total
+  const correct = sc.correct
   const wrong = total - correct
-  const score = total > 0 ? Math.round(correct / total * 100) : 0
-  const skipped = Math.max(0, ws.problemIds.length - total)
-  return { total, correct, wrong, score, skipped }
+  const score = sc.score ?? 0
+  const skipped = Math.max(0, ws.problemIds.length - g.results.length)
+  return { total, correct, wrong, score, skipped, pending: sc.pending }
 }
 
 // ── 정답 표시 (WorksheetPanel SheetAnswer와 동일 규칙) ──────────

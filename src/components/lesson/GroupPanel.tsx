@@ -1,3 +1,4 @@
+import { scoreOfResults } from '../../lib/reportFeed'
 import { useUrlTab } from '../../lib/urlState'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import GroupGrade from './GroupGrade'
@@ -61,7 +62,7 @@ function downloadCsv(filename: string, rows: (string | number)[][]) {
 
 function scoreOf(g: Grading | undefined): number | null {
   if (!g || g.results.length === 0) return null
-  return Math.round(g.results.filter(r => r.correct).length / g.results.length * 100)
+  return scoreOfResults(g.results).score
 }
 
 export default function GroupPanel({ label, students }: { label: string; students: Student[] }) {
@@ -144,6 +145,7 @@ function GroupHistory({ label, students }: { label: string; students: Student[] 
         if (g.studentId !== st.id || !keySet.has(dateKey(g.date))) continue
         const ws = g.worksheetId ? wsMap.get(g.worksheetId) : undefined
         g.results.forEach((r, i) => {
+          if (r.pending) return   // 승인 대기는 점수에 넣지 않는다(scoreOfResults 와 같은 기준)
           total++
           if (r.correct) correct++
           let d: Diff = 3

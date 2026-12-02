@@ -6,6 +6,7 @@ import { autoCorrect, isSelfGraded, choiceNums, toggleChoice } from '../../src/c
 import { answerUnit, mathEqual } from '../../src/lib/mathAnswer'
 import { answerParts, joinAnswerParts } from '../../src/lib/answers'
 import { loadPool, POOL_COURSES, WANJA_COURSES, GEN_ONLY_COURSES } from '../../src/data/pool'
+import { mergeKeys } from '../../src/lib/outbox'
 import type { Problem } from '../../src/types'
 const C: Record<string, number> = {}; const ex: Record<string, unknown[]> = {}
 const bad = (k: string, f: string, p: Problem, why = '') => { C[k] = (C[k] ?? 0) + 1; (ex[k] ??= []).length < 300 && ex[k].push([f, p.id, String(p.answer).slice(0, 60), why.slice(0, 60)]) }
@@ -23,11 +24,21 @@ const TABLE: [string, string, boolean][] = [
   ['x≥-5', '-5<=x', true], ['x≥-5', 'x>=-5', true], ['x≥-5', 'x<=-5', false], ['x>2', '2>x', false], ['@7,9,11', '7,9,11', true],
   ['O,X,X,O', 'X,O,X,O', false], ['O,X,X,O', 'oxxo', true], ['O,X,X,O', 'O, X, X, O', true], ['③,②,④,①,⑤', '①,②,③,④,⑤', false], ['③,②,④,①,⑤', '3,2,4,1,5', true], ['㉢,㉠,㉡', '㉠,㉡,㉢', false], ['㉢,㉠,㉡', '㉢㉠㉡', true],
   ['[1, 3]', '(1, 3)', false], ['@8,33', '8, 33', true], ['@8,33', '33, 8', false], ['x=0또는x=2', 'x=2 또는 x=0', true], ['3', '3개', true],
+  ['135,589,375', '135, 589, 375', true], ['110[˚],120[˚],175[˚]', '110,120,175', true], ['135,589,375', '135, 589, 376', false], ['1,200', '1200', true],
   ['(2, 3)', '(3, 2)', false], ['2^5', '25', false], ['2(x+3)', '2x+3', false], ['(가) 그래프', '(나) 그래프', false], ['3', '4', false], ['광합성', '호흡', false],
 ]
 const KEYPAD = '√π±°÷×≤≥≠∞∠△□○✕⊥∥∽≡→㉠㉡㉢㉣㉤㉥㉦²³'
 const CH: Record<string, number> = {}; const CHX: Record<string, string[]> = {}
 export async function run(): Promise<number> {
+  // 설정 병합 저장 — 두 기기가 동시에 한 줄씩 더해도 둘 다 남는가
+  { const J = JSON.stringify, fail = (m: string) => { C['설정 병합 저장 어긋남'] = (C['설정 병합 저장 어긋남'] ?? 0) + 1; console.log('  병합 ✗', m) }
+    const srv = [{ id: 'a', v: 1 }, { id: 'b', v: 1 }]
+    const afterA = mergeKeys(srv, { __arr: true, c: { id: 'c', v: 1 } }, [])          // 기기 A: c 더함
+    const afterB = mergeKeys(afterA, { __arr: true, d: { id: 'd', v: 1 }, a: { id: 'a', v: 2 } }, ['b'])   // 기기 B(옛 목록에서): d 더하고 a 고치고 b 지움
+    if (J(afterB) !== J([{ id: 'a', v: 2 }, { id: 'c', v: 1 }, { id: 'd', v: 1 }])) fail('목록 ' + J(afterB))
+    if (J(mergeKeys(undefined, { __arr: 'front', x: { id: 'x' } }, [])) !== J([{ id: 'x' }])) fail('빈 목록')
+    if (J(mergeKeys([{ id: 'a' }], { __arr: 'front', x: { id: 'x' } }, [])) !== J([{ id: 'x' }, { id: 'a' }])) fail('앞에 붙이기')
+    if (J(mergeKeys({ s1: 1, s2: 2 }, { s3: 3 }, ['s1'])) !== J({ s2: 2, s3: 3 })) fail('칸 병합') }
   for (const [c, st, want] of TABLE) if (mathEqual(c, st) !== want) { C['표기 채점표 어긋남'] = (C['표기 채점표 어긋남'] ?? 0) + 1; (ex['표기 채점표 어긋남'] ??= []).push([c, st, want]); console.log('  채점표 ✗', JSON.stringify(c), '←', JSON.stringify(st), '기대', want) }
   const courses = [...new Set<string>([...POOL_COURSES, ...WANJA_COURSES, ...GEN_ONLY_COURSES])]
   const files = readdirSync('public').filter(x => /^gen-.*\.json$/.test(x)).map(x => x.slice(4, -5).replace(/-(fill|twin)$/, ''))
@@ -70,7 +81,7 @@ export async function run(): Promise<number> {
       if (u) { const v = String(p.answer).replace(/\[[^\]]*\]\s*$/, '').replace(u.unit, '').replace(u.label, '').trim(); if (v && !autoCorrect(p, v)) bad('단위 뗀 값만 쓰면 오답(단위는 칸 밖에 보임)', f, p, v) }
       if ((p.kind as string) === '서술형') bad('서술형인데 기계 채점으로 감(스스로 채점 표시 없음)', f, p)
       else if (String(p.answer).length > 25) bad('주관식 정답이 25자 넘음(그대로 치기 어려움)', f, p)
-    } catch (e) { bad('채점 함수가 죽음', '문제 그림 파일이 앱에 없음', '본문·해설 그림 파일이 앱에 없음', '대괄호 낱말을 빼고 값만 쓰면 오답', '대괄호를 벗겨 낱말째 쓰면 오답', '대분수를 «2 2/3» 꼴로 쓰면 오답', '표기 채점표 어긋남', '객관식 틀린 번호가 정답 처리됨', f, p, String(e)) }
+    } catch (e) { bad('채점 함수가 죽음', '설정 병합 저장 어긋남', '문제 그림 파일이 앱에 없음', '본문·해설 그림 파일이 앱에 없음', '대괄호 낱말을 빼고 값만 쓰면 오답', '대괄호를 벗겨 낱말째 쓰면 오답', '대분수를 «2 2/3» 꼴로 쓰면 오답', '표기 채점표 어긋남', '객관식 틀린 번호가 정답 처리됨', f, p, String(e)) }
   }
 }
   console.log('과정', courses.length, '· 전체 문항', n, '· 앱이 안 읽는 자료 파일(과정 목록에 없음)', orphan.length, orphan.slice(0, 12).join(' '))
@@ -78,6 +89,6 @@ export async function run(): Promise<number> {
   console.log('키패드에도 한글 자판에도 없는 정답 글자:', Object.entries(CH).sort((a, b) => b[1] - a[1]).slice(0, 45).map(([c, n]) => `${c}×${n}`).join(' '))
   const dir = process.env.HOME + '/dev/summiton-g-점검'; mkdirSync(dir, { recursive: true })
   writeFileSync(dir + '/채점전수_결과.json', JSON.stringify({ n, C, ex, orphan, CH, CHX }))
-  const FAIL = ['객관식인데 정답에 번호가 없음(무엇을 눌러도 오답)', '객관식 정답 번호를 눌러도 오답', '주관식인데 정답이 비었음(무엇을 써도 오답)', '여러 칸 답 — 칸마다 정답을 써도 오답', '주관식 정답을 그대로 써도 오답', '단위 뗀 값만 쓰면 오답(단위는 칸 밖에 보임)', '서술형인데 기계 채점으로 감(스스로 채점 표시 없음)', '채점 함수가 죽음', '문제 그림 파일이 앱에 없음', '본문·해설 그림 파일이 앱에 없음', '대괄호 낱말을 빼고 값만 쓰면 오답', '대괄호를 벗겨 낱말째 쓰면 오답', '대분수를 «2 2/3» 꼴로 쓰면 오답', '표기 채점표 어긋남', '객관식 틀린 번호가 정답 처리됨', '문항이 하나도 안 읽히는 과정']
+  const FAIL = ['객관식인데 정답에 번호가 없음(무엇을 눌러도 오답)', '객관식 정답 번호를 눌러도 오답', '주관식인데 정답이 비었음(무엇을 써도 오답)', '여러 칸 답 — 칸마다 정답을 써도 오답', '주관식 정답을 그대로 써도 오답', '단위 뗀 값만 쓰면 오답(단위는 칸 밖에 보임)', '서술형인데 기계 채점으로 감(스스로 채점 표시 없음)', '채점 함수가 죽음', '설정 병합 저장 어긋남', '문제 그림 파일이 앱에 없음', '본문·해설 그림 파일이 앱에 없음', '대괄호 낱말을 빼고 값만 쓰면 오답', '대괄호를 벗겨 낱말째 쓰면 오답', '대분수를 «2 2/3» 꼴로 쓰면 오답', '표기 채점표 어긋남', '객관식 틀린 번호가 정답 처리됨', '문항이 하나도 안 읽히는 과정']
   return FAIL.reduce((s, k) => s + (C[k] ?? 0), 0)
 }

@@ -388,6 +388,36 @@ export function autoPoolCourses(
   return wanted
 }
 
+/** 설정 한 칸을 «바뀐 줄·칸만» 저장한다 (2026-12-03 — 통째 저장이라 동시에 쓰면 한쪽이 사라지던 것).
+ *  · 줄마다 id 가 있는 목록 → 바뀐 줄·지운 줄만 서버 최신 목록에 병합
+ *  · 칸 이름으로 된 객체 → 바뀐 칸·지운 칸만 병합
+ *  · 그 밖(순서 목록·낱값)은 예전처럼 통째로 */
+function saveDiff(key: string, prev: unknown, next: unknown): Promise<boolean> {
+  const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b)
+  const idArr = (v: unknown): v is { id: string }[] => Array.isArray(v) && v.every(x => x && typeof x === 'object' && typeof (x as { id?: unknown }).id === 'string')
+  if (idArr(next) && (prev == null || idArr(prev))) {
+    const before = new Map((prev ?? []).map(x => [x.id, x]))
+    const set: Record<string, unknown> = {}
+    for (const x of next) if (!before.has(x.id) || !same(before.get(x.id), x)) set[x.id] = x
+    const now = new Set(next.map(x => x.id))
+    const del = [...before.keys()].filter(id => !now.has(id))
+    if (!Object.keys(set).length && !del.length) return Promise.resolve(true)
+    // 새 줄이 맨 앞에 붙는 목록(저장 보고서 등)은 서버에서도 앞에 붙인다
+    const front = next.length > 0 && !before.has(next[0].id)
+    return cloud.mergeSettingKeys(key, { __arr: front ? 'front' : true, ...set }, del)
+  }
+  const obj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
+  if (obj(next) && (prev == null || obj(prev))) {
+    const b = prev ?? {}
+    const set: Record<string, unknown> = {}
+    for (const [k, v] of Object.entries(next)) if (!(k in b) || !same(b[k], v)) set[k] = v
+    const del = Object.keys(b).filter(k => !(k in next))
+    if (!Object.keys(set).length && !del.length) return Promise.resolve(true)
+    return cloud.mergeSettingKeys(key, set, del)
+  }
+  return cloud.setSetting(key, next)
+}
+
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<Persisted>(load)
   const [synced, setSynced] = useState(!cloud.on)
@@ -892,7 +922,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const next = { ...cur, listIds }
       set(s => ({ ...s, worksheets: s.worksheets.map(w => w.id === wsId ? next : w) })); cloud.upsert(cloud.T.worksheets, wsId, next)
     },
-    setDiffMatrix: m => { set(s => ({ ...s, diffMatrix: m })); cloud.setSetting('diffMatrix', m) },
+    setDiffMatrix: m => { { const __p = stateRef.current.diffMatrix; set(s => ({ ...s, diffMatrix: m })); saveDiff('diffMatrix', __p, m) } },
 
     addWorkbook: w => {
       const id = uid('wb'); const wb = { ...w, id }
@@ -989,7 +1019,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (book.trim()) one[subject] = book.trim(); else delete one[subject]
       const next = { ...cur, [school]: one }
       if (!Object.keys(one).length) delete next[school]
-      set(s => ({ ...s, schoolBooks: next })); cloud.setSetting('schoolBooks', next)
+      { const __p = stateRef.current.schoolBooks; set(s => ({ ...s, schoolBooks: next })); saveDiff('schoolBooks', __p, next) }
     },
     saveMastery: (studentId, typeId, st) => {
       const k = `${studentId}|${typeId}`
@@ -1008,11 +1038,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     saveSchoolExam: e => {
       const next = [...stateRef.current.schoolExams.filter(x => x.id !== e.id), e]
         .sort((a, b) => (a.days[0]?.date ?? '').localeCompare(b.days[0]?.date ?? ''))
-      set(s => ({ ...s, schoolExams: next })); cloud.setSetting('schoolExams', next)
+      { const __p = stateRef.current.schoolExams; set(s => ({ ...s, schoolExams: next })); saveDiff('schoolExams', __p, next) }
     },
     removeSchoolExam: id => {
       const next = stateRef.current.schoolExams.filter(x => x.id !== id)
-      set(s => ({ ...s, schoolExams: next })); cloud.setSetting('schoolExams', next)
+      { const __p = stateRef.current.schoolExams; set(s => ({ ...s, schoolExams: next })); saveDiff('schoolExams', __p, next) }
     },
     setRoutineCheck: (key, on) => {
       const cur = stateRef.current.routineChecks
@@ -1073,24 +1103,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         updatedAt: new Date().toISOString(),
       }
       const plans = [...stateRef.current.lecturePlans.filter(p => p.id !== plan.id), updated]
-      set(s => ({ ...s, lecturePlans: plans })); cloud.setSetting('lecturePlans', plans)
+      { const __p = stateRef.current.lecturePlans; set(s => ({ ...s, lecturePlans: plans })); saveDiff('lecturePlans', __p, plans) }
     },
     addPointEntry: e => {
       const rec: PointEntry = { ...e, id: uid('pt') }
       const next = [...stateRef.current.pointEntries, rec]
-      set(s => ({ ...s, pointEntries: next })); cloud.setSetting('pointEntries', next)
+      { const __p = stateRef.current.pointEntries; set(s => ({ ...s, pointEntries: next })); saveDiff('pointEntries', __p, next) }
     },
     removePointEntry: id => {
       const next = stateRef.current.pointEntries.filter(x => x.id !== id)
-      set(s => ({ ...s, pointEntries: next })); cloud.setSetting('pointEntries', next)
+      { const __p = stateRef.current.pointEntries; set(s => ({ ...s, pointEntries: next })); saveDiff('pointEntries', __p, next) }
     },
     savePointSettlement: st => {
       const next = [...stateRef.current.pointSettlements.filter(x => x.id !== st.id), st]
-      set(s => ({ ...s, pointSettlements: next })); cloud.setSetting('pointSettlements', next)
+      { const __p = stateRef.current.pointSettlements; set(s => ({ ...s, pointSettlements: next })); saveDiff('pointSettlements', __p, next) }
     },
     setDailyConfig: (studentId, cfg) => {
       const next = { ...stateRef.current.dailyConfigs, [studentId]: cfg }
-      set(s => ({ ...s, dailyConfigs: next })); cloud.setSetting('dailyConfigs', next)
+      { const __p = stateRef.current.dailyConfigs; set(s => ({ ...s, dailyConfigs: next })); saveDiff('dailyConfigs', __p, next) }
     },
     setDailyBook: (studentId, courseId) => {
       // 🔴 학년표(RAIL)가 안 맞는 학생이 있다 (2026-08-24 명수쌤: "유정무는 대수야,
@@ -1098,63 +1128,63 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       //    빈 문자열이면 지정을 지우고 학년 규칙으로 돌아간다.
       const next = { ...stateRef.current.dailyBooks }
       if (courseId) next[studentId] = courseId; else delete next[studentId]
-      set(s => ({ ...s, dailyBooks: next })); cloud.setSetting('dailyBooks', next)
+      { const __p = stateRef.current.dailyBooks; set(s => ({ ...s, dailyBooks: next })); saveDiff('dailyBooks', __p, next) }
     },
     saveCounsel: c => {
       const next = [...stateRef.current.counsels.filter(x => x.id !== c.id), c]
         .sort((a, b) => b.week.localeCompare(a.week))
-      set(s => ({ ...s, counsels: next })); cloud.setSetting('counsels', next)
+      { const __p = stateRef.current.counsels; set(s => ({ ...s, counsels: next })); saveDiff('counsels', __p, next) }
     },
     setStudentAppConfig: cfg => {
-      set(s => ({ ...s, studentAppConfig: cfg })); cloud.setSetting('studentAppConfig', cfg)
+      { const __p = stateRef.current.studentAppConfig; set(s => ({ ...s, studentAppConfig: cfg })); saveDiff('studentAppConfig', __p, cfg) }
     },
     setKlassOrder: order => {
       set(s => ({ ...s, klassOrder: order })); cloud.setSetting('klassOrder', order)
     },
     setAcademyProfile: p => {
-      set(s => ({ ...s, academyProfile: p })); cloud.setSetting('academyProfile', p)
+      { const __p = stateRef.current.academyProfile; set(s => ({ ...s, academyProfile: p })); saveDiff('academyProfile', __p, p) }
     },
     addSavedReport: r => {
       const rec: SavedReport = { ...r, id: uid('rp'), createdAt: new Date().toISOString() }
       const next = [rec, ...stateRef.current.savedReports]
-      set(s => ({ ...s, savedReports: next })); cloud.setSetting('savedReports', next)
+      { const __p = stateRef.current.savedReports; set(s => ({ ...s, savedReports: next })); saveDiff('savedReports', __p, next) }
     },
     removeSavedReport: id => {
       const next = stateRef.current.savedReports.filter(x => x.id !== id)
-      set(s => ({ ...s, savedReports: next })); cloud.setSetting('savedReports', next)
+      { const __p = stateRef.current.savedReports; set(s => ({ ...s, savedReports: next })); saveDiff('savedReports', __p, next) }
     },
     addMyBook: b => {
       const rec: MyBook = { ...b, id: uid('bk'), createdAt: new Date().toISOString() }
       const next = [rec, ...stateRef.current.myBooks]
-      set(s => ({ ...s, myBooks: next })); cloud.setSetting('myBooks', next)
+      { const __p = stateRef.current.myBooks; set(s => ({ ...s, myBooks: next })); saveDiff('myBooks', __p, next) }
       return rec.id
     },
     removeMyBook: id => {
       const next = stateRef.current.myBooks.filter(x => x.id !== id)
-      set(s => ({ ...s, myBooks: next })); cloud.setSetting('myBooks', next)
+      { const __p = stateRef.current.myBooks; set(s => ({ ...s, myBooks: next })); saveDiff('myBooks', __p, next) }
     },
     addUpload: u => {
       const rec: UploadRec = { ...u, id: uid('up'), uploadedAt: new Date().toISOString(), status: '변환 대기' }
       const next = [rec, ...stateRef.current.uploads]
-      set(s => ({ ...s, uploads: next })); cloud.setSetting('uploads', next)
+      { const __p = stateRef.current.uploads; set(s => ({ ...s, uploads: next })); saveDiff('uploads', __p, next) }
       return rec.id
     },
     setUploadStatus: (id, status) => {
       const next = stateRef.current.uploads.map(x => x.id === id ? { ...x, status } : x)
-      set(s => ({ ...s, uploads: next })); cloud.setSetting('uploads', next)
+      { const __p = stateRef.current.uploads; set(s => ({ ...s, uploads: next })); saveDiff('uploads', __p, next) }
     },
     removeUpload: id => {
       const next = stateRef.current.uploads.filter(x => x.id !== id)
-      set(s => ({ ...s, uploads: next })); cloud.setSetting('uploads', next)
+      { const __p = stateRef.current.uploads; set(s => ({ ...s, uploads: next })); saveDiff('uploads', __p, next) }
     },
     addSheetTemplate: t => {
       const rec: SheetTemplate = { ...t, id: uid('tpl'), createdAt: new Date().toISOString() }
       const next = [...stateRef.current.sheetTemplates, rec]
-      set(s => ({ ...s, sheetTemplates: next })); cloud.setSetting('sheetTemplates', next)
+      { const __p = stateRef.current.sheetTemplates; set(s => ({ ...s, sheetTemplates: next })); saveDiff('sheetTemplates', __p, next) }
     },
     removeSheetTemplate: id => {
       const next = stateRef.current.sheetTemplates.filter(x => x.id !== id)
-      set(s => ({ ...s, sheetTemplates: next })); cloud.setSetting('sheetTemplates', next)
+      { const __p = stateRef.current.sheetTemplates; set(s => ({ ...s, sheetTemplates: next })); saveDiff('sheetTemplates', __p, next) }
     },
     saveGrading: g => {
       const rec = carryResultAt({ ...g, id: uid('gr') }, stateRef.current.gradings)
@@ -1174,51 +1204,51 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
     setLecturePlan: p => {
       const next = [...stateRef.current.lecturePlans.filter(x => x.id !== p.id), p]
-      set(s => ({ ...s, lecturePlans: next })); cloud.setSetting('lecturePlans', next)
+      { const __p = stateRef.current.lecturePlans; set(s => ({ ...s, lecturePlans: next })); saveDiff('lecturePlans', __p, next) }
     },
     removeLecturePlan: id => {
       const next = stateRef.current.lecturePlans.filter(x => x.id !== id)
-      set(s => ({ ...s, lecturePlans: next })); cloud.setSetting('lecturePlans', next)
+      { const __p = stateRef.current.lecturePlans; set(s => ({ ...s, lecturePlans: next })); saveDiff('lecturePlans', __p, next) }
     },
     saveBugReport: r => {
       // 보고는 쌓이기만 하면 못 본다 — 클라우드 한곳에 모아 선생님 화면에서 확인·처리한다
       const next = [...stateRef.current.bugReports.filter(x => x.id !== r.id), r].slice(-200)
-      set(s => ({ ...s, bugReports: next })); cloud.setSetting('bugReports', next)
+      { const __p = stateRef.current.bugReports; set(s => ({ ...s, bugReports: next })); saveDiff('bugReports', __p, next) }
     },
     saveSolveFeedback: f => {
       const next = [...stateRef.current.solveFeedbacks.filter(x => x.id !== f.id), f]
-      set(s => ({ ...s, solveFeedbacks: next })); cloud.setSetting('solveFeedbacks', next)
+      { const __p = stateRef.current.solveFeedbacks; set(s => ({ ...s, solveFeedbacks: next })); saveDiff('solveFeedbacks', __p, next) }
     },
     addBranch: b => {
       const id = uid('br')
       const next = [...stateRef.current.branches, { ...b, id }]
-      set(s => ({ ...s, branches: next })); cloud.setSetting('branches', next)
+      { const __p = stateRef.current.branches; set(s => ({ ...s, branches: next })); saveDiff('branches', __p, next) }
       return id
     },
     updateBranch: (id, patch) => {
       const next = stateRef.current.branches.map(b => b.id === id ? { ...b, ...patch } : b)
-      set(s => ({ ...s, branches: next })); cloud.setSetting('branches', next)
+      { const __p = stateRef.current.branches; set(s => ({ ...s, branches: next })); saveDiff('branches', __p, next) }
     },
     removeBranch: id => {
       const next = stateRef.current.branches.filter(b => b.id !== id)
-      set(s => ({ ...s, branches: next })); cloud.setSetting('branches', next)
+      { const __p = stateRef.current.branches; set(s => ({ ...s, branches: next })); saveDiff('branches', __p, next) }
     },
     setBranches: next => {
-      set(s => ({ ...s, branches: next })); cloud.setSetting('branches', next)
+      { const __p = stateRef.current.branches; set(s => ({ ...s, branches: next })); saveDiff('branches', __p, next) }
     },
     addTeacher: t => {
       const id = uid('tc')
       const next = [...stateRef.current.teachers, { ...t, id, active: true }]
-      set(s => ({ ...s, teachers: next })); cloud.setSetting('teachers', next)
+      { const __p = stateRef.current.teachers; set(s => ({ ...s, teachers: next })); saveDiff('teachers', __p, next) }
       return id
     },
     updateTeacher: (id, patch) => {
       const next = stateRef.current.teachers.map(t => t.id === id ? { ...t, ...patch } : t)
-      set(s => ({ ...s, teachers: next })); cloud.setSetting('teachers', next)
+      { const __p = stateRef.current.teachers; set(s => ({ ...s, teachers: next })); saveDiff('teachers', __p, next) }
     },
     removeTeacher: id => {
       const next = stateRef.current.teachers.filter(t => t.id !== id)
-      set(s => ({ ...s, teachers: next })); cloud.setSetting('teachers', next)
+      { const __p = stateRef.current.teachers; set(s => ({ ...s, teachers: next })); saveDiff('teachers', __p, next) }
     },
   }
 

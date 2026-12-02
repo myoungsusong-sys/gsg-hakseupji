@@ -507,6 +507,11 @@ export function mathEqual(correct: string, student: string): boolean {
       cands.add(a.replace(/\[([^\]\d]*)\]/g, '$1').trim())
     }
   }
+  // 세 자리 수가 낀 숫자 나열(«135, 589, 375» · «110[°],120[°],175[°]») — 천 단위 쉼표로 붙어 읽혀 띄어쓰기에 따라 오답이던 것.
+  //   정답이 숫자 셋 이상의 나열이면 같은 숫자를 같은 순서로 쓴 답은 정답으로 본다(쉼표·띄어쓰기 무관).
+  { const nums = (v: string) => v.replace(/\[[^\]]*\]|[°˚]/g, '').split(/[,\s]+/).filter(Boolean)
+    const cn = nums(c), sn = nums(s)
+    if (cn.length >= 3 && cn.length === sn.length && cn.every(x => /^-?\d+(\.\d+)?$/.test(x)) && cn.join(',') === sn.join(',')) return true }
   const sFlip = flipIneq(s)
   for (const cc of cands) {
     if (!cc) continue

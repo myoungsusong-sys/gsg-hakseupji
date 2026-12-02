@@ -60,3 +60,15 @@ export function confirmedOnly(gs: Grading[]): Grading[] {
 
 /** 승인 대기 문항 수 */
 export const pendingCount = (gs: Grading[]): number => gs.reduce((a, g) => a + g.results.filter(r => r.pending).length, 0)
+
+/**
+ * 점수 한 가지 기준 (2026-12-03 — 같은 제출이 보고서·학습내역·학생·학부모 화면에서 다른 점수로 보이던 것)
+ *  · 승인 대기(pending) 문항은 아직 채점이 안 끝난 것 — 분자·분모 어디에도 넣지 않는다.
+ *  · 나머지는 «기록된 문항 수»로 나눈다(미입력은 틀림으로 기록돼 있다 — 11/29 기준).
+ *  확정 문항이 하나도 없으면 score 는 null.
+ */
+export function scoreOfResults(results: { correct?: boolean; pending?: unknown }[]): { total: number; correct: number; pending: number; score: number | null } {
+  let total = 0, correct = 0, pending = 0
+  for (const r of results) { if (r.pending) { pending++; continue } total++; if (r.correct) correct++ }
+  return { total, correct, pending, score: total ? Math.round(correct / total * 100) : null }
+}

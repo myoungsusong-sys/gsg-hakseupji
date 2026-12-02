@@ -1,3 +1,4 @@
+import { scoreOfResults } from '../../lib/reportFeed'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import type { Assignment, Diff, GradeResult, Grading, Problem, Student, Worksheet } from '../../types'
@@ -107,8 +108,7 @@ export default function WorksheetPanel({ student, openGradeId, onGradeOpened }: 
   }, [rows, tag, q, sort, latestBy])
 
   function scoreOf(g: Grading): number {
-    const correct = g.results.filter(r => r.correct).length
-    return Math.round(correct / g.results.length * 100)
+    return scoreOfResults(g.results).score ?? 0
   }
 
   const hasHomework = (wsId: string) =>

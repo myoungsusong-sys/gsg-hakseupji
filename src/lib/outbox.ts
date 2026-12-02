@@ -121,6 +121,21 @@ async function send(op: PendingOp): Promise<string | null> {
 
 /** 객체 설정값에 칸 단위 변경을 얹는다 — 몇 번을 다시 적용해도 결과가 같다(멱등) */
 export function mergeKeys(cur: unknown, set: Record<string, unknown>, del: string[]): Record<string, unknown> {
+  // 🔴 2026-12-03: 줄마다 id 가 있는 «목록» 설정(상담·포인트·시험 일정·저장 보고서…)도 같은 길로 병합한다.
+  //    set.__arr 가 있으면 칸 이름 = 줄 id. 서버 최신 목록에서 그 줄만 바꾸거나 더하고(del 은 빼고) 나머지 줄은 그대로 둔다 —
+  //    예전엔 목록을 통째로 써서 두 기기가 동시에 한 줄씩 더하면 한쪽 줄이 사라졌다.
+  if (set.__arr || Array.isArray(cur)) {
+    const front = set.__arr === 'front'
+    const put = new Map(Object.entries(set).filter(([k]) => k !== '__arr'))
+    const gone = new Set(del)
+    const out: unknown[] = []
+    for (const it of Array.isArray(cur) ? cur : []) {
+      const id = String((it as { id?: unknown })?.id ?? '')
+      if (gone.has(id) && !put.has(id)) continue
+      if (put.has(id)) { out.push(put.get(id)); put.delete(id) } else out.push(it)
+    }
+    return (front ? [...put.values(), ...out] : [...out, ...put.values()]) as unknown as Record<string, unknown>
+  }
   const out: Record<string, unknown> = { ...((cur && typeof cur === 'object' && !Array.isArray(cur)) ? cur as Record<string, unknown> : {}) }
   for (const k of del) delete out[k]
   Object.assign(out, set)
