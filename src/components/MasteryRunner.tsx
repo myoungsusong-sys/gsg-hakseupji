@@ -8,7 +8,7 @@ import AskProblemButton from './student/AskProblemButton'
 import { ConceptVideoButton, useConceptVideo } from './student/ConceptVideo'
 import TypeLecture, { useTypeLecture } from './student/TypeLecture'
 import Celebrate from './student/Celebrate'
-import { autoCorrect, choiceAnswerCount, isImgAnswer, isSelfGraded, toggleChoice } from './student/AnswerInput'
+import { autoCorrect, choiceAnswerCount, choiceSlots, isChoiceQ, isImgAnswer, isSelfGraded, toggleChoice } from './student/AnswerInput'
 import { answerParts, joinAnswerParts, joinPlainParts, plainAnswerParts } from '../lib/answers'
 import MathText from './MathText'
 import { subjectOfType } from '../data/curriculum'
@@ -198,7 +198,7 @@ export default function MasteryRunner({
 
   // 매쓰플랫 문항은 보기가 **이미지 안에** 있어 choices 배열이 없다.
   // 그래도 객관식이면 ①~⑤ 버튼을 줘야 한다 — 안 그러면 학생이 식을 통째로 타이핑해야 한다.
-  const isChoice = !!current && (current.kind === '객관식' || !!current.choices)
+  const isChoice = !!current && isChoiceQ(current)   // 12/02: 정답이 번호로 읽힐 때만 번호 단추(그림 정답 객관식은 스스로 채점)
   // 🔴 2026-09-29 명수쌤 「승강제 문제 답 두 개 입력하는 거 답 하나만 입력이 된대」 —
   //    보기를 누르는 즉시 그 한 개로 채점해서 정답이 둘인 객관식은 무엇을 눌러도 오답이었다.
   //    → 정답이 여럿이면 보기를 켜고 끈 뒤 [제출]. 주관식도 답이 여럿이면((가)·(나), `a, b`) 칸을 나눠 받는다.
@@ -466,7 +466,7 @@ export default function MasteryRunner({
             {/* ❓ 학생 화면에서만 보인다(선생님 화면의 승강제는 학생 컨텍스트가 없어 버튼이 안 그려진다) */}
             <span className="ml-auto">
               <AskProblemButton p={current} where="승강제" label={`${typeName} · ${FLOOR_NAME[state.floor]}`}
-                studentAnswer={judged !== null ? (picked !== null ? '①②③④⑤'[picked] : sel || input.trim() || undefined) : undefined}
+                studentAnswer={judged !== null ? (picked !== null ? '①②③④⑤⑥⑦⑧⑨⑩'[picked] : sel || input.trim() || undefined) : undefined}
                 correct={judged === null ? undefined : judged === true} />
             </span>
           </div>
@@ -556,13 +556,13 @@ export default function MasteryRunner({
             </InkCanvas>
             {isChoice && (
               <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
-                {(current.choices ?? ['', '', '', '', '']).map((c, i) => (
+                {choiceSlots(current).map((c, i) => (
                   <button key={i} type="button" disabled={judged !== null}
-                    onClick={() => { if (multi) setSel(v => toggleChoice(v, '①②③④⑤'[i])); else { setPicked(i); judge('①②③④⑤'[i]) } }}
+                    onClick={() => { if (multi) setSel(v => toggleChoice(v, '①②③④⑤⑥⑦⑧⑨⑩'[i])); else { setPicked(i); judge('①②③④⑤⑥⑦⑧⑨⑩'[i]) } }}
                     className={`rounded-lg border px-3 py-1.5 text-sm ${
-                      (multi ? sel.split(',').includes('①②③④⑤'[i]) : picked === i) ? 'border-pine bg-pine-soft font-bold' : 'border-line hover:bg-paper2'
+                      (multi ? sel.split(',').includes('①②③④⑤⑥⑦⑧⑨⑩'[i]) : picked === i) ? 'border-pine bg-pine-soft font-bold' : 'border-line hover:bg-paper2'
                     }`}>
-                    {'①②③④⑤'[i]}{c ? <> <MathText text={c} /></> : null}
+                    {'①②③④⑤⑥⑦⑧⑨⑩'[i]}{c ? <> <MathText text={c} /></> : null}
                   </button>
                 ))}
               </div>

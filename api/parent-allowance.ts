@@ -42,10 +42,13 @@ export default async function handler(req: any, res: any) {
     if (!me) { res.status(404).json({ error: '이름 또는 연락처가 일치하는 학생이 없습니다.' }); return }
 
     // settings 'pointEntries'에 append (읽고 → 추가 → 저장)
-    const { data: row } = await sb.from('hj_settings').select('data').eq('id', 'pointEntries').maybeSingle()
+    // 🔴 12/02 점검: 읽기 오류를 안 봐서, 읽기가 잠깐 실패하면 빈 목록에 한 줄만 더해 전 학생 포인트 기록을 덮어썼다
+    const { data: row, error: rerr } = await sb.from('hj_settings').select('data').eq('id', 'pointEntries').maybeSingle()
+    if (rerr) { res.status(502).json({ error: '포인트 기록을 읽지 못했습니다. 잠시 뒤 다시 해 주세요.' }); return }
     const list = Array.isArray(row?.data?.value) ? row!.data.value : []
     const now = new Date()
-    const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+    // 서버 시각은 UTC — 한국 날짜로 적는다(0~9시 용돈이 전날로 찍히던 것)
+    const date = new Date(now.getTime() + 9 * 3600 * 1000).toISOString().slice(0, 10)
     const entry = {
       id: `pt-${now.getTime()}-${Math.random().toString(36).slice(2, 7)}`,
       studentId: me.id, date, amount: amt,

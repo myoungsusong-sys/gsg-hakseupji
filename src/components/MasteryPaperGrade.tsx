@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Problem } from '../types'
 import MathText from './MathText'
-import { autoCorrect, choiceAnswerCount, isImgAnswer, isSelfGraded, toggleChoice } from './student/AnswerInput'
+import { autoCorrect, choiceAnswerCount, choiceSlots, isChoiceQ, isImgAnswer, isSelfGraded, toggleChoice } from './student/AnswerInput'
 import { FLOOR_NAME, type Floor, type MasteryState } from '../lib/mastery'
 
 /**
@@ -19,7 +19,7 @@ import { FLOOR_NAME, type Floor, type MasteryState } from '../lib/mastery'
 
 export interface PaperItem { label: string; p: Problem; floor: Floor }
 
-const CIRCLED = ['①', '②', '③', '④', '⑤']
+const CIRCLED = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩']
 
 export function applyPaper(
   start: MasteryState, items: PaperItem[], marks: Record<string, boolean>, top: Floor, now: string,
@@ -102,7 +102,7 @@ export default function MasteryPaperGrade({ items, top, current, onApply }: {
         {items.map((it) => {
           const v = ans[it.p.id] ?? ''
           // 보기가 그림 속에 있어 choices 칸이 비어도 답이 ①~⑤ 꼴이면 객관식 단추를 낸다
-          const nChoice = Array.isArray(it.p.choices) && it.p.choices.length ? it.p.choices.length : /^[①-⑤](\s*,\s*[①-⑤])*$/.test(String(it.p.answer ?? '').trim()) ? 5 : 0
+          const nChoice = isChoiceQ(it.p) ? choiceSlots(it.p).length : 0
           const self = isSelfGraded(it.p)
           const multi = nChoice > 0 && choiceAnswerCount(it.p.answer) > 1
           const mk = marks?.[it.p.id]
@@ -130,7 +130,7 @@ export default function MasteryPaperGrade({ items, top, current, onApply }: {
                   <span className="text-[11px] text-ink2">서술형 — 뒷장 해설 보고 ○/✗</span>
                 </>
               ) : nChoice > 0 ? (
-                CIRCLED.slice(0, Math.min(5, nChoice)).map((c) => {
+                CIRCLED.slice(0, nChoice).map((c) => {
                   const on = v.split(',').includes(c)
                   return (
                     <button key={c} type="button" onClick={() => set(it.p.id, multi ? toggleChoice(v, c) : (on ? '' : c))}

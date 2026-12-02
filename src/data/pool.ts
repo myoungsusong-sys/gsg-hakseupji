@@ -94,7 +94,8 @@ function toProblem(id: string, r: Raw, host = 'freewheelin-contents.mathflat.com
   const [pid, hash, cid, level, isC, ans] = r
   const base = `https://${host}/problem/${pid}/${hash}`
   // 답이 이미지로만 제공되는 문항 → answer.png (같은 해시). 판정은 answerImage.ts 한 곳에서 한다.
-  const broken = isImageAnswer(ans)
+  // 12/02 점검: 정답 칸이 «..»뿐인 59문항(초5-2·초6-1) — 글 정답이 없는 것이라 그림 정답(스스로 채점)으로 돌린다
+  const broken = isImageAnswer(ans) || /^[.\s·…]*$/.test(String(ans ?? ''))
   const answer = broken ? `${base}/answer.png` : (isC ? choiceAnswer(ans) : ans)
   return {
     id,
@@ -118,6 +119,16 @@ function toProblem(id: string, r: Raw, host = 'freewheelin-contents.mathflat.com
 
 const cache = new Map<string, Problem[]>()
 const inflight = new Map<string, Promise<Problem[]>>()
+
+/** 자체 문항 읽을 때 바로잡기 (2026-12-02 전 문항 채점 점검)
+ *  · 서술형인데 «스스로 채점» 표시가 빠진 3,032문항 — 긴 글 정답을 기계가 글자 대조해 무엇을 써도 오답이었다.
+ *  · 빈 선지 배열(choices: [])은 없는 것으로 본다. */
+export function fixGen(q: Problem): Problem {
+  const o = { ...q }
+  if ((o.kind as string) === '서술형' && !o.selfGrade) o.selfGrade = true
+  if (o.choices && !o.choices.length) delete o.choices
+  return o
+}
 
 export function loadPool(course: string): Promise<Problem[]> {
   const isMath = POOL_COURSES.includes(course as typeof POOL_COURSES[number])
@@ -151,7 +162,7 @@ export function loadPool(course: string): Promise<Problem[]> {
             const gen = (await g.json()) as Problem[]
             const seen = new Set(arr.map(p => p.id))
             // 🔴 2026-10-28 명수쌤 «족보닷컴 넣지 말고» — 출처 «족보닷컴»은 학생 결과·문제은행 화면에 보이므로 «내신 기출»로 바꿔 싣는다
-            for (const q of gen) if (q && q.id && !seen.has(q.id)) arr.push({ ...q, custom: true, source: (q.source || '자체 생성').replace(/족보닷컴/g, '내신 기출') })
+            for (const q of gen) if (q && q.id && !seen.has(q.id)) arr.push(fixGen({ ...q, custom: true, source: (q.source || '자체 생성').replace(/족보닷컴/g, '내신 기출') }))
           }
         } catch { /* 생성 파일이 없거나 깨져도 기본 풀은 그대로 */ }
         // 🪜 승강제 쌍둥이(유사문항) 별도 파일 — 족보 과정(zb-)은 gen-<과정>.json 을 맥북에어 zb_emit.py 가 통째로 다시 써서
@@ -162,7 +173,7 @@ export function loadPool(course: string): Promise<Problem[]> {
             if (t.ok) {
               const tw = (await t.json()) as Problem[]
               const seen = new Set(arr.map(p => p.id))
-              for (const q of tw) if (q && q.id && !seen.has(q.id)) arr.push({ ...q, custom: true, source: q.source || '자체 생성' })
+              for (const q of tw) if (q && q.id && !seen.has(q.id)) arr.push(fixGen({ ...q, custom: true, source: q.source || '자체 생성' }))
             }
           } catch { /* 쌍둥이 파일이 없어도 그대로 */ }
         }
@@ -173,7 +184,7 @@ export function loadPool(course: string): Promise<Problem[]> {
           if (f.ok) {
             const fl = (await f.json()) as Problem[]
             const seen = new Set(arr.map(p => p.id))
-            for (const q of fl) if (q && q.id && !seen.has(q.id)) arr.push({ ...q, custom: true, source: q.source || '유사 문항' })
+            for (const q of fl) if (q && q.id && !seen.has(q.id)) arr.push(fixGen({ ...q, custom: true, source: q.source || '유사 문항' }))
           }
         } catch { /* 채우기 파일이 없어도 그대로 */ }
         cache.set(course, arr)

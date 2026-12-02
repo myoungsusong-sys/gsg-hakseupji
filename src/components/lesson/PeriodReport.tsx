@@ -59,7 +59,7 @@ export default function PeriodReport({ student }: { student: Student }) {
     const item = new Map(wbItems.map(i => [i.id, i]))
     const inP = (g: Grading) => { const k = dateKey(g.date); return k >= a && k <= b }
     const mine = gradings.filter(g => g.studentId === student.id && inP(g))
-    const flat = (gs: Grading[]) => gs.flatMap(g => g.results.filter(r => !r.pending).map((r, i) => {
+    const flat = (gs: Grading[]) => gs.flatMap(g => g.results.map((r, i) => ({ r, i })).filter(x => !x.r.pending).map(({ r, i }) => {   // 12/02: 순번은 거르기 전 것(대기 문항 뒤가 한 칸씩 밀리던 것)
       const pid = r.itemId ?? (g.worksheetId ? worksheets.find(w => w.id === g.worksheetId)?.problemIds[i] : undefined)
       const p = pid ? pmap.get(pid) : undefined
       const it = r.itemId ? item.get(r.itemId) : undefined

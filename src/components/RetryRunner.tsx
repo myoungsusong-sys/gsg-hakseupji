@@ -10,7 +10,7 @@ import { problemCoursesOf } from '../data/problemCourses'
 import ProblemContent from './ProblemContent'
 import MathText from './MathText'
 import InkCanvas, { PEN_SIZES, PEN_COLORS, type Stroke } from './student/InkCanvas'
-import { autoCorrect, choiceAnswerCount, isImgAnswer, isSelfGraded, toggleChoice } from './student/AnswerInput'
+import { autoCorrect, choiceAnswerCount, choiceSlots, isChoiceQ, isImgAnswer, isSelfGraded, toggleChoice } from './student/AnswerInput'
 import { answerParts, joinAnswerParts, joinPlainParts, plainAnswerParts } from '../lib/answers'
 import MathAnswerField, { levelFromCourse } from './student/MathAnswerField'
 import { answerUnit } from '../lib/mathAnswer'
@@ -161,7 +161,7 @@ function SolveOne({ p, item, course, grade, onJudged, onNext }: {
   const top = useRef<HTMLDivElement>(null)
   useEffect(() => { top.current?.scrollIntoView({ block: 'nearest' }) }, [])
 
-  const isChoice = p.kind === '객관식' || !!p.choices
+  const isChoice = isChoiceQ(p)   // 12/02: 정답이 번호로 읽힐 때만 번호 단추
   const multi = isChoice && choiceAnswerCount(p.answer) > 1
   const labeled = !isChoice ? answerParts(p.answer) : null
   const plain = !isChoice && !labeled ? plainAnswerParts(p.answer) : null
@@ -213,12 +213,12 @@ function SolveOne({ p, item, course, grade, onJudged, onNext }: {
         </InkCanvas>
         {isChoice && (
           <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
-            {(p.choices ?? ['', '', '', '', '']).map((c, i) => (
+            {choiceSlots(p).map((c, i) => (
               <button key={i} type="button" disabled={judged !== null}
-                onClick={() => { if (multi) setSel((v) => toggleChoice(v, '①②③④⑤'[i])); else { setPicked(i); judge('①②③④⑤'[i]) } }}
+                onClick={() => { if (multi) setSel((v) => toggleChoice(v, '①②③④⑤⑥⑦⑧⑨⑩'[i])); else { setPicked(i); judge('①②③④⑤⑥⑦⑧⑨⑩'[i]) } }}
                 className={`rounded-lg border px-3 py-1.5 text-sm ${
-                  (multi ? sel.split(',').includes('①②③④⑤'[i]) : picked === i) ? 'border-pine bg-pine-soft font-bold' : 'border-line hover:bg-paper2'}`}>
-                {'①②③④⑤'[i]}{c ? <> <MathText text={c} /></> : null}
+                  (multi ? sel.split(',').includes('①②③④⑤⑥⑦⑧⑨⑩'[i]) : picked === i) ? 'border-pine bg-pine-soft font-bold' : 'border-line hover:bg-paper2'}`}>
+                {'①②③④⑤⑥⑦⑧⑨⑩'[i]}{c ? <> <MathText text={c} /></> : null}
               </button>
             ))}
           </div>

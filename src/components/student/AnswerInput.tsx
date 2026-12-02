@@ -14,7 +14,7 @@ import ZoomImage from '../ZoomImage'
 // - 그 외 주관식: 단답 텍스트 입력
 // - 자동 채점 대조는 autoCorrect() 사용 (normAnswer 정규화 후 비교)
 
-const CIRCLED = ['①', '②', '③', '④', '⑤']
+const CIRCLED = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩']
 
 export const isImgAnswer = (a: string) => /^https?:\/\/\S+\.(png|jpe?g|gif|webp)/i.test(a)
 
@@ -23,20 +23,45 @@ export const isImgAnswer = (a: string) => /^https?:\/\/\S+\.(png|jpe?g|gif|webp)
 /** 기계가 채점할 수 없는 문항 — 이미지 정답, 또는 서술형(selfGrade). 학생이 대조 후 ○/✕ 를 찍는다 */
 export const isSelfGraded = (p: Problem) => isImgAnswer(p.answer) || !!p.selfGrade
 
+/** 객관식 정답 번호 묶음 — 「②,④」·「②④」·「2, 4」·「２」(전각)·「①,④,⑤,6」을 모두 [2,4] 꼴로 읽는다.
+ *  번호로 읽히지 않으면(그림 정답·글 정답) 빈 배열.
+ *  🔴 2026-12-02 전 문항 점검: 숫자·전각 숫자·6번 보기가 섞인 정답 290문항은 무엇을 눌러도 오답이었다. */
+const CIRC10 = '①②③④⑤⑥⑦⑧⑨⑩'
+export function choiceNums(answer: string | undefined | null): number[] {
+  const a = String(answer ?? '').trim().replace(/[０-９]/g, d => String(d.charCodeAt(0) - 0xff10))
+  if (!a || !/^[①-⑩0-9\s,·]+$/.test(a)) return []
+  const out = new Set<number>()
+  for (const t of a.match(/[①-⑩]|\d+/g) ?? []) {
+    const n = CIRC10.includes(t) ? CIRC10.indexOf(t) + 1 : Number(t)
+    if (n >= 1 && n <= 10) out.add(n); else return []
+  }
+  return [...out].sort((x, y) => x - y)
+}
+
 export function autoCorrect(p: Problem, studentAnswer: string): boolean {
+  if (p.kind === '객관식') {
+    const c = choiceNums(p.answer)
+    if (c.length) return c.join(',') === choiceNums(studentAnswer).join(',')
+  }
   return isSelfGraded(p)
     ? studentAnswer === '○'
     : mathEqual(p.answer, studentAnswer)
+}
+
+/** 번호 단추로 받을 문항인가 — 객관식이고 정답이 번호로 읽힐 때만. (그림·글 정답 객관식은 스스로 채점·글 입력으로) */
+export const isChoiceQ = (p: Problem) => (p.kind === '객관식' || !!p.choices?.length) && choiceNums(p.answer).length > 0
+/** 번호 단추에 붙일 보기 글 — 보기가 그림 속에 있으면 빈 글 5칸, 정답이 6번 이상이면 그만큼 늘린다 */
+export function choiceSlots(p: Problem): string[] {
+  const nums = choiceNums(p.answer)
+  const n = Math.max(5, p.choices?.length ?? 0, nums.length ? nums[nums.length - 1] : 0)
+  return Array.from({ length: Math.min(10, n) }, (_, i) => p.choices?.[i] ?? '')
 }
 
 /** 객관식 정답 개수 — 「②,④」·「2, 4」처럼 여러 개면 2 이상(보기를 모두 골라야 정답이다).
  *  🔴 2026-09-29 명수쌤: 「승강제 문제 답 두 개 입력하는 거 답 하나만 입력이 된대」 — 보기를 한 개만
  *     받아서 정답이 둘인 객관식(과학 약 800 · 전체 약 1만 3천 문항)은 무엇을 골라도 오답이었다. */
 export function choiceAnswerCount(answer: string | undefined | null): number {
-  const a = String(answer ?? '')
-  const circ = new Set(a.match(/[①-⑤]/g) ?? [])
-  if (circ.size) return circ.size
-  return Math.max(1, new Set(a.split(',').map(s => s.trim()).filter(s => /^[1-5]$/.test(s))).size)
+  return Math.max(1, choiceNums(answer).length)
 }
 
 /** 복수 정답 보기 켜고 끄기 — 고른 원문자를 번호순 쉼표로 잇는다(교재 채점 WbAnswerInput 과 같은 형식) */
@@ -53,13 +78,17 @@ export default function AnswerInput({ p, value, onChange, level = '중등' }: {
   onChange: (v: string) => void
   level?: KeypadLevel
 }) {
-  if (p.kind === '객관식') {
-    const multi = choiceAnswerCount(p.answer) > 1
+  // 정답이 번호로 읽히는 객관식만 번호 단추 — 그림·글 정답이면 아래 «스스로 채점»·글 입력으로 넘긴다(번호를 눌러도 채점이 안 되던 것)
+  const nums = p.kind === '객관식' ? choiceNums(p.answer) : []
+  if (nums.length) {
+    const multi = nums.length > 1
     const sel = (value || '').split(',')
+    // 보기가 6개 넘는 문항(초등 «모두 고르시오»)은 정답 번호까지 단추를 늘린다
+    const marks = [...CIRC10].slice(0, Math.max(5, p.choices?.length ?? 0, nums[nums.length - 1]))
     return (
       <div className="grid gap-1">
-        <div className="flex gap-1.5">
-          {CIRCLED.map(c => {
+        <div className="flex flex-wrap gap-1.5">
+          {marks.map(c => {
             const on = multi ? sel.includes(c) : value === c
             return (
               <button key={c} type="button"

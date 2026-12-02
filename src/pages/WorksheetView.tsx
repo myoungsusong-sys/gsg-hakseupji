@@ -456,6 +456,8 @@ export default function WorksheetView({ studentMode = false }: { studentMode?: b
   // window.print()+CSS 방식은 브라우저 인쇄 설정(여백·배율·용지)에 따라 조판이 깨져서 폐지했다 (2026-08-01).
   const [making, setMaking] = useState(false)   // "PDF 만드는 중…" 오버레이
   const [prog, setProg] = useState('')          // 몇 쪽째 뜨는 중인지
+  // 🔴 12/02 점검: 이 칸이 «학습지를 찾을 수 없습니다» 조기 반환 뒤에 있어, 학습지가 늦게 읽히거나 지워지는 순간 화면이 통째로 죽었다(훅 순서 어긋남)
+  const [hwpx, setHwpx] = useState<string | null>(null)
   const nativeRef = useRef(false)               // 이번 출력은 브라우저 인쇄 길로 가는 중(한 번 넘어가면 남은 벌도 같은 길)
   useEffect(() => {
     if (!job || !ws) return
@@ -904,7 +906,6 @@ export default function WorksheetView({ studentMode = false }: { studentMode?: b
   const lastVisible = visibleIdx.length ? visibleIdx[visibleIdx.length - 1].gi : -1
   const ready = pagesAll != null
   // 한글(HWPX) 내려받기 (2026-11-10) — 매쓰플랫 «한글 다운로드» 대응. 글 문항은 글로, 그림·수식은 문항 그림으로 (lib/worksheetHwpx.ts)
-  const [hwpx, setHwpx] = useState<string | null>(null)
   async function downloadHwpx() {
     if (!ws || hwpx) return
     const withSolution = confirm('한글 파일에 «정답과 해설»도 넣을까요?\n(확인 = 넣기 · 취소 = 문제와 빠른 정답만)')

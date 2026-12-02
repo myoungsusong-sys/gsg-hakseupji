@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { todayKey } from '../lib/dates'
 import { problemReportKey } from '../lib/lectureLog'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { CURRICULA, curriculumFor, typeName, typeSubUnitId, typeUnitName } from '../data/curriculum'
@@ -193,9 +194,15 @@ export default function MakeWizard() {
   const [opts, setOpts] = useState<SheetOptions>(DEFAULT_SHEET_OPTIONS)
 
   // 수정 모드 초기화
+  // 🔴 12/02 점검: 화면이 뜰 때 한 번만 채워서, 문제은행·학습지가 늦게 오면 0문제·일부만 뜨고 그대로 저장하면 학습지가 줄어든 채 굳었다.
+  //    → 원래 문항을 다 찾을 때까지는 자료가 올 때마다 다시 채우고(editFilled), 다 못 찾았으면 저장을 막는다(save).
+  const editFilled = useRef<string | null>(null)
+  const editKey = editing ? `${editing.id}|${editing.problemIds.every(pid => probIndex(problems).has(pid))}` : ''
   useEffect(() => {
-    if (!editing) return
+    if (!editing || editFilled.current === editing.id) return
     const byId = probIndex(problems)
+    if (editing.problemIds.every(pid => byId.has(pid))) editFilled.current = editing.id
+    setStep(s => (s === 1 ? 2 : s))
     setItems(editing.problemIds.map(pid => byId.get(pid)).filter(p => p != null))
     setTitle(editing.title)
     setAuthor(editing.author)
@@ -207,7 +214,7 @@ export default function MakeWizard() {
       .map(pid => byId.get(pid)?.typeId)
       .filter((t): t is string => !!t)))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editId])
+  }, [editId, editKey])
 
   // URL 프리셋: ?types=id1,id2&course=courseId → 해당 과정·유형이 선택된 상태로 STEP1 시작
   useEffect(() => {
@@ -412,6 +419,10 @@ export default function MakeWizard() {
 
   function save(printAfter = false) {
     if (!title.trim()) { alert('학습지명을 입력해주세요.'); return }
+    if (editId && !editing) { alert('고칠 학습지를 아직 불러오지 못했습니다. 잠시 뒤 다시 저장해 주세요.'); return }
+    if (editing && editFilled.current !== editing.id) {
+      alert('이 학습지의 문제를 아직 다 불러오지 못했습니다. 지금 저장하면 문제가 빠집니다.\n잠시 뒤 다시 저장해 주세요.'); return
+    }
     // 저장 후 바로 인쇄: 학습지 화면(WorksheetView)에서 조판 완료 후 문제지를 자동 인쇄한다
     // (미리보기 화면에서 브라우저 인쇄를 누르면 축소 미리보기가 인쇄돼 빈 페이지가 나오는 문제 방지)
     const suffix = printAfter ? '?out=문제지' : ''
@@ -419,10 +430,11 @@ export default function MakeWizard() {
       title: title.trim(),
       // 우리 학원 브랜드 출제자면 이 학습지 과목에 맞춰 표기(깊은생각수학/과학), 커스텀 출제자는 그대로
       author: myAuthorSet(academyName).has(author.trim())
-        ? brandFor(academyName, cur.subject ?? '수학')
+        ? brandFor(academyName, editing?.subject ?? cur.subject ?? '수학')
         : (author.trim() || '출제자'),
       grade: gradeValue,
-      subject: cur.subject ?? '수학',
+      // 12/02 점검: 고쳐 저장할 때 위쪽에서 고른 과목으로 바뀌던 것 — 수정은 원래 과목 그대로
+      subject: editing?.subject ?? cur.subject ?? '수학',
       tags: [...tags],
       theme,
       problemIds: items.map(p => p.id),
@@ -1389,7 +1401,7 @@ export default function MakeWizard() {
                   </label>
                   <label className="flex items-center gap-1.5">
                     <input type="radio" checked={opts.customDate !== null}
-                      onChange={() => setOpts(o => ({ ...o, customDate: new Date().toISOString().slice(0, 10) }))} className="accent-pine" />
+                      onChange={() => setOpts(o => ({ ...o, customDate: todayKey() }))} className="accent-pine" />
                     직접 선택
                   </label>
                   {opts.customDate !== null && (

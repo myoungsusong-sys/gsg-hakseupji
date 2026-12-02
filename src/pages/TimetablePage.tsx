@@ -258,7 +258,7 @@ export default function TimetablePage() {
       <div className="note-print mt-4 rounded-2xl border border-line bg-white p-6">
         <div className="mb-3 flex items-end justify-between border-b-2 border-ink pb-2">
           <h1 className="text-lg font-black">{student.name} 주간 시간표</h1>
-          <span className="text-xs text-ink2">{brand} · {new Date().toISOString().slice(0, 10).replace(/-/g, '.')}</span>
+          <span className="text-xs text-ink2">{brand} · {todayKey().replace(/-/g, '.')}</span>
         </div>
         <div className="grid grid-cols-7 gap-1.5">
           {TT_DAYS.map(d => (

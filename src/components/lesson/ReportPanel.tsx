@@ -7,7 +7,7 @@ import { ATTITUDE_TAGS } from '../../types'
 import { useStore } from '../../lib/store'
 import { brandFor, DEFAULT_ACADEMY } from '../../lib/brand'
 import { SUBJECTS, useSubject, subjectOfGrading, subjectOfWorkbook, type Subject } from '../../lib/subject'
-import { SUPABASE_ON, supabase } from '../../lib/supabase'
+import { SUPABASE_ON, authHeaders, supabase } from '../../lib/supabase'
 import { dateKey, monthKey, todayKey, krDateLabel, nextClassDate } from '../../lib/dates'
 import { resultTypeId } from '../../lib/drill'
 import { typeName, typeUnitName, subjectOfType } from '../../data/curriculum'
@@ -643,7 +643,7 @@ function DailyReport({ student, subject, initialDate }: { student: Student; subj
     setAiBusy(mode); setAiNote('')
     try {
       const r = await fetch('/api/comment', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
         body: JSON.stringify({
           mode, context: aiContext, draft: comment,
           // 초점·분량을 고르는 씨앗. 같은 날 다시 눌러도 같은 결, 날·학생·과목이 바뀌면 달라진다

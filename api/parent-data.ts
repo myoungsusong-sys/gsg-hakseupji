@@ -21,7 +21,7 @@ async function allData(sb: any, table: string): Promise<any[]> {
   const PAGE = 1000
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await sb.from(table).select('data').range(from, from + PAGE - 1)
-    if (error) break
+    if (error) throw new Error('자료 읽기 실패: ' + String(error.message).slice(0, 120))   // 12/02: 받은 데까지만으로 점수를 보여 주지 않는다
     const batch = (data ?? []).map((r: any) => r.data)
     out.push(...batch)
     if (batch.length < PAGE) break

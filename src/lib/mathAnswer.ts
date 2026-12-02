@@ -128,7 +128,7 @@ const UNITS = [
   '％', '%', '원', '개', '명', '권', '자루', '쪽', '번', '살', '장', '병', '마리',
   '대', '켤레', '벌', '송이', '줄', '모둠', '인분', '회', '배', '판', '판', '통',
   '그루', '상자', '봉지', '컵', '조각', '도막', '바퀴', '점', '문제', '가지',
-  '시간', '분', '초', '일', '주', '주일', '달', '개월', '년', '도',
+  '시간', '분', '초', '일', '주', '주일', '달', '개월', '년', '도', '옴',
 ].join('|')
 const UNIT_RE = new RegExp('(?:' + UNITS + ')$')
 
@@ -459,9 +459,43 @@ function alternatives(raw: string): string[] {
  * 학생 답이 정답과 같은지 판정한다.
  * 표기(LaTeX·조합문자·루트/파이 한글표기)·단위 생략·다중답 순서·값 동치를 모두 허용.
  */
+/** 채점 전 양쪽 답 다듬기 — 뜻이 같은 글자 통일 (2026-12-02 점검)
+ *  굽은 따옴표(’ “)·긴 빼기표(−)·문장 끝 마침표 때문에 맞는 답이 오답 처리되던 것. */
+function preClean(x: string): string {
+  let t = (x ?? '').trim().replace(/[’‘`´]/g, "'").replace(/[“”]/g, '"').replace(/[−–－]/g, '-').replace(/＝/g, '=')
+    // 자판으로 못 치는 글자를 칠 수 있는 글자와 같게 본다 — ⓑ=b · ㉮=가 · ℃=도 · Ω=옴 · Na⁺=Na+
+    .replace(/[ⓐ-ⓩ]/g, c => String.fromCharCode(97 + c.charCodeAt(0) - 0x24d0))
+    .replace(/[㉮-㉻]/g, c => '가나다라마바사아자차카타파하'[c.charCodeAt(0) - 0x326e])
+    .replace(/℃|[°˚]\s*[Cc]\b/g, '도').replace(/[ΩΩ]/g, '옴').replace(/⁺/g, '+').replace(/⁻/g, '-')
+  if (t.length > 1) t = t.replace(/[.。!?]+$/, '').trim()
+  return t
+}
+
 export function mathEqual(correct: string, student: string): boolean {
-  const sRaw = (student ?? '').trim()
+  correct = preClean(correct)
+  let sRaw = preClean(student)
   if (!sRaw || !(correct ?? '').trim()) return false
+
+  // 보기 기호 답 — 정답이 ㄱㄴㄷ·㉠㉡·ⓐⓑ 낱글자 묶음이면(「ㄱ, ㄷ」) 쉼표·순서와 상관없이 고른 묶음이 같은지 본다.
+  //   («ㄱㄷ»처럼 붙여 쓰거나 «ㄱ.ㄷ»처럼 써도 정답)
+  const SYM = /[ㄱ-ㅎ㉠-㉭ⓐ-ⓩ]/g
+  if (/^[ㄱ-ㅎ㉠-㉭ⓐ-ⓩ\s,·.]+$/.test(correct) && SYM.test(correct)) {
+    if (!/^[ㄱ-ㅎ㉠-㉭ⓐ-ⓩ\s,·.]+$/.test(sRaw)) return false
+    const key = (v: string) => [...new Set(v.match(SYM) ?? [])].sort().join('')
+    return key(correct) === key(sRaw)
+  }
+
+  // 객관식 번호 답 — 정답이 원문자뿐이면(「②③」·「②, ③」·「② ③」) 고른 번호 묶음이 같은지만 본다.
+  // 🔴 2026-12-02 전 문항 점검: 쉼표 없이 «②③»으로 적힌 복수 정답 398문항은 둘 다 골라도(«②,③») 오답이었다.
+  const cRaw = (correct ?? '').trim()
+  if (/^[①-⑩\s,·]+$/.test(cRaw) && /[①-⑩]/.test(cRaw)) {
+    if (!/^[①-⑩0-9\s,·]+$/.test(sRaw)) return false
+    const num = (v: string) => [...new Set((v.match(/[①-⑩]|\d+/g) ?? []).map(t => (/\d/.test(t) ? Number(t) : '①②③④⑤⑥⑦⑧⑨⑩'.indexOf(t) + 1)))].sort((a, b) => a - b).join(',')
+    return num(cRaw) === num(sRaw)   // 학생이 «2, 4»처럼 숫자로 써도 같은 번호면 정답
+  }
+  // 번호가 다른 값과 섞인 답(«②, 200») — 번호를 숫자로 쳐도 같게 본다
+  const unCirc = (v: string) => v.replace(/[①-⑩]/g, c => String('①②③④⑤⑥⑦⑧⑨⑩'.indexOf(c) + 1))
+  correct = unCirc(correct); sRaw = unCirc(sRaw)
 
   const sAlts = alternatives(sRaw).map(normMath).filter(Boolean)
   if (!sAlts.length) return false

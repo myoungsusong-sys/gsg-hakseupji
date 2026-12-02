@@ -12,6 +12,11 @@ function escapeHtml(s: string): string {
 function inlineToHtml(text: string): string {
   const parts = String(text ?? '').split(/(\$[^$]+\$)/g)
   return parts.map(part => {
+    // 🔴 2026-12-02 점검: 영어 지문의 달러 값(«$50 … $80»)이 수식으로 읽혀 그 사이 글이 붙은 기울임꼴로 깨졌다(약 200곳).
+    //    $ 사이에 영어 낱말이 셋 이상 이어지고 수식 명령(\)이 없으면 수식이 아니라 그냥 글이다.
+    if (part.startsWith('$') && part.endsWith('$') && !part.includes('\\') && /[A-Za-z]{3,}\s+[A-Za-z]{3,}\s+[A-Za-z]{2,}/.test(part)) {
+      return escapeHtml(part).replace(/\n/g, '<br>')
+    }
     if (part.startsWith('$') && part.endsWith('$')) {
       try {
         return katex.renderToString(part.slice(1, -1), { throwOnError: false })

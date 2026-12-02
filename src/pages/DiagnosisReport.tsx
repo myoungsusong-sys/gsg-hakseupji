@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { todayKey } from '../lib/dates'
 import { Link, useParams } from 'react-router-dom'
 import { useStore, uid } from '../lib/store'
 import { useNavigate } from 'react-router-dom'
@@ -147,7 +148,7 @@ export default function DiagnosisReport() {
     const id = uid('ws')
     saveWorksheet({
       id,
-      title: `진단 보완 — ${student!.name} (${new Date().toISOString().slice(0, 10).replace(/-/g, '.')})`,
+      title: `진단 보완 — ${student!.name} (${todayKey().replace(/-/g, '.')})`,
       author: brand,
       grade: student!.grade,
       tags: ['취약유형'],
@@ -163,7 +164,7 @@ export default function DiagnosisReport() {
     nav(`/worksheet/${id}`)
   }
 
-  const today = new Date().toISOString().slice(0, 10).replace(/-/g, '.')
+  const today = todayKey().replace(/-/g, '.')
   return (
     <div className="mx-auto max-w-3xl">
       <div className="note-noprint mb-3 flex items-center justify-between">

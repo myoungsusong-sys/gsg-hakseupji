@@ -133,7 +133,11 @@ export default async function handler(req: any, res: any) {
       .map(b => b.text).join('').trim()
     let parsed: { answers?: any[] } | null = null
     try { parsed = JSON.parse(text) } catch { parsed = null }
-    if (!parsed?.answers) { res.status(502).json({ error: 'AI 응답 형식 오류' }); return }
+    if (!parsed?.answers) {
+      // 12/02 점검: 답이 많아 응답이 중간에 잘린 것과 형식 오류를 가른다
+      const cut = (msg as { stop_reason?: string }).stop_reason === 'max_tokens'
+      res.status(502).json({ error: cut ? '문항이 많아 한 번에 읽지 못했습니다. 사진을 반으로 나눠 다시 찍어 주세요.' : '사진을 읽지 못했습니다. 다시 한 번 찍어 주세요.' }); return
+    }
 
     // 요청한 번호만, 문자열로 정규화해서 돌려준다 (클라이언트가 그대로 입력칸에 채운다)
     const want = new Set(list.map((it: any) => String(it.no)))

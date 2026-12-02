@@ -1,4 +1,5 @@
 import { useUrlTab } from '../lib/urlState'
+import { todayKey } from '../lib/dates'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import SubTabs from '../components/SubTabs'
@@ -88,7 +89,7 @@ function EntranceDiagnosis() {
     const problemIds = preview.flatMap(x => x.picked.map(p => p.id))
     if (problemIds.length === 0) { alert('선택한 범위의 문제가 문제은행에 없습니다.'); return }
     const id = uid('ws')
-    const today = new Date().toISOString().slice(0, 10).replace(/-/g, '.')
+    const today = todayKey().replace(/-/g, '.')
     saveWorksheet({
       id,
       title: `입학 진단 — ${student?.name ?? effGrade} (${today})`,
