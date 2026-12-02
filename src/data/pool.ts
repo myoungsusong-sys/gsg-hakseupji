@@ -123,9 +123,19 @@ const inflight = new Map<string, Promise<Problem[]>>()
 /** 자체 문항 읽을 때 바로잡기 (2026-12-02 전 문항 채점 점검)
  *  · 서술형인데 «스스로 채점» 표시가 빠진 3,032문항 — 긴 글 정답을 기계가 글자 대조해 무엇을 써도 오답이었다.
  *  · 빈 선지 배열(choices: [])은 없는 것으로 본다. */
+/** 정답이 «문장»인가 — 「A쪽으로 기울어진다. …기 때문이다.」「전류의 세기는 전압에 비례한다.」처럼 낱말 셋 이상이 문장으로 끝나는 답.
+ *  기계가 글자 대조하면 뜻이 같아도 오답이라, 정답을 보여 주고 학생이 스스로 ○/✕ 하게 돌린다. («A 또는 B» 꼴 단답은 그대로 기계 채점) */
+export function isSentenceAnswer(answer: unknown): boolean {
+  const a = String(answer ?? '').trim()
+  if (a.length < 12 || /또는|혹은/.test(a) || /^https?:|^\//.test(a)) return false
+  if (!/[가-힣]{2,}\s+[가-힣]{2,}\s+\S*[가-힣]{2,}/.test(a)) return false
+  return /(다|요|까|니|오|음|함|임)[.?!]?$/.test(a) || /[가-힣][.?!]\s+\S/.test(a)
+}
+
 export function fixGen(q: Problem): Problem {
   const o = { ...q }
   if ((o.kind as string) === '서술형' && !o.selfGrade) o.selfGrade = true
+  if (o.kind !== '객관식' && !o.selfGrade && isSentenceAnswer(o.answer)) o.selfGrade = true
   if (o.choices && !o.choices.length) delete o.choices
   return o
 }
@@ -149,7 +159,8 @@ export function loadPool(course: string): Promise<Problem[]> {
             ? toWanjaProblem(k, r as WanjaRaw)
             // 키 정규화: 'mf' 접두 통일 (기존 학습지 problemIds가 mf<pid> 형식)
             : toProblem(k.startsWith('mf') ? k : 'mf' + k, r as Raw, host))
-        return arr
+        // 12/02 점검: 정답이 문장인 주관식(과학 서술 등 약 900문항)은 스스로 채점으로
+        return arr.map(p => (p.kind !== '객관식' && !p.selfGrade && isSentenceAnswer(p.answer) ? { ...p, selfGrade: true } : p))
       })
       .catch(err => { inflight.delete(course); console.warn('pool', course, String(err).slice(0, 80)); return [] as Problem[] })
       // 🆕 자체 생성 문항 — public/gen-<course>.json (Problem 객체 배열, custom:true). 없으면(404) 조용히 넘어간다.
