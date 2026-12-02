@@ -190,7 +190,10 @@ export default function MasteryRunner({
   // 저장된 빈칸 번호가 지금 빈칸 수보다 크면(개념 정리가 바뀜) 1번부터
   useEffect(() => { if (blanks.length && blankIdx >= blanks.length) setBlankIdx(0) }, [blanks.length, blankIdx])
 
-  useEffect(() => { if (!needChoice) onChange?.(state) }, [state, needChoice])          // eslint-disable-line react-hooks/exhaustive-deps
+  // 🔴 12/02 점검: 열자마자 이 기기에 남은 기록을 그대로 저장해, 다른 기기에서 더 풀었거나 선생님이 종이 채점한 기록을 옛 것으로 덮었다.
+  //    → 열릴 때는 저장하지 않고, 풀이로 상태가 실제로 바뀐 뒤에만 저장한다.
+  const openedState = useRef(state)
+  useEffect(() => { if (!needChoice && state !== openedState.current) onChange?.(state) }, [state, needChoice])          // eslint-disable-line react-hooks/exhaustive-deps
 
   function apply(r: ReturnType<typeof step>) {
     setState(r.next); setMsg(r.message); setEvent(r.event)

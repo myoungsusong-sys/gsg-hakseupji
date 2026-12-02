@@ -17,7 +17,9 @@ export default function ProblemContent({ p, textClass, imgClass, hideChoices }: 
   if (p.imageUrl) {
     // 매쓰플랫 문제 이미지는 폭 930px(@2x) 규격 — 원본의 50%(465px)로 캡해야
     // 모든 문항의 글자 크기가 균일하고 원본 비율이 된다 (좁은 컨테이너에선 100%)
-    return <img src={p.imageUrl} alt={p.body || '기출 문항'} className={imgClass ?? 'w-full max-w-[465px]'} />
+    // 12/02 점검: 그림이 안 열리면 깨진 그림 표시 대신 알림 글을 보인다(학생이 빈 화면에서 찍고 틀리던 것)
+    return <img src={p.imageUrl} alt={p.body || '기출 문항'} className={imgClass ?? 'w-full max-w-[465px]'}
+      onError={e => { const el = e.currentTarget; if (el.dataset.bad) return; el.dataset.bad = '1'; el.alt = '문제 그림을 불러오지 못했어요. 새로고침해도 안 보이면 선생님께 알려 주세요.' }} />
   }
   return (
     <>

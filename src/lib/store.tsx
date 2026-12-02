@@ -9,7 +9,7 @@ import { SEED_PROBLEMS } from '../data/problems'
 import type { MasteryState } from './mastery'
 import { addRetryResult, retryKey, staleRetryKeys, type Retries, type RetryItem } from './masteryRetry'
 import { loadWbMatch, deriveWBItems, courseOfGrade, type MatchData } from '../data/wbMatch'
-import { loadPool } from '../data/pool'
+import { loadPool, poolFailed } from '../data/pool'
 import { coursesForWorksheet, defaultCurriculumForGrade, stripCountTag } from '../data/curriculum'
 import { problemCoursesOf } from '../data/problemCourses'
 import { useAuthEmail } from './auth'
@@ -436,10 +436,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const poolPendingRef = useRef<Record<string, Problem[]>>({})
   const poolFlushRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const poolFirstPendingRef = useRef<number | null>(null)
+  const poolRetryRef = useRef<Record<string, number>>({})
   function ensureCourse(courseId: string) {
     if (!courseId || poolReqRef.current.has(courseId)) return
     poolReqRef.current.add(courseId)
     loadPool(courseId).then(arr => {
+      // 12/02 점검: 받기에 실패했으면(끊김) 잠시 뒤 다시 받는다 — 예전엔 새로고침 전까지 «풀 문제가 없습니다»에 갇혔다
+      if (poolFailed.has(courseId)) {
+        poolReqRef.current.delete(courseId)
+        const n = (poolRetryRef.current[courseId] = (poolRetryRef.current[courseId] ?? 0) + 1)
+        if (n <= 6) { setTimeout(() => ensureCourse(courseId), 2500 * n); if (!arr.length) return }
+      }
       // 🔴 빈 결과(파일 없음·네트워크 실패)도 **기록**한다. 예전엔 그냥 return 해서
       //    pools 에 그 과정이 영영 안 생겼고, 화면은 「불러오는 중…」에 갇힌 채
       //    출제·미리보기가 잠겼다(2026-09-04 내신관 리뷰). 재요청은 poolReqRef 가 막으므로 새로고침 말곤 길이 없었다.

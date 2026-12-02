@@ -663,10 +663,13 @@ function WorkbookDetail({ wb, onBack }: { wb: Workbook; onBack: () => void }) {
       g.pageFrom === page && g.pageTo === page && dateKey(g.date) === today)
     // 🔴 올라간 것을 확인한 뒤에만 「저장됨」이라고 말한다 — 예전에는 부르자마자 무조건 저장됐다고 했고,
     //    실패하면 학생이 푼 것이 다음 동기화에서 통째로 사라졌다.
+    // 🔴 12/02 점검: 같은 날 같은 쪽을 나눠 채점하면(1~5번, 뒤에 6~10번) 뒤 것만 남고 앞 문항 기록이 사라졌다 → 앞 기록에 이어 붙인다
+    const now = new Set(results.map(r => r.itemId))
+    const merged = exist ? [...exist.results.filter(r => !r.itemId || !now.has(r.itemId)), ...results] : results
     void upsertGrading({
       id: exist?.id ?? uid('gr'),
       studentId: me.id, source: '교재', workbookId: wb.id, by: 'student',
-      date: new Date().toISOString(), pageFrom: page, pageTo: page, results,
+      date: new Date().toISOString(), pageFrom: page, pageTo: page, results: merged,
     }).then(ok => {
       setSaveFailed(!ok)
       if (ok) setSavedAt(new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }))

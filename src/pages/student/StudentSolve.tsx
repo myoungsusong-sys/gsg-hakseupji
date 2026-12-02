@@ -127,6 +127,7 @@ export default function StudentSolve() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ws?.id, exam?.minutes, exam?.closeAt, gate?.can])
 
+  const submittingRef = useRef(false)   // 제출 한 번만(아래 submit)
   const list = useMemo(() => {
     if (!ws) return []
     const m = new Map(problems.map(p => [p.id, p]))
@@ -447,7 +448,15 @@ export default function StudentSolve() {
   // (AI 1차 채점 파이프라인은 폐지 — 서술형은 자기채점으로 확정 저장한다. 2026-08-01)
 
   // auto=true — ⏱ 시험 시간이 다 됐을 때. 확인창 없이 그때까지 쓴 답으로 그대로 낸다.
+  // 🔴 12/02 점검: 채점을 기다리는 동안 제출을 또 누르면(또는 시간 종료 자동 제출과 겹치면) 기록이 두 건 생겼다 → 한 번만
   async function submit(auto = false) {
+    if (submittingRef.current) return
+    // 문제가 덜 불려 온 채로 내면 보이는 문항만 채점 기록이 된다 → 다 올 때까지 막는다(시간 종료 자동 제출은 그대로 낸다)
+    if (!auto && ws && list.length < ws.problemIds.length) { alert('문제를 아직 다 불러오지 못했어요. 잠시 뒤 다시 제출해 주세요.'); return }
+    submittingRef.current = true
+    try { await submit1(auto) } finally { submittingRef.current = false }
+  }
+  async function submit1(auto = false) {
     if (answered.length === 0) {
       // 🔴 2026-11-28: 시작 시각을 지우지 않고 나가면 이 기기에서 그 시험을 다시 못 열었다 → 지우고 나간다
       if (auto) { clearExamStart(ws!.id); alert('시험 시간이 끝났어요. 입력한 답이 없어 제출하지 않았습니다.'); nav('/student/worksheets', { replace: true }); return }

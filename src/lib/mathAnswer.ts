@@ -207,6 +207,8 @@ export function normMath(input: string): string {
   // ×는 피연산자 사이일 때만 곱셈 — 그 밖에는 "틀림 표시(✕)"이므로 건드리지 않는다
   t = t.replace(/(?<=[\d a-zπθ)])\s*[×✕]\s*(?=[\d a-zπθ(√])/gi, '*')
 
+  // 문제은행 대분수·분수 표기 — 2{2/3} = 2와 2/3, {26/5} = 26/5 (12/02 점검: 중괄호만 지워 2{2/3} 을 22/3 으로 읽었다 — 1,940문항)
+  t = t.replace(/(\d+)\s*\{\s*(\d+)\s*\/\s*(\d+)\s*\}/g, '($1+($2)/($3))').replace(/\{\s*([^{}/]+)\s*\/\s*([^{}/]+)\s*\}/g, '(($1)/($2))')
   // 대분수 — 학생이 "2 4/7" 처럼 띄어 쓴 것도 2+4/7 로 (공백 제거 전에 처리)
   t = t.replace(/(?<![\d.)])(\d+)\s+(\d+)\s*\/\s*(\d+)/g, '($1+($2)/($3))')
   // 지시문 접두어 제거 — "(위에서부터)3,5" · "(예)…" · "(순서대로)…"
@@ -471,16 +473,74 @@ function preClean(x: string): string {
   return t
 }
 
+/** 부등식을 뒤집어 쓴 꼴 — «-5<=x» ↔ «x>=-5». 부등호가 하나일 때만. */
+function flipIneq(v: string): string | null {
+  const m = /^([^<>≤≥=]+?)\s*(<=|>=|≤|≥|<|>)\s*([^<>≤≥=]+)$/.exec(v.trim())
+  if (!m) return null
+  const op = ({ '<': '>', '>': '<', '<=': '>=', '>=': '<=', '≤': '≥', '≥': '≤' } as Record<string, string>)[m[2]]
+  return `${m[3].trim()}${op}${m[1].trim()}`
+}
+
+/**
+ * 학생 답이 정답과 같은지 판정한다 — 정답의 표기 변형을 펼쳐 하나라도 맞으면 정답.
+ * 🔴 2026-12-02 점검: «정답 글자 그대로»는 다 맞는데 «학생이 실제로 치는 모양»이 오답이던 것들.
+ *  · 대괄호 낱말: 45[세]·[x=]5·[제]4[사분면]·2[시]42[분]31[초] → 값만(45·5·4) 써도, 낱말을 붙여(45세·x=5) 써도 정답 (약 5,860문항)
+ *  · «x=0또는x=2»(근이 둘)는 «x=0, x=2»와 같은 답 — 하나만 쓰면 오답 (296문항)
+ *  · «x>2ㅣ2<x»처럼 ㅣ 로 적은 대안은 한쪽만 써도 정답 · 맨 앞 @ 표시는 뗀다 · 부등식은 뒤집어 써도 정답
+ */
 export function mathEqual(correct: string, student: string): boolean {
-  correct = preClean(correct)
-  let sRaw = preClean(student)
+  // 맨 앞 @ = 문제은행의 «빈칸 순서대로» 표시(@8,33 = 8시 33분) — 떼고, 자리 순서대로 비교한다(33,8 은 오답)
+  const ordered = /^@/.test(preClean(correct))
+  let c = preClean(correct).replace(/^@\s*/, '')
+  let s = preClean(student).replace(/^@\s*/, '')
+  if (!c || !s) return false
+  // 근이 둘인 답: 문자=값 또는 문자=값 → 쉼표 나열 (학생이 «또는»으로 써도 같은 꼴로)
+  const ROOTS = /^[a-zA-Z]\s*=[^,]+(?:또는|혹은)\s*[a-zA-Z]\s*=/
+  if (ROOTS.test(c)) { c = c.replace(/\s*(?:또는|혹은)\s*/g, ', '); s = s.replace(/\s*(?:또는|혹은)\s*/g, ', ') }
+  const cands = new Set<string>()
+  for (const alt of c.includes('ㅣ') ? [c, ...c.split('ㅣ')] : [c]) {
+    const a = alt.trim(); if (!a) continue
+    cands.add(a)
+    // 숫자가 없는 대괄호(낱말·단위·x=)만 꼬리표로 본다 — [1, 3] 같은 구간·좌표는 건드리지 않는다
+    if (/\[[^\]\d]*\]/.test(a)) {
+      cands.add(a.replace(/\s*\[[^\]\d]*\]\s*/g, ' ').replace(/\s+,/g, ',').trim())
+      cands.add(a.replace(/\[([^\]\d]*)\]/g, '$1').trim())
+    }
+  }
+  const sFlip = flipIneq(s)
+  for (const cc of cands) {
+    if (!cc) continue
+    if (ordered) { if (orderedEq(cc, s)) return true; continue }
+    if (mathEqual1(cc, s) || (sFlip !== null && mathEqual1(cc, sFlip))) return true
+  }
+  return false
+}
+
+/** 자리 순서대로 비교 — 조각 수가 같고 같은 자리끼리 같아야 한다 */
+function orderedEq(correct: string, student: string): boolean {
+  const ct = splitTopComma(normMath(correct)), st = splitTopComma(normMath(student))
+  if (ct.length <= 1) return mathEqual1(correct, student)
+  return ct.length === st.length && ct.every((x, i) => tokenEq(x, st[i]) || labelEq(x, st[i]))
+}
+
+function mathEqual1(correct: string, student: string): boolean {
+  let sRaw = student
   if (!sRaw || !(correct ?? '').trim()) return false
+
+  // ○× 를 차례로 적는 답(«O, X, X, O») — 자리가 답이다. 순서를 바꾸면 오답, 쉼표 없이 «OXXO»로 써도 정답.
+  const ox = normMath(correct)
+  if (/^[OX](,[OX])+$/.test(ox)) {
+    return sRaw.replace(/[\s,]/g, '').replace(/[oοо○◯〇]/gi, 'O').replace(/[xχх×✕✗╳]/gi, 'X') === ox.replace(/,/g, '')
+  }
 
   // 보기 기호 답 — 정답이 ㄱㄴㄷ·㉠㉡·ⓐⓑ 낱글자 묶음이면(「ㄱ, ㄷ」) 쉼표·순서와 상관없이 고른 묶음이 같은지 본다.
   //   («ㄱㄷ»처럼 붙여 쓰거나 «ㄱ.ㄷ»처럼 써도 정답)
   const SYM = /[ㄱ-ㅎ㉠-㉭ⓐ-ⓩ]/g
   if (/^[ㄱ-ㅎ㉠-㉭ⓐ-ⓩ\s,·.]+$/.test(correct) && SYM.test(correct)) {
     if (!/^[ㄱ-ㅎ㉠-㉭ⓐ-ⓩ\s,·.]+$/.test(sRaw)) return false
+    // 정답 기호가 가나다 순이 아니면(㉢, ㉠, ㉡) 순서가 답이다 — 그 순서대로 써야 정답
+    const seq = (v: string) => (v.match(SYM) ?? []).join('')
+    if (seq(correct).length >= 3 && seq(correct) !== [...seq(correct)].sort().join('')) return seq(correct) === seq(sRaw)
     const key = (v: string) => [...new Set(v.match(SYM) ?? [])].sort().join('')
     return key(correct) === key(sRaw)
   }
@@ -491,6 +551,10 @@ export function mathEqual(correct: string, student: string): boolean {
   if (/^[①-⑩\s,·]+$/.test(cRaw) && /[①-⑩]/.test(cRaw)) {
     if (!/^[①-⑩0-9\s,·]+$/.test(sRaw)) return false
     const num = (v: string) => [...new Set((v.match(/[①-⑩]|\d+/g) ?? []).map(t => (/\d/.test(t) ? Number(t) : '①②③④⑤⑥⑦⑧⑨⑩'.indexOf(t) + 1)))].sort((a, b) => a - b).join(',')
+    // 정답 번호가 오름차순이 아니면(③,②,④,①,⑤) 순서 배열 문제다 — 그 순서대로 써야 정답
+    const ord = (v: string) => (v.match(/[①-⑩]|\d+/g) ?? []).map(t => (/\d/.test(t) ? Number(t) : '①②③④⑤⑥⑦⑧⑨⑩'.indexOf(t) + 1))
+    const co = ord(cRaw)
+    if (co.length >= 3 && co.some((x, i) => i > 0 && x < co[i - 1])) return co.join(',') === ord(sRaw).join(',')
     return num(cRaw) === num(sRaw)   // 학생이 «2, 4»처럼 숫자로 써도 같은 번호면 정답
   }
   // 번호가 다른 값과 섞인 답(«②, 200») — 번호를 숫자로 쳐도 같게 본다

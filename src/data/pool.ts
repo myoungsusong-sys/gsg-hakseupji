@@ -81,6 +81,7 @@ function toWanjaProblem(id: string, r: WanjaRaw): Problem {
 type Raw = [number, string, string | number, number, number, string, number, (string | 0)?]
 
 import { isImageAnswer } from './answerImage'
+import { isEssayAnswer } from '../lib/answers'
 
 const CIRCLED = ['①', '②', '③', '④', '⑤']
 function choiceAnswer(a: string): string {
@@ -117,6 +118,24 @@ function toProblem(id: string, r: Raw, host = 'freewheelin-contents.mathflat.com
   }
 }
 
+// 🔴 2026-12-02 점검: 생명과학·화학 사이언스플랫 문항은 공개 그림 서버가 403 — 문제도 해설도 안 보였다(생명 2,601 · 화학 1,575문항).
+//    그림은 이미 앱 안에 실려 있다(figs/sf-sci-<과정>/q<번호>.png · s<번호>.png) → 그쪽을 쓴다. 앱에 없는 몇 문항은 출제에서 뺀다.
+const LOCAL_SCI_MISSING: Record<string, Set<number>> = {
+  'h-bio': new Set([34308, 34684, 34707, 34712, 34713, 34728, 34758, 34908, 34934, 34935, 34946, 34954, 34976, 34985, 34991, 35005, 35007, 35009, 35010, 35020, 35022, 35045, 35056, 35206, 35222, 35232, 35244, 35264, 35522, 36129, 36135, 36141, 36147, 36150, 36158, 36169, 36171, 36184, 36199, 36208, 36218, 36230, 36239, 36240, 36253, 36257, 36258]),
+  'h-chem': new Set([33164, 33165, 33194, 33197, 33198, 33406, 33411, 33421, 33430, 33431, 33439, 33457, 33460, 33472, 33481, 33487, 33488, 33492, 33496, 33498, 33511, 33517, 33528, 33549, 33550, 33576, 33840, 33921, 33984, 34012, 34013, 34014, 34024, 34182, 34197, 34205, 34209, 34210, 34212, 34217, 34220, 34229, 34232, 34246, 34264, 34271]),
+}
+function localSciFig(course: string, p: Problem): Problem {
+  const miss = LOCAL_SCI_MISSING[course]
+  const m = miss && /^https:\/\/scienceflat-contents\.scienceflat\.com\/problem\/(\d+)\//.exec(p.imageUrl ?? '')
+  if (!m) return p
+  if (miss.has(Number(m[1]))) return { ...p, noAnswer: true }
+  const dir = `${import.meta.env.BASE_URL}figs/sf-sci-${course}/`
+  const imgAns = /^https:\/\/scienceflat-contents\./.test(p.answer)   // 그림 정답도 같은 서버라 안 열린다 → 해설 그림을 보고 스스로 채점
+  return { ...p, imageUrl: `${dir}q${m[1]}.png`, solution: `${dir}s${m[1]}.png`, ...(imgAns ? { answer: '', selfGrade: true } : {}) }
+}
+
+/** 방금 받기에 실패한 과정(네트워크·서버 오류) — 다시 받기에 성공하면 지워진다 */
+export const poolFailed = new Set<string>()
 const cache = new Map<string, Problem[]>()
 const inflight = new Map<string, Promise<Problem[]>>()
 
@@ -127,6 +146,10 @@ const inflight = new Map<string, Promise<Problem[]>>()
  *  기계가 글자 대조하면 뜻이 같아도 오답이라, 정답을 보여 주고 학생이 스스로 ○/✕ 하게 돌린다. («A 또는 B» 꼴 단답은 그대로 기계 채점) */
 export function isSentenceAnswer(answer: unknown): boolean {
   const a = String(answer ?? '').trim()
+  // 교재 화면이 이미 쓰는 서술형 판정(예시 답안·«… 등»·서술어미)과 소문항 묶음 «(1) … (2) …»도 같이 본다 —
+  // 승강제·학습지·다시 풀기는 이 판정을 안 써서 한 칸에 글자 그대로 대조했다(12/02 학생 쪽 점검, 약 1,200문항)
+  if (isEssayAnswer(a)) return true
+  if (/^\(?1\)\s*\S[\s\S]*\(2\)\s*\S/.test(a) && /[가-힣A-Za-z]/.test(a)) return true
   if (a.length < 12 || /또는|혹은/.test(a) || /^https?:|^\//.test(a)) return false
   if (!/[가-힣]{2,}\s+[가-힣]{2,}\s+\S*[가-힣]{2,}/.test(a)) return false
   return /(다|요|까|니|오|음|함|임)[.?!]?$/.test(a) || /[가-힣][.?!]\s+\S/.test(a)
@@ -148,6 +171,7 @@ export function loadPool(course: string): Promise<Problem[]> {
   if (hit) return Promise.resolve(hit)
   let p = inflight.get(course)
   if (!p) {
+    poolFailed.delete(course)
     p = fetch(`${import.meta.env.BASE_URL}pool-${course}.json`)
       .then(r => { if (!r.ok) throw new Error('pool ' + course + ' ' + r.status); return r.json() })
       .then((d: Record<string, Raw | WanjaRaw>) => {
@@ -160,9 +184,10 @@ export function loadPool(course: string): Promise<Problem[]> {
             // 키 정규화: 'mf' 접두 통일 (기존 학습지 problemIds가 mf<pid> 형식)
             : toProblem(k.startsWith('mf') ? k : 'mf' + k, r as Raw, host))
         // 12/02 점검: 정답이 문장인 주관식(과학 서술 등 약 900문항)은 스스로 채점으로
-        return arr.map(p => (p.kind !== '객관식' && !p.selfGrade && isSentenceAnswer(p.answer) ? { ...p, selfGrade: true } : p))
+        return arr.map(p => localSciFig(course, p)).map(p => (p.kind !== '객관식' && !p.selfGrade && isSentenceAnswer(p.answer) ? { ...p, selfGrade: true } : p))
       })
-      .catch(err => { inflight.delete(course); console.warn('pool', course, String(err).slice(0, 80)); return [] as Problem[] })
+      // 12/02 점검: 와이파이가 잠깐 끊겨 못 받은 것(파일 없음 404 는 정상)을 «0문항»으로 굳히지 않게 표시해 둔다 — 아래에서 캐시하지 않고, store 가 다시 받는다
+      .catch(err => { inflight.delete(course); if (!/ 404$/.test(String((err as Error)?.message ?? ''))) poolFailed.add(course); console.warn('pool', course, String(err).slice(0, 80)); return [] as Problem[] })
       // 🆕 자체 생성 문항 — public/gen-<course>.json (Problem 객체 배열, custom:true). 없으면(404) 조용히 넘어간다.
       //    2026-09-04: 유형마다 새로 지은 문제(정답을 독립 풀이자 2명이 교차검증한 것만)를 여기로 넣는다.
       //    문항 권리가 우리 것이라 어디에 내놔도 되는 풀이다.
@@ -175,7 +200,7 @@ export function loadPool(course: string): Promise<Problem[]> {
             // 🔴 2026-10-28 명수쌤 «족보닷컴 넣지 말고» — 출처 «족보닷컴»은 학생 결과·문제은행 화면에 보이므로 «내신 기출»로 바꿔 싣는다
             for (const q of gen) if (q && q.id && !seen.has(q.id)) arr.push(fixGen({ ...q, custom: true, source: (q.source || '자체 생성').replace(/족보닷컴/g, '내신 기출') }))
           }
-        } catch { /* 생성 파일이 없거나 깨져도 기본 풀은 그대로 */ }
+        } catch { poolFailed.add(course) /* 생성 파일이 없거나 깨져도 기본 풀은 그대로 */ }
         // 🪜 승강제 쌍둥이(유사문항) 별도 파일 — 족보 과정(zb-)은 gen-<과정>.json 을 맥북에어 zb_emit.py 가 통째로 다시 써서
         //    거기에 섞으면 지워진다. 그래서 gen-<과정>-twin.json 을 따로 두고 함께 읽는다(2026-10-28 명수쌤 «문제 부족하지 않게 채워줘» · «넣어»).
         if (course.startsWith('zb-')) {
@@ -186,7 +211,7 @@ export function loadPool(course: string): Promise<Problem[]> {
               const seen = new Set(arr.map(p => p.id))
               for (const q of tw) if (q && q.id && !seen.has(q.id)) arr.push(fixGen({ ...q, custom: true, source: q.source || '자체 생성' }))
             }
-          } catch { /* 쌍둥이 파일이 없어도 그대로 */ }
+          } catch { poolFailed.add(course) /* 쌍둥이 파일이 없어도 그대로 */ }
         }
         // 🪜 승강제 빈틈 채우기(유사 문항) — 모든 과정 공통 gen-<과정>-fill.json. 문항이 모자라거나 층이 3개 미만인 유형을
         //    매쓰플랫·족보·exam4you 등 기존 문항을 기준으로 새로 지어 검산한 것만 싣는다(2026-10-29 명수쌤 «빈틈없이 채워줘»).
@@ -197,7 +222,8 @@ export function loadPool(course: string): Promise<Problem[]> {
             const seen = new Set(arr.map(p => p.id))
             for (const q of fl) if (q && q.id && !seen.has(q.id)) arr.push(fixGen({ ...q, custom: true, source: q.source || '유사 문항' }))
           }
-        } catch { /* 채우기 파일이 없어도 그대로 */ }
+        } catch { poolFailed.add(course) /* 채우기 파일이 없어도 그대로 */ }
+        if (poolFailed.has(course)) { inflight.delete(course); return arr }   // 못 받은 채로는 굳히지 않는다
         cache.set(course, arr)
         return arr
       })
