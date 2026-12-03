@@ -21,7 +21,7 @@ export function isTeacherAccountEmail(email: string | null | undefined): boolean
 // 원장 메일 목록은 api/diagnose.ts CHAT_ALLOWED 와 같은 값에서 시작했다. 명수쌤이 Supabase 사용자
 // 목록과 맞춰 본 뒤 STAFF_GATE_ON 을 true 로 켠다(목록에 빠진 원장이 잠기지 않게 그 전까지는 끔).
 export const OWNER_EMAILS: readonly string[] = ['annals@hanmail.net', 'azzico77@naver.com', 'azzico@naver.com']
-export const STAFF_GATE_ON = false
+export const STAFF_GATE_ON = true   // 12/03 명수쌤 «셋뿐, 켜»
 export function isStaffEmail(email: string | null | undefined): boolean {
   const e = (email ?? '').trim().toLowerCase()
   return !!e && (isTeacherAccountEmail(e) || OWNER_EMAILS.includes(e))
