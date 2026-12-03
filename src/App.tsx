@@ -263,6 +263,8 @@ function TeacherGate() {
         <div className="w-full max-w-sm rounded-2xl border border-line bg-white p-8 text-center shadow-sm">
           <p className="text-base font-semibold text-ink">선생님 명단에 없는 계정입니다.</p>
           <p className="mt-2 text-sm text-ink2">원장님께 선생님 계정을 받아 다시 로그인해 주세요.</p>
+          {/* 12/03 최승복 선생님: 어떤 메일로 들어왔는지 알아야 원장이 명단(로그인 이메일 칸)에 이어 줄 수 있다 */}
+          <p className="mt-3 break-all rounded-lg bg-paper px-3 py-2 text-xs text-ink2">지금 로그인한 계정: <b className="text-ink">{email}</b><br />이 화면을 원장님께 보내 주시면 명단에 이어 드립니다.</p>
           <button onClick={() => { void signOut() }} className="mt-5 rounded-lg bg-pine px-4 py-2 text-sm font-semibold text-white">다른 계정으로 로그인</button>
         </div>
       </div>
