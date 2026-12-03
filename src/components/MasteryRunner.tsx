@@ -356,7 +356,7 @@ export default function MasteryRunner({
   if (needChoice) {
     const repFloor = Math.min(2, top) as MasteryState['floor']
     return (
-      <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade}>
+      <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade} onBlank={onBlank}>
         <div className="py-6 text-center">
           <p className="text-base font-black text-pine-dark">어떻게 시작할까요?</p>
           <div className="mx-auto mt-4 flex max-w-sm flex-col gap-3">

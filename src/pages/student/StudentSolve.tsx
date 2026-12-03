@@ -896,7 +896,9 @@ export default function StudentSolve() {
             <div className="grow-0" />
             {!isMachineGradable(p) ? (
               /* 서술형 등 기계채점 불가 — 모범답안 열람 후 스스로 ○/✕/? (자기채점) */
-              <WsSelfCheck key={p.id} p={p} value={cur} showAnswer={cfg.showAnswer !== false}
+              /* 🩹 12/04: 서술형 칸에 trim 한 cur 를 넘겨 띄어쓰기를 치는 순간 지워졌다(«기획안에 영상…» → «기획안에영상…»).
+                 빠른채점 칸·대분수 칸처럼 날 값을 넘긴다 — 채점·AI 에는 WsSelfCheck 가 trim 해서 보낸다 */
+              <WsSelfCheck key={p.id} p={p} value={answers[pid] ?? ''} showAnswer={cfg.showAnswer !== false}
                 aiOn={cfg.aiGrade ?? true}
                 ai={aiMarks[p.id]} onGraded={m => setAiMarks(s => ({ ...s, [p.id]: m }))}
                 onMark={m => setAnswer(p.id, m ? SELF_PREFIX + m : '')}
