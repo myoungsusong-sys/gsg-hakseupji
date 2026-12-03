@@ -13,21 +13,19 @@ const entryParam = (k: string) => {
 }
 
 export default function Login() {
-  const { signIn, signUp } = useAuth()
+  const { signIn } = useAuth()
   const fromMgmt = !!entryParam('mgmt')
   const mgmtName = (entryParam('name') ?? '').slice(0, 20)
   const [role, setRole] = useState<'teacher' | 'student'>(fromMgmt ? 'student' : 'teacher')
-  const [mode, setMode] = useState<'in' | 'up'>('in')
   const [email, setEmail] = useState('')
   const [sid, setSid] = useState('')          // 학생 아이디(출결번호)
   const [pw, setPw] = useState('')
   const [err, setErr] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [info, setInfo] = useState<string | null>(null)
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
-    setErr(null); setInfo(null); setBusy(true)
+    setErr(null); setBusy(true)
     let msg: string | null
     if (role === 'student') {
       msg = await signIn(studentEmailOf(sid), pw)
@@ -35,15 +33,14 @@ export default function Login() {
       // 강사 로그인 편의: @ 없이 아이디만 입력하면 강사 계정 이메일로 변환 (원장 이메일은 @ 포함)
       const id = email.trim()
       const loginEmail = id.includes('@') ? id : teacherEmailOf(id)
-      msg = mode === 'in' ? await signIn(loginEmail, pw) : await signUp(email, pw)
+      msg = await signIn(loginEmail, pw)
     }
     setBusy(false)
     if (msg) { setErr(translate(msg, role)); return }
-    if (role === 'teacher' && mode === 'up') setInfo('계정이 만들어졌습니다. 이메일 인증이 필요할 수 있어요. 로그인해 주세요.')
   }
 
   function switchRole(r: 'teacher' | 'student') {
-    setRole(r); setErr(null); setInfo(null)
+    setRole(r); setErr(null)
   }
 
   return (
@@ -53,7 +50,7 @@ export default function Login() {
           <BrandLogo />
         </div>
         <p className="mb-4 text-sm text-ink2">
-          {role === 'student' ? '학생 로그인' : (mode === 'in' ? '로그인' : '계정 만들기')}
+          {role === 'student' ? '학생 로그인' : '로그인'}
         </p>
 
         {/* 관리앱 [채점하러 가기]로 넘어온 학생 안내 — 이 태블릿에서 처음 한 번만 로그인하면 된다 */}
@@ -83,32 +80,24 @@ export default function Login() {
             // 🔴 type="email" 이면 안 된다 (2026-08-21). submit 은 «@ 없으면 강사 아이디»로
             //    변환하게 돼 있는데(위 submit 참고), 입력칸이 email 이라 **브라우저가 그 전에 막았다**.
             //    강사가 아이디만 넣으면 "parksw에 '@'가 없습니다"가 떠서 로그인 자체가 불가능했다.
-            //    계정 만들기(mode==='up')는 진짜 이메일이 필요하므로 그때만 email 로 검사한다.
-            <input type={mode === 'up' ? 'email' : 'text'} required value={email}
+            <input type="text" required value={email}
               onChange={e => setEmail(e.target.value)} autoComplete="username"
-              placeholder={mode === 'up' ? '이메일' : '아이디 또는 이메일'}
+              placeholder="아이디 또는 이메일"
               autoCapitalize="off" autoCorrect="off" spellCheck={false}
               className="rounded-lg border border-line px-3 py-2.5 outline-none focus:border-pine" />
           )}
           <input type="password" required value={pw} onChange={e => setPw(e.target.value)}
-            placeholder="비밀번호" autoComplete={role === 'teacher' && mode === 'up' ? 'new-password' : 'current-password'}
+            placeholder="비밀번호" autoComplete="current-password"
             className="rounded-lg border border-line px-3 py-2.5 outline-none focus:border-pine" />
           {err && <p className="text-sm text-clay">{err}</p>}
-          {info && <p className="text-sm text-pine-dark">{info}</p>}
           <button disabled={busy} type="submit"
             className="rounded-lg bg-pine py-3 font-bold text-paper transition enabled:hover:bg-pine-dark disabled:opacity-50">
-            {busy ? '처리 중…' : (role === 'student' || mode === 'in' ? '로그인' : '계정 만들기')}
+            {busy ? '처리 중…' : '로그인'}
           </button>
         </form>
 
         {role === 'teacher' ? (
-          <>
-            <button onClick={() => { setMode(m => m === 'in' ? 'up' : 'in'); setErr(null); setInfo(null) }}
-              className="mt-4 w-full text-center text-sm text-ink2 hover:text-pine">
-              {mode === 'in' ? '계정이 없으신가요? 계정 만들기' : '이미 계정이 있으신가요? 로그인'}
-            </button>
-            <p className="mt-5 text-center text-xs text-ink2">학원관리앱과 같은 계정으로 로그인할 수 있습니다.</p>
-          </>
+          <p className="mt-5 text-center text-xs text-ink2">선생님 계정은 원장님이 만들어 드립니다. 학원관리앱과 같은 계정으로 로그인할 수 있습니다.</p>
         ) : (
           <p className="mt-5 text-center text-xs text-ink2">아이디·비밀번호는 선생님께 받은 것을 사용해요.</p>
         )}

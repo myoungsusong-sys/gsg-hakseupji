@@ -22,6 +22,9 @@ export async function signUpAccountClient(email: string, password: string): Prom
   const tmp = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
   const { data, error } = await tmp.auth.signUp({ email, password })
   if (error) {
+    // 12/03 보안 1단계: 공개 가입을 끄면 이 우회로는 닫힌다 — 서버 발급이 고쳐져야 한다
+    if (/signups? not allowed|signup.*disabled/i.test(error.message))
+      return { ok: false, text: '지금은 계정을 만들 수 없어요. 잠시 뒤 다시 해 보시고, 계속 안 되면 원장님께 알려 주세요.' }
     if (/already registered|already been registered/i.test(error.message))
       return { ok: false, text: '이미 이 아이디로 계정이 있어요. 로그인이 안 되면 비밀번호 초기화가 필요합니다(서버 키 설정 후 가능).' }
     return { ok: false, text: error.message.slice(0, 160) }

@@ -7,7 +7,6 @@ interface AuthState {
   ready: boolean
   session: Session | null
   signIn: (email: string, pw: string) => Promise<string | null>   // null=성공, string=에러메시지
-  signUp: (email: string, pw: string) => Promise<string | null>
   signOut: () => Promise<void>
   email: string | null
 }
@@ -32,11 +31,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signIn: async (email, pw) => {
       if (!supabase) return null
       const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: pw })
-      return error ? error.message : null
-    },
-    signUp: async (email, pw) => {
-      if (!supabase) return null
-      const { error } = await supabase.auth.signUp({ email: email.trim(), password: pw })
       return error ? error.message : null
     },
     signOut: async () => { await supabase?.auth.signOut() },

@@ -3,7 +3,7 @@ import { HashRouter, Navigate, Outlet, Route, Routes, useNavigate } from 'react-
 import { StoreProvider, useStore } from './lib/store'
 import { SUPABASE_ON } from './lib/supabase'
 import { AuthProvider, useAuth } from './lib/auth'
-import { getLocalStudentId, setLocalStudentId, isStudentEmail, MGMT_KEY, isTeacherAccountEmail } from './lib/role'
+import { getLocalStudentId, setLocalStudentId, isStudentEmail, MGMT_KEY, isTeacherAccountEmail, isStaffEmail, STAFF_GATE_ON } from './lib/role'
 import Login from './pages/Login'
 import StudentShell from './pages/student/StudentShell'
 import StudentLocalLogin from './pages/student/StudentLocalLogin'
@@ -245,8 +245,20 @@ function Home() {
 }
 
 function TeacherGate() {
-  const { email } = useAuth()
+  const { email, signOut } = useAuth()
   const studentMode = SUPABASE_ON ? isStudentEmail(email) : !!getLocalStudentId()
   if (studentMode) return <Navigate to="/student" replace />
+  // 12/03 보안 1단계: 명단에 없는 계정은 선생님 화면에 못 들어간다
+  if (SUPABASE_ON && STAFF_GATE_ON && email && !isStaffEmail(email)) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-paper p-6">
+        <div className="w-full max-w-sm rounded-2xl border border-line bg-white p-8 text-center shadow-sm">
+          <p className="text-base font-semibold text-ink">선생님 명단에 없는 계정입니다.</p>
+          <p className="mt-2 text-sm text-ink2">원장님께 선생님 계정을 받아 다시 로그인해 주세요.</p>
+          <button onClick={() => { void signOut() }} className="mt-5 rounded-lg bg-pine px-4 py-2 text-sm font-semibold text-white">다른 계정으로 로그인</button>
+        </div>
+      </div>
+    )
+  }
   return <Outlet />
 }

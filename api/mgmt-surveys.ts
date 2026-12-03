@@ -22,6 +22,8 @@ export default async function handler(req: any, res: any) {
     const admin = createClient(SUPABASE_URL, key, { auth: { persistSession: false } })
     const { data: who, error: uerr } = await admin.auth.getUser(token)
     if (uerr || !who?.user) { res.status(401).json({ error: '세션이 만료되었습니다. 다시 로그인해 주세요.' }); return }
+    // 12/03 보안 1단계: 학생 계정으로는 관리앱 자료를 받을 수 없다
+    if (String(who.user.email ?? '').toLowerCase().endsWith('@student.gsg.app')) { res.status(403).json({ error: '선생님 계정만 쓸 수 있습니다.' }); return }
 
     const { data, error } = await admin.from('surveys')
       .select('date, scores')
