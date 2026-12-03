@@ -35,7 +35,7 @@ type WrongStage = 'tag' | 'hint' | 'steps' | 'solo'
 /** 힌트 한 단계 — 풀이 **첫 문장**(정답 값이 들어 있으면 쓰지 않는다), 없으면 이 유형 개념 빈칸 문장, 그것도 없으면 일반 안내.
  *  🔴 2026-11-23 화면 검수: 예전엔 «풀이 첫 줄»을 통째로 써서, 풀이가 한 줄짜리면 «…가장 큰 수는 9» 처럼 정답이 힌트에 샜다.
  *     객관식은 정답이 ⑤ 라 문자열 비교로는 못 잡았다 → 보기 글(9)로 바꿔 숫자 경계까지 보고 거른다. */
-const CIRCLED = '①②③④⑤⑥⑦⑧⑨'
+const CIRCLED = '①②③④⑤⑥⑦⑧⑨⑩'   // 12/04 codex 검수: ⑩ 정답 보기 값도 거른다
 const normMath = (x: string) => x.replace(/\$/g, '').replace(/\\[a-zA-Z]+/g, '').replace(/[{}\s]/g, '')
 function answerValues(p: Problem): string[] {
   const ans = String(p.answer ?? '').trim()
@@ -49,7 +49,7 @@ function leaksAnswer(sentence: string, vals: string[]): boolean {
   const s = normMath(sentence)
   return vals.some((v) => {
     // 숫자 답은 «식의 한 조각»(9+□, 2×9)이면 정답 노출로 보지 않는다 — «…는 9이다»·«=9» 처럼 결론 자리일 때만
-    if (/^-?\d+(\.\d+)?$/.test(v)) return new RegExp(`(^|[^0-9.+\\-×÷*/^(])${v.replace('.', '\\.')}(?![0-9.+\\-×÷*/^□a-zA-Z(])`).test(s)
+    if (/^-?\d+(\.\d+)?$/.test(v)) return new RegExp(`(^|[^0-9.+\\-×÷*/^(])${v.replace('.', '\\.')}(?![0-9+\\-×÷*/^□a-zA-Z(]|\\.\\d)`).test(s)
     return s.includes(v)
   })
 }
