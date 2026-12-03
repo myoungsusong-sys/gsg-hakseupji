@@ -379,7 +379,7 @@ export const REVIEW_PER_DAY = 150        // 검수 봇 하루 확정·보류 건
 const CAP_PREFIX = 'aicap_'              // src/lib/backend.ts 가 설정 불러오기에서 뺀다
 export type CapKind = 'grade' | 'review'
 export type CapStop = { at: string; kind: CapKind; cap: 'run' | 'day'; used: number; limit: number; where: Record<string, unknown> }
-export type CapRow = { day: string; rev: number; grade: number; review: number; last?: Partial<Record<CapKind, Record<string, unknown>>>; stops: CapStop[] }
+export type CapRow = { day: string; rev: number; grade: number; review: number; last?: Partial<Record<CapKind, Record<string, unknown>>>; stops: CapStop[]; shapeFails?: ShapeFail[] }
 
 /** 한국 날짜(YYYY-MM-DD) — 하루 상한은 한국 자정에 새로 센다 */
 export function kstDay(ms = Date.now()): string { return new Date(ms + 9 * 3600e3).toISOString().slice(0, 10) }
@@ -450,6 +450,36 @@ export async function capStop(kind: CapKind, e: AiCapError, where: Record<string
   const day = kstDay()
   const stop: CapStop = { at: new Date().toISOString(), kind, cap: e.cap, used: e.used, limit: e.limit, where }
   await capUpdate(day, (row) => capWithStop(row && row.day === day ? row : { day, rev: 0, grade: 0, review: 0, stops: [] }, stop))
+}
+// ══ AI 채점 응답 틀 검사 (2026-12-04 · 유튜브 조사 반영 «써밋온 빈칸 채우기·교재») ════════════════
+// 저장하기 전에 AI 답이 고정 틀에 맞는지 본다. 하나라도 어긋나면 점수를 돌려주지 않고(=저장 안 됨)
+// hold:'checking' 으로 돌려 선생님 «확인 중» 대기에 남긴다. 어긋난 이유는 aicap_<날짜> 줄의 shapeFails 에 남는다.
+//  ① verdict 는 true(맞힘)·false(틀림)·null(판단 불가) 셋 중 하나 — 빠졌거나 "yes"·1 같은 값이면 위반
+//  ② reason(«왜 이렇게 채점했는지»)은 빈칸이 아닌 글 한 줄 이상
+//  ③ 배점 기준표로 채점할 때 score 는 숫자(유한·정수)이고 0~만점 안 — 문자 "4"·7/6점·-1·NaN 은 위반(예전엔 조용히 잘라 넣었다)
+export const SHAPE_FAIL_KEEP = 50        // 하루 기록 줄에 남기는 틀 위반 수(최근 것부터)
+export type ShapeFail = { at: string; why: string[]; where: Record<string, unknown> }
+export function checkGradeShape(j: any, maxScore: number | null): string[] {
+  const why: string[] = []
+  if (!j || typeof j !== 'object' || Array.isArray(j)) return ['응답이 JSON 객체가 아님']
+  if (!('verdict' in j) || !(j.verdict === true || j.verdict === false || j.verdict === null))
+    why.push(`판정 값이 맞힘·틀림·판단 불가 셋 중 하나가 아님(${JSON.stringify(j.verdict) ?? '없음'})`)
+  if (typeof j.reason !== 'string' || !j.reason.trim()) why.push('채점 이유 한 줄이 없음')
+  if (maxScore != null) {
+    const sc = j.score
+    if (typeof sc !== 'number' || !Number.isFinite(sc)) why.push(`점수가 숫자가 아님(${JSON.stringify(sc) ?? '없음'})`)
+    else if (!Number.isInteger(sc)) why.push(`점수가 정수가 아님(${sc})`)
+    else if (sc < 0 || sc > maxScore) why.push(`점수가 배점 범위 0~${maxScore} 밖(${sc})`)
+  }
+  return why
+}
+export function withShapeFail(row: CapRow | null, day: string, f: ShapeFail): CapRow {
+  const cur: CapRow = row && row.day === day ? row : { day, rev: 0, grade: 0, review: 0, stops: [] }
+  return { ...cur, rev: (Number(cur.rev) || 0) + 1, shapeFails: [...(cur.shapeFails ?? []), f].slice(-SHAPE_FAIL_KEEP) }
+}
+export async function shapeLog(why: string[], where: Record<string, unknown>): Promise<void> {
+  const day = kstDay()
+  try { await capUpdate(day, (row) => withShapeFail(row, day, { at: new Date().toISOString(), why, where })) } catch { /* 기록 실패가 채점을 막지 않는다 */ }
 }
 export async function capRead(): Promise<CapRow | null> {
   const day = kstDay(), id = CAP_PREFIX + day
@@ -657,6 +687,18 @@ export default async function handler(req: any, res: any) {
     let out: any = null
     let seen: { key?: string; student?: string } = {}
     const j0 = parseJsonLoose(text)
+    // 🧱 틀 검사 — 어긋나면 점수 없이 «확인 중»으로 돌린다(저장 전에 거른다)
+    if (j0) {
+      const why = checkGradeShape(j0, useR ? rb!.maxScore : null)
+      if (why.length) {
+        const where = { stage, calls: usage.calls, rubric: useR ? rb!.maxScore : null, problem: String(problemText ?? problemImageUrl ?? '').slice(0, 60), raw: text.slice(0, 200) }
+        await shapeLog(why, where)
+        res.status(200).json({ hold: 'checking', verdict: null, confidence: 'low',
+          reason: 'AI 답이 채점 틀에 맞지 않아 점수를 넣지 않았습니다 — 선생님 확인 중: ' + why.join(' · '), shapeFail: why,
+          ...(testRun ? { _raw: text.slice(0, 800) } : {}) })
+        return
+      }
+    }
     if (j0) {
       try {
         const j = j0
@@ -668,7 +710,7 @@ export default async function handler(req: any, res: any) {
         }
         if (useR) {
           const max = rb!.maxScore
-          let score = Math.max(0, Math.min(max, Math.round(Number(j.score) || 0)))
+          let score = j.score as number   // 틀 검사를 통과했으니 0~max 정수
           const got: number[] = Array.isArray(j.got) ? j.got.map((n: any) => Math.round(Number(n) || 0)) : []
           // got 이 기준과 길이가 다르거나 합이 score 와 안 맞으면 got 만 버린다(어느 쪽이 틀렸는지 모른다)
           const okGot = got.length === rb!.criteria.length
@@ -771,6 +813,12 @@ async function reviewHandler(req: any, res: any) {
       const next: any = { ...r, claudeReview: { at, action, note, ...(r.score != null ? { prevScore: r.score } : {}) } }
       if (action !== 'teacher') {
         if (action === 'fix') {
+          // 🧱 검수 봇 고침도 같은 틀로 — 점수는 숫자·배점 안, 고친 이유 한 줄. 어긋나면 확정하지 않고 «확인 중» 그대로
+          const why = checkGradeShape({ verdict: null, reason: note, ...(r.maxScore != null && body.score != null ? { score: body.score } : {}) }, r.maxScore ?? null)
+          if (why.length) {
+            await shapeLog(why, { stage: 'review-fix', gId: String(gId), rIdx: Number(rIdx) })
+            res.status(422).json({ error: '검수 고침이 틀에 맞지 않아 확정하지 않았습니다(확인 중 그대로): ' + why.join(' · '), hold: 'checking', shapeFail: why }); return
+          }
           if (r.maxScore != null && body.score != null) next.score = Math.max(0, Math.min(r.maxScore, Math.round(Number(body.score))))
           if (body.feedback) { next.feedback = String(body.feedback).slice(0, 1200); next.feedbackBy = 'claude' }
           if (Array.isArray(body.got) && Array.isArray(r.criteria) && body.got.length === r.criteria.length)

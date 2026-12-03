@@ -45,6 +45,12 @@ export interface AiVerdict {
   rubric?: Omit<Rubric, 'id' | 'at' | 'by'>   // 이번에 새로 만들어진 루브릭 → 캐시에 저장한다
 }
 
+/** 서버가 AI 답을 틀 검사에서 걸러 «확인 중»으로 돌렸을 때 — 점수는 저장하지 않는다 */
+export class AiHoldError extends Error {
+  reason: string; why: string[]
+  constructor(reason: string, why: string[]) { super(reason || 'AI 답 틀 검사 불통과'); this.reason = reason; this.why = why }
+}
+
 export async function requestAiGrade(
   p: Problem, studentAnswer: string, workImg?: string,
   opt?: { wantRubric?: boolean; rubric?: { maxScore: number; criteria: { text: string; weight: number }[]; answer?: string } },
@@ -69,6 +75,8 @@ export async function requestAiGrade(
   })
   if (!r.ok) throw new Error(`ai-grade ${r.status}`)
   const j = await r.json()
+  // 🧱 서버 틀 검사 불통과(2026-12-04) — 점수를 쓰지 않고 «확인 중»으로 넘긴다
+  if (j.hold === 'checking') throw new AiHoldError(String(j.reason ?? ''), Array.isArray(j.shapeFail) ? j.shapeFail.map(String) : [])
   return {
     verdict: j.verdict === true ? true : j.verdict === false ? false : null,
     reason: String(j.reason ?? ''),

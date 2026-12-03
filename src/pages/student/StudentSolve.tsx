@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import type { GradeResult, Grading, Problem, Worksheet } from '../../types'
 import { useStore, uid } from '../../lib/store'
-import { gradeWithRubric, isMachineGradable, requestAiQuiz, type AiQuiz } from '../../lib/aiGrade'
+import { AiHoldError, gradeWithRubric, isMachineGradable, requestAiQuiz, type AiQuiz } from '../../lib/aiGrade'
 import * as pencil from '../../lib/pencilSound'
 
 // 서술형 즉시채점 결과 — AI 판정 + 확인용 객관식을 맞혔는지
@@ -514,7 +514,10 @@ export default function StudentSolve() {
           ai = { verdict: v.verdict, reason: v.reason, confidence: v.confidence, at: new Date().toISOString() }
           sc = { score: v.score, maxScore: v.maxScore, criteria: v.criteria,
                  feedback: v.feedback, feedbackBy: v.feedback ? 'ai' : undefined, rubricAt }
-        } catch { /* AI 실패 — 판정 없이 선생님 승인 대기로 */ }
+        } catch (e) {
+          /* AI 실패 — 판정 없이 선생님 승인 대기로. 틀 검사 불통과면 점수 없이 이유만 남겨 «확인 중» */
+          if (e instanceof AiHoldError) ai = { verdict: null, reason: e.reason, confidence: 'low', at: new Date().toISOString() }
+        }
         results.push({
           itemId: q.id, typeId: q.typeId, studentAnswer: a, workImg, sec,
           // 🔴 correct 의 의미는 그대로다 — 만점일 때만 true. 부분점수는 score 로만 표시한다
@@ -1064,7 +1067,8 @@ function WsSelfCheckOpen({ p, value, onMark, onText, ai, onGraded, showAnswer = 
       setRevealed(true)
       if (v.verdict === false) await openQuiz()
     } catch (e) {
-      setErr(e instanceof Error && /402/.test(e.message) ? 'AI 크레딧이 부족해요. 선생님께 알려주세요.' : 'AI 채점이 안 됐어요. 잠시 뒤 다시 눌러주세요.')
+      setErr(e instanceof AiHoldError ? 'AI 채점 결과가 이상해서 선생님이 확인 중이에요. 제출하면 선생님이 채점해 주십니다.'
+        : e instanceof Error && /402/.test(e.message) ? 'AI 크레딧이 부족해요. 선생님께 알려주세요.' : 'AI 채점이 안 됐어요. 잠시 뒤 다시 눌러주세요.')
     } finally { setGrading(false) }
   }
 
