@@ -3,7 +3,7 @@ import { HashRouter, Navigate, Outlet, Route, Routes, useNavigate } from 'react-
 import { StoreProvider, useStore } from './lib/store'
 import { SUPABASE_ON } from './lib/supabase'
 import { AuthProvider, useAuth } from './lib/auth'
-import { getLocalStudentId, setLocalStudentId, isStudentEmail, MGMT_KEY, isTeacherAccountEmail, isStaffEmail, STAFF_GATE_ON } from './lib/role'
+import { getLocalStudentId, setLocalStudentId, isStudentEmail, MGMT_KEY, isTeacherAccountEmail, isStaffEmail, STAFF_GATE_ON, teacherByEmail } from './lib/role'
 import Login from './pages/Login'
 import StudentShell from './pages/student/StudentShell'
 import StudentLocalLogin from './pages/student/StudentLocalLogin'
@@ -246,10 +246,18 @@ function Home() {
 
 function TeacherGate() {
   const { email, signOut } = useAuth()
+  const { teachers, synced } = useStore()
   const studentMode = SUPABASE_ON ? isStudentEmail(email) : !!getLocalStudentId()
   if (studentMode) return <Navigate to="/student" replace />
   // 12/03 보안 1단계: 명단에 없는 계정은 선생님 화면에 못 들어간다
-  if (SUPABASE_ON && STAFF_GATE_ON && email && !isStaffEmail(email)) {
+  // 🔴 12/03 15:32 선생님 카톡 «로그인이 안됨»: 강사가 **본인 메일**로 들어오는 길(Teacher.loginEmail,
+  //    원장 화면 강사 편집칸에서 적음 — role.ts teacherByEmail ②)을 문지기가 빠뜨려 막았다(명단의 박성우 선생님이 이 경우).
+  //    명단(사용 중)에 그 메일이 있으면 통과. 명단을 아직 못 받았으면 막지 말고 잠깐 기다린다.
+  const inRoster = !!email && !!teacherByEmail(teachers.filter(t => t.active !== false), email)
+  if (SUPABASE_ON && STAFF_GATE_ON && email && !isStaffEmail(email) && !inRoster) {
+    if (!synced) {
+      return <div className="flex min-h-screen items-center justify-center bg-paper p-6 text-sm text-ink2">선생님 명단을 불러오는 중입니다…</div>
+    }
     return (
       <div className="flex min-h-screen items-center justify-center bg-paper p-6">
         <div className="w-full max-w-sm rounded-2xl border border-line bg-white p-8 text-center shadow-sm">
