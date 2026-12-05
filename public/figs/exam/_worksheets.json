@@ -164471,5 +164471,73 @@
 "ns-mor-m2-W2-20",
 "ns-mor-m2-W2-22"
 ]
+},
+{
+"id": "ws-ns-mor-m2-07",
+"course": "ns-mor-m2",
+"title": "내신 평가문제 | 도덕② 타인과의 관계 · 02 폭력이란 무엇인가? (32문항)",
+"grade": "중2-2",
+"subject": "사회",
+"tags": [
+"내신대비"
+],
+"problemIds": [
+"ns-mor-m2-PB-01",
+"ns-mor-m2-PB-02",
+"ns-mor-m2-PB-03",
+"ns-mor-m2-PB-04",
+"ns-mor-m2-PB-05",
+"ns-mor-m2-PB-06",
+"ns-mor-m2-PB-07",
+"ns-mor-m2-PB-08",
+"ns-mor-m2-PB-09",
+"ns-mor-m2-PB-10",
+"ns-mor-m2-PS-01",
+"ns-mor-m2-PS-02",
+"ns-mor-m2-PS-03",
+"ns-mor-m2-PS-04",
+"ns-mor-m2-PS-05",
+"ns-mor-m2-PS-06",
+"ns-mor-m2-PS-07",
+"ns-mor-m2-PS-08",
+"ns-mor-m2-PS-09",
+"ns-mor-m2-PS-10",
+"ns-mor-m2-PS-11",
+"ns-mor-m2-PS-12",
+"ns-mor-m2-PS-13",
+"ns-mor-m2-PS-14",
+"ns-mor-m2-PS-21",
+"ns-mor-m2-PS-22",
+"ns-mor-m2-PD-16",
+"ns-mor-m2-PD-17",
+"ns-mor-m2-PD-18",
+"ns-mor-m2-PD-19",
+"ns-mor-m2-PD-20",
+"ns-mor-m2-PD-21"
+]
+},
+{
+"id": "ws-ns-mor-m2-08",
+"course": "ns-mor-m2",
+"title": "내신 평가문제 | 도덕② 타인과의 관계 · 03 폭력에 평화적으로 대처하려면 어떻게 해야 할까? (12문항)",
+"grade": "중2-2",
+"subject": "사회",
+"tags": [
+"내신대비"
+],
+"problemIds": [
+"ns-mor-m2-PB-11",
+"ns-mor-m2-PB-12",
+"ns-mor-m2-PS-15",
+"ns-mor-m2-PS-16",
+"ns-mor-m2-PS-17",
+"ns-mor-m2-PS-18",
+"ns-mor-m2-PS-19",
+"ns-mor-m2-PS-20",
+"ns-mor-m2-PS-23",
+"ns-mor-m2-PD-22",
+"ns-mor-m2-PD-23",
+"ns-mor-m2-PD-24"
+]
 }
 ]
