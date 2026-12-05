@@ -469,6 +469,14 @@ export function step(
 
   // 🔴 2026-10-29 명수쌤 «틀리면 앞단계가 아니라 개념강의부터 올라가게» — 어느 층에서 틀려도 0층(개념 강의)으로
   const from = s.floor
+  // 🔴 2026-12-05 윤자혜 선생님 «임현서 학생 최상단계에서 틀리면 개념으로 다시 내려와서 시간이 너무 오래 걸린다» —
+  //    심화(3층)·최상(4층)에서 틀리면 **한 층만** 내려간다. 기본·표준(1·2층)에서 틀릴 때만 개념으로 간다(10/29 규칙 유지).
+  if (from >= 3) {
+    const down = clampFloor(from - 1) as Floor
+    s.floor = down; s.missAtFloor = 0
+    return { next: s, event: '내려감',
+      message: `${FLOOR_NAME[from]} 문제를 틀렸습니다. ${FLOOR_NAME[down]} 단계에서 다시 올라갑시다.` }
+  }
   s.floor = 0; s.missAtFloor = 0
   return { next: s, event: '개념으로',
     message: `${FLOOR_NAME[from]} 문제에서 막혔습니다. 개념 강의부터 다시 보고 올라갑시다.` }

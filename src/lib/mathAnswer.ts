@@ -488,6 +488,16 @@ function flipIneq(v: string): string | null {
  *  · «x=0또는x=2»(근이 둘)는 «x=0, x=2»와 같은 답 — 하나만 쓰면 오답 (296문항)
  *  · «x>2ㅣ2<x»처럼 ㅣ 로 적은 대안은 한쪽만 써도 정답 · 맨 앞 @ 표시는 뗀다 · 부등식은 뒤집어 써도 정답
  */
+/** «㉠ 증가, ㉡ 감소» · «(1)○ (2)×» · «ⓐ A ⓑ B» 꼴이면 기호를 뗀 값 목록, 아니면 null (기호 2개 이상일 때만) */
+function labeledValues(v: string): string[] | null {
+  const LBL = /(?:[㉠-㉭]|[ⓐ-ⓩ]|\(\s*\d{1,2}\s*\)|[①-⑳](?=\s*\S))/g
+  const marks = v.match(LBL)
+  if (!marks || marks.length < 2) return null
+  if (!/^\s*(?:[㉠-㉭]|[ⓐ-ⓩ]|\(\s*\d{1,2}\s*\)|[①-⑳])/.test(v)) return null
+  const vals = v.split(LBL).slice(1).map(x => x.replace(/^[\s:：.=]+|[\s,，、/]+$/g, '').trim())
+  return vals.length === marks.length && vals.every(Boolean) ? vals : null
+}
+
 export function mathEqual(correct: string, student: string): boolean {
   // 맨 앞 @ = 문제은행의 «빈칸 순서대로» 표시(@8,33 = 8시 33분) — 떼고, 자리 순서대로 비교한다(33,8 은 오답)
   const ordered = /^@/.test(preClean(correct))
@@ -512,6 +522,15 @@ export function mathEqual(correct: string, student: string): boolean {
   { const nums = (v: string) => v.replace(/\[[^\]]*\]|[°˚]/g, '').split(/[,\s]+/).filter(Boolean)
     const cn = nums(c), sn = nums(s)
     if (cn.length >= 3 && cn.length === sn.length && cn.every(x => /^-?\d+(\.\d+)?$/.test(x)) && cn.join(',') === sn.join(',')) return true }
+  // 🔴 2026-12-05 윤자혜 선생님 «박태민 공통과학2 정답을 입력했는데 계속 오답» — 정답이 «㉠ 증가, ㉡ 증가, ㉢ 감소»·«(1)○ (2)×»처럼
+  //    기호가 붙은 나열이면, 학생이 기호 없이 값만 차례로 써도(«증가, 증가, 감소») 정답으로 본다. 기호를 붙여 써도 된다.
+  { const lv = labeledValues(c)
+    if (lv) {
+      const eq = (sv: string[]) => sv.length === lv.length && lv.every((v, i) => v === sv[i] || mathEqual1(v, sv[i]))
+      const own = labeledValues(s)
+      const bits = (re: RegExp) => s.split(re).map(x => x.trim()).filter(Boolean)
+      if (own ? eq(own) : (eq(bits(/\s*[,，、/]\s*/)) || eq(bits(/\s*[,，、/]\s*|\s+/)))) return true
+    } }
   const sFlip = flipIneq(s)
   for (const cc of cands) {
     if (!cc) continue
