@@ -155,6 +155,13 @@
 "describes",
 "is spoken",
 "reflects"
+],
+"choiceReasons": [
+"「there+be동사」 구문에서 동사의 수는 뒤에 오는 주어에 맞춘다. 주어가 복수인 many efforts이므로 has been을 have been으로 고쳐야 한다.",
+"주어 The Oxford Handbook of World Englishes는 책 제목 하나이므로 단수이다. 따라서 is가 옳다.",
+"주어 it(= the Handbook)이 단수이므로 describes가 옳다.",
+"English는 사람들이 '말하는' 대상이므로 수동태 is spoken이 옳다.",
+"reflects는 and로 describes와 병렬되어 주어 it을 받든, is spoken과 병렬되어 English를 받든 주어가 단수이다. 따라서 reflects가 옳다."
 ]
 },
 {
@@ -189,6 +196,13 @@
 "③",
 "④",
 "⑤"
+],
+"choiceReasons": [
+"the way 뒤 절의 동사로, 주절 동사 believed(과거)에 시제를 맞춘 spoke이므로 옳다.",
+"「should document A rather than (should) dictate B」의 병렬 구조이므로 동사원형 dictate가 옳다.",
+"This idea를 꾸미는 분사구이다. 생각(idea)은 '여겨지는' 대상이므로 수동의 과거분사 considered가 되어야 한다. 뒤에 목적어 없이 보어 radical만 남은 점도 수동이라는 근거다. considering → considered.",
+"단수 주어 This idea의 본동사로 과거시제 led가 옳다.",
+"「lead + 목적어 + to부정사(~가 …하게 하다)」이므로 to accuse가 옳다."
 ]
 },
 {
@@ -1251,6 +1265,13 @@
 "Helpful thoughts and habits allows us to recover from stress.",
 "We should focus on what can we change in a difficult situation.",
 "Unexpected challenges can help us confronting adversity."
+],
+"choiceReasons": [
+"이 보기는 조동사 can 뒤에 동사원형 be가 오고, 「be+p.p.」 수동태가 쓰여 '강화될 수 있다'는 의미가 된다.",
+"주어 자리에는 동사원형이 올 수 없으므로 동명사 Accepting으로 고쳐야 한다.",
+"주어 Helpful thoughts and habits가 복수이므로 allow로 고쳐야 한다.",
+"전치사 on의 목적어로 쓰인 간접의문문은 「의문사+주어+동사」 어순이어야 하므로 what we can change로 고쳐야 한다.",
+"help는 목적격 보어로 동사원형이나 to부정사를 취하므로 confront 또는 to confront로 고쳐야 한다."
 ]
 },
 {
@@ -1399,7 +1420,15 @@
 "Not every animal is conscious, but animals with complex nervous systems are more likely to be.",
 "Researchers are still working find out how animal consciousness operates.",
 "African grey parrots have shown consciousness almost as advancing as that of humans."
-]
+],
+"choiceReasons": [
+"be limited to이므로 only 뒤에 to가 필요하다(limited only to humans).",
+"주어가 Drugs(복수)이고 affecting ~ consciousness는 주어를 꾸미는 분사구이므로 동사는 affect로 써야 한다.",
+"이 보기는 'not every＋단수 명사＋단수 동사(is)'가 맞게 쓰였고, 문장 끝의 to be는 to be conscious에서 반복되는 conscious를 생략한 대부정사로 바르다.",
+"'알아내기 위해'라는 목적을 나타내므로 to find out으로 써야 한다.",
+"'발달된' 의식이라는 수동·완료의 의미이므로 advanced로 써야 한다."
+],
+"keyTerm": "not every＋단수 명사＋단수 동사(is)"
 },
 {
 "id": "fill-f4b27ab6ef",
@@ -1821,6 +1850,13 @@
 "At that time, I felt lost, stressed, and unsure about the future, and it wasn't easy for me to <u>concentrate</u>.",
 "Second, keep your writing completely <u>public</u>. It is important for you to write freely and honestly.",
 "My morning pages have given me the <u>drive</u> and ideas to achieve these aims."
+],
+"choiceReasons": [
+"overcome(극복하다): 창의력 상실을 극복하도록 돕기 위해 고안되었다는 내용으로 자연스럽다.",
+"cleansing(정화): 머릿속을 비워 내는 글쓰기이므로 바르게 쓰는 것을 걱정하지 말라는 흐름에 맞는다.",
+"concentrate(집중하다): 혼란스럽고 불안한 상태여서 집중하기 어려웠다는 내용으로 자연스럽다.",
+"모닝 페이지의 두 번째 규칙은 글을 남에게 보여 주지 않고 완전히 비공개로 유지하는 것이다. 뒤 문장에서 자유롭고 솔직하게 쓰는 것이 중요하다고 했으므로, public(공개된)이 아니라 private(사적인, 비공개의)가 알맞다.",
+"drive(추진력, 의욕): 목표를 이루는 데 필요한 의욕과 아이디어를 얻었다는 의미로 알맞다."
 ]
 },
 {
@@ -2963,6 +2999,13 @@
 "The sale helped AI artworks becoming widely accepted.",
 "Since 2022, more AI-generated artworks have been exhibited.",
 "The art group produced the portrait used a large data bank."
+],
+"choiceReasons": [
+"주어 AI-generated artworks가 복수이므로 has를 have로 고쳐야 한다.",
+"초상화는 '만들어지는' 대상이므로 수동태 was created가 되어야 한다.",
+"help는 「help+목적어+(to)동사원형」 구조를 취하므로 becoming을 (to) become으로 고쳐야 한다.",
+"Since 2022는 과거부터 현재까지 이어지는 기간을 나타내므로 현재완료를 쓴다. 주어 artworks는 복수이고 '전시되는' 대상이므로 현재완료 수동태 have been exhibited가 옳다. 따라서 정답은 ④이다.",
+"미술 단체가 데이터 뱅크를 '사용한' 능동 관계이므로 분사구문 using을 써야 한다."
 ]
 },
 {
@@ -3063,6 +3106,13 @@
 "③",
 "④",
 "⑤"
+],
+"choiceReasons": [
+"주어인 What절은 단수 취급하고, 초상화가 '검토되는' 대상이므로 단수 수동태 was examined가 알맞다.",
+"초상화가 제작된 일은 엔지니어들이 밝힌(revealed) 시점보다 앞서므로 과거완료 수동태 had been produced가 알맞다.",
+"사역동사 have는 「have+목적어+동사원형」 구조를 취하고, 목적어 the engineers가 증거를 '제시하는' 능동 관계이므로 to present를 present로 고쳐야 한다.",
+"인물(a figure)이 오른쪽을 '향하는' 능동 관계이므로 현재분사 facing이 알맞다.",
+"「leave+목적어+목적격보어」 구조에서 전문가들이 '놀라게 된' 수동 관계이므로 과거분사 stunned가 알맞다."
 ]
 },
 {
@@ -3097,6 +3147,13 @@
 "The engineers had their AI system analyze data from 346 works.",
 "The order required the figure to wear a hat, have facial hair, and facing to the right.",
 "What stunned the experts was that AI had produced what seemed to be a genuine work."
+],
+"choiceReasons": [
+"판명된(turned out) 시점보다 앞서 '만들어졌으므로' 완료 수동 부정사 to have been created가 알맞다.",
+"「so that+주어+can/could」는 목적을 나타내고, 기원이 '확인되는' 것이므로 could be confirmed가 알맞다.",
+"사역동사 had 뒤에 목적어 their AI system이 '분석하는' 능동 관계이므로 동사원형 analyze가 알맞다.",
+"「require+목적어+to부정사」 구조에서 목적격보어 to wear, have, face가 and로 병렬 연결되어야 하므로 facing을 face로 고쳐야 한다.",
+"주어인 What절은 단수 취급하므로 was가 알맞다."
 ]
 },
 {
@@ -3819,6 +3876,13 @@
 "practical steps for building a new habit successfully",
 "the role of repetition in breaking your old habits",
 "how to set a specific goal for daily meditation"
+],
+"choiceReasons": [
+"습관 형성에 시간이 걸린다는 말은 다섯 번째 방법을 설명하는 부분에만 나온다. 그 이유를 설명하는 글이 아니다.",
+"달력 표시는 네 번째 방법의 예시일 뿐이다.",
+"글은 First부터 Fifth까지 새 습관을 들이는 다섯 가지 방법을 차례로 제시한다. 작게 시작하기, 목표를 구체적으로 세우기, 매력적으로 만들기, 진행 상황 기록하기, 유연하게 대처하기다. 따라서 주제는 ③ '새 습관을 성공적으로 들이기 위한 실용적인 단계'이다.",
+"글은 반복으로 새 습관을 '형성'하는 이야기를 한다. 옛 습관을 '버리는' 이야기가 아니다.",
+"명상은 구체적 목표를 설명하는 예시일 뿐이다."
 ]
 },
 {
@@ -3839,6 +3903,13 @@
 "완벽함에 얽매이지 말고 모닝 페이지 쓰기를 시작해 꾸준히 이어 가라.",
 "며칠을 쓰지 못했다면 새 공책을 마련해 처음부터 다시 써야 한다.",
 "모닝 페이지의 궁극적 목적은 창의적인 아이디어를 모으는 것이다."
+],
+"choiceReasons": [
+"'Don't be a perfectionist'와 반대되는 내용이다.",
+"본문은 탐색을 시작해야 자신의 창의적 에너지를 알 수 있다고 한다. 재능을 먼저 확인하라는 것과 순서가 반대다.",
+"글쓴이는 구독자들에게 모닝 페이지를 써 보라고 권한다(will you try writing your morning pages, too?). 그러면서 완벽주의자가 되지 말고(Don't be a perfectionist), 며칠 빠뜨려도 다시 시작하라고 말한다. 따라서 요지는 ③이다.",
+"'open your notebook and start again'은 쓰던 공책을 다시 펴라는 뜻이다. 새 공책으로 처음부터 쓰라는 뜻이 아니다.",
+"궁극적 목적은 정신 건강을 증진하고 더 행복하고 창의적인 삶을 사는 것이다. 아이디어를 모으는 것은 그 일부에 불과하다."
 ]
 },
 {
@@ -3859,6 +3930,13 @@
 "Why Writing About Worries Makes Teenagers Feel Sleepy",
 "Dreams Come True Only When You Share Them with Others",
 "The Hidden Stress of Having to Write Every Single Morning"
+],
+"choiceReasons": [
+"오늘의 할 일을 적는 것은 현재 글쓰기의 출발점일 뿐이다. 숙제를 끝내는 비결을 다루는 글이 아니다.",
+"글의 흐름은 '두서없는 생각 → 분명한 목표'이므로 제목은 ②가 가장 적절하다.",
+"졸음은 초기에 적은 생각의 예시일 뿐이다. 걱정을 쓰면 졸리다는 인과는 없다.",
+"꿈을 남과 공유한다는 내용은 없다.",
+"글쓴이는 오히려 이전보다 훨씬 행복해졌다고 말한다."
 ]
 },
 {
@@ -4193,6 +4271,13 @@
 "People with a growth mindset see failure as an opportunity.",
 "Experts believe a growth mindset can be developed through practice.",
 "People with a fixed mindset are inspired by other people’s success."
+],
+"choiceReasons": [
+"심리학자들은 두 가지 주요 마인드셋, 즉 '고정'과 '성장'이 있다고 말한다(there are two main mindsets).",
+"고정 마인드셋을 가진 사람들은 도전받지 않는 안전지대에 머문다(they stay in their comfort zone).",
+"성장 마인드셋을 가진 사람들에게 실패는 기회이다(For them, failure is an opportunity).",
+"전문가들은 연습을 통해 성장 마인드셋을 기를 수 있다고 말한다(we can develop a growth mindset through practice).",
+"다른 사람의 성공에서 영감을 얻는 것(be inspired by other people’s success)은 성장 마인드셋을 가진 사람들의 특징이므로 ⑤가 일치하지 않는다."
 ]
 },
 {
@@ -4213,7 +4298,15 @@
 "How old was Hans Andersen when he wrote The Ugly Duckling?",
 "How many medals did Aimee Mullins win at the Paralympics?",
 "Why did Hans Andersen’s family become poor?"
-]
+],
+"choiceReasons": [
+"Andersen의 형제자매 수는 나오지 않는다. 아버지를 일찍 여읜 사실만 언급된다.",
+"'Her career also includes modeling, acting, and public speaking.'에서 Aimee Mullins가 운동선수 외에 모델, 배우, 대중 연설가로도 활동한다는 것을 알 수 있으므로 ②에 답할 수 있다.",
+"Andersen이 『미운 오리 새끼』를 쓴 나이는 나오지 않는다.",
+"Mullins가 1996년 패럴림픽에 참가했다는 내용만 있고, 메달 수는 나오지 않는다.",
+"Andersen이 어린 시절 가난했다는 사실만 있고, 집안이 가난해진 이유는 나오지 않는다."
+],
+"keyTerm": "Her career also includes modeling, acting, and public speaking."
 },
 {
 "id": "fill-8feff58595",
@@ -4433,6 +4526,13 @@
 "Polite Shoppers Helping One Another Out",
 "Why Stores Run Out of Bottled Water",
 "The Rising Price of Water in Stores"
+],
+"choiceReasons": [
+"사람들은 웃지 않고 서로 밀치며, 자기 차례가 오기 전에 진열대가 빌까 봐 걱정한다. 마지막 문장은 겉으로는 겨우 예의를 지키지만 그 아래에 날카로운 긴장이 숨어 있음을 보여 준다. 따라서 '붐비는 가게에서 벌어지는 물 사재기'인 ①이 제목으로 가장 적절하다.",
+"'Normally ~ clothes or snacks, but not today'를 놓치면 고르기 쉽지만, 오늘은 옷이 아니라 물을 사러 왔다.",
+"'politeness'는 날카로운 긴장을 '겨우 가리는' 얇은 막일 뿐이고, 서로 돕는 장면은 없다.",
+"물이 동날까 봐 걱정하는 장면만 있을 뿐, 가게에서 물이 떨어지는 이유는 설명하지 않는다.",
+"물값에 대한 언급은 없다."
 ]
 },
 {
@@ -4813,7 +4913,15 @@
 "Why You Should Forget Your Past Completely",
 "The Best Exercises for a Stronger Body",
 "Learn to Judge Your Emotions Correctly"
-]
+],
+"choiceReasons": [
+"명상(meditate)은 걷기·글쓰기·그리기·음악 감상·운동과 함께 제시된 여러 활동 중 하나이다. STOP 기법도 시작이 어려울 때 쓸 수 있는 한 가지 방법일 뿐이므로 ‘유일한 방법’이라 할 수 없다.",
+"글은 자신을 돌보는 개인 시간인 ‘me time’을 가지라고 권한다. 이어서 어디서 시작할지 모를 때 쓸 수 있는 방법으로 STOP 기법(멈추기–심호흡–관찰–계속하기)을 소개한다. 따라서 ‘Me Time: 자신을 돌보기 위한 멈춤’인 ②가 제목으로 알맞다.",
+"본문은 과거를 후회하지 말고 현재에 머물라고 했을 뿐, 과거를 완전히 잊으라고 하지 않았다.",
+"운동(exercise)은 여러 활동 가운데 하나로만 나오므로 글 전체를 대표하지 못한다.",
+"감정을 좋고 나쁨으로 판단하지 말고 있는 그대로 관찰하라는 본문 내용과 반대이다."
+],
+"keyTerm": "me time"
 },
 {
 "id": "fill-f611c4f158",
@@ -4833,6 +4941,13 @@
 "A Growth Mindset: A Gift You Are Born With",
 "Criticism: The Biggest Enemy of Confidence",
 "Stay in Your Comfort Zone to Avoid Failure"
+],
+"choiceReasons": [
+"글은 재능이 아니라 사고방식이 차이를 만든다고 말한다. 재능 있는 사람이 항상 성공한다는 내용은 없다.",
+"첫 문장에서 사고방식(mindset)이 삶의 도전에 대처하는 능력에 영향을 준다고 밝힌다. 이어서 고정 마인드셋과 성장 마인드셋이 실패·비판·타인의 성공에 어떻게 다르게 반응하는지 비교한다. 따라서 ‘고정이냐 성장이냐: 마인드셋이 차이를 만든다’인 ②가 제목으로 알맞다.",
+"마지막 문장에서 성장 마인드셋은 연습을 통해 기를 수 있다고 했으므로, 타고나는 것이라는 제목은 본문과 반대이다.",
+"성장 마인드셋을 가진 사람은 비판에서 배운다고 했으므로 비판을 자신감의 적으로 보는 것은 맞지 않는다.",
+"안전지대에 머무는 것은 고정 마인드셋을 가진 사람의 태도일 뿐, 글이 권하는 내용이 아니다."
 ]
 },
 {
@@ -4873,6 +4988,13 @@
 "We should focus on what we can’t change to prepare for the worst.",
 "Accepting adversity as part of life helps us face it and learn from it.",
 "Success stories show that adversity should be avoided whenever possible."
+],
+"choiceReasons": [
+"‘This doesn’t mean being passive’와 반대되는 함정이다. 받아들인다는 것은 수동적으로 체념하는 것이 아니다.",
+"마지막 문장은 역경이 없었다면 생기지 않았을 성공담을 떠올려 보라는 것이다. 이는 역경을 받아들일 이유를 보여 주는 뒷받침일 뿐이다. 역경이 누구에게나 성공의 가장 필수적인 조건이라는 것은 지나친 일반화이며 글의 중심 내용도 아니다.",
+"바꿀 수 없는 것이 아니라 바꿀 수 있는 것에 집중하라는 내용과 반대이다.",
+"글은 역경을 삶의 자연스러운 일부로 받아들이고 존중하라는 말로 시작한다. 그렇게 하면 ‘왜 나만?’이라는 생각 대신 무슨 일이든 마주하고, 도전과 장애물을 배움의 과정으로 대할 수 있다고 말한다. 따라서 ④가 요지이다.",
+"역경 덕분에 생긴 성공담을 떠올리라는 마지막 문장과 맞지 않는다."
 ]
 },
 {

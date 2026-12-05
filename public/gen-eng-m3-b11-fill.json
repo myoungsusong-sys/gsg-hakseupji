@@ -4066,7 +4066,14 @@
 "solution": "③은 「should not have + 과거분사」가 '~하지 말았어야 했다'를 바르게 나타낸다. ①은 어순이 틀려 should have sent여야 한다. ②는 계속적 용법에 that을 쓸 수 없어 who로 고쳐야 한다. ④는 사람(inventor)을 받으므로 which가 아니라 who가 맞다. ⑤의 must have p.p.는 '분명 ~했을 것이다'라는 추측이어서 '~했어야 했다'와 뜻이 다르며 should have left가 맞다.",
 "source": "유사 문항",
 "twinGroup": "tw-eng-m3-b11-u7m6s0t0",
-"custom": true
+"custom": true,
+"choiceReasons": [
+"이 보기는 어순이 틀려 should have sent여야 한다.",
+"이 보기는 계속적 용법에 that을 쓸 수 없어 who로 고쳐야 한다.",
+"이 보기는 「should not have + 과거분사」가 '~하지 말았어야 했다'를 바르게 나타낸다.",
+"이 보기는 사람(inventor)을 받으므로 which가 아니라 who가 맞다.",
+"이 보기의 must have p.p.는 '분명 ~했을 것이다'라는 추측이어서 '~했어야 했다'와 뜻이 다르며 should have left가 맞다."
+]
 },
 {
 "id": "fill-30afc8485d",

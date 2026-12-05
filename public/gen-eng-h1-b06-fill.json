@@ -1517,6 +1517,13 @@
 "③",
 "④",
 "⑤"
+],
+"choiceReasons": [
+"have the potential to help: potential을 수식하는 to부정사로 맞다.",
+"allow + 목적어 + to부정사로 맞다.",
+"전치사 about의 목적어로 동명사 moving이 왔으므로 맞다.",
+"이 보기의 대명사가 가리키는 것은 복수 명사 the brain signals이므로 it이 아니라 them으로 고쳐야 한다.",
+"팔이 '작동되는' 것이므로 조동사 뒤 수동태 be operated가 맞다."
 ]
 },
 {
@@ -2417,7 +2424,15 @@
 "③ that",
 "④ achieving",
 "⑤ which"
-]
+],
+"choiceReasons": [
+"주어 A successful presentation이 3인칭 단수이므로 relies가 옳다. 전치사 on 뒤에 동명사 employing이 온 것도 옳다.",
+"‘~하기 위해’라는 목적을 나타내는 to부정사 To convey로 옳다.",
+"선행사 images 뒤에서 complement의 주어가 빠진 절을 이끄는 주격 관계대명사 that으로 옳다.",
+"주어 The best readability는 ‘얻어지는’ 대상이므로 ‘be+과거분사’의 수동태가 되어야 한다. 따라서 achieving을 achieved로 고쳐야 한다. 따라서 어법상 틀린 것은 ④이다.",
+"앞의 a font size of at least 18 pt를 선행사로 받는 계속적 용법의 관계대명사 which로 옳다."
+],
+"keyTerm": "be+과거분사"
 },
 {
 "id": "fill-b272cd4d5c",
@@ -2737,6 +2752,13 @@
 "has",
 "that",
 "to"
+],
+"choiceReasons": [
+"①: 선행사 manipulative designs를 꾸미는 주격 관계대명사 that으로 옳다.",
+"②: 'trick+목적어+into+동명사' 구조에서 전치사 into 뒤에 동명사가 왔으므로 옳다.",
+"③: 주어가 복수 명사 These deceptive practices이므로 동사는 has가 아니라 have가 되어야 한다. 따라서 답은 ③이다.",
+"④: 선행사 consequences를 꾸미는 주격 관계대명사 that으로 옳다.",
+"⑤: 'cause+손해+to+대상' 구조의 전치사 to로 옳다."
 ]
 },
 {
@@ -2757,6 +2779,13 @@
 "what",
 "has added",
 "increase"
+],
+"choiceReasons": [
+"①: 소비자가 '놀라게 되는' 것이므로 감정 동사의 수동태 are surprised가 옳다.",
+"②: 감정의 원인을 나타내는 to부정사로 옳다.",
+"③: 앞에 선행사 additional charges가 있고, 뒤에 added의 목적어가 빠진 불완전한 절이 이어진다. 따라서 선행사를 받는 목적격 관계대명사 which(또는 that)가 와야 한다. what은 선행사를 포함하는 관계대명사이므로 선행사 뒤에 쓸 수 없다. 따라서 답은 ③이다.",
+"④: 단수 주어 the seller에 맞는 현재완료로 옳다.",
+"⑤: 목적을 나타내는 to부정사의 동사원형으로 옳다."
 ]
 },
 {
@@ -2777,6 +2806,13 @@
 "while",
 "seems",
 "unattractive"
+],
+"choiceReasons": [
+"①: 4형식 동사 offer의 간접목적어 they가 주어로 온 수동태로 옳다.",
+"②: The first option은 '제시되는' 대상이므로 수동태 is presented가 되어야 한다. 능동형 present는 의미와 수 일치 모두 맞지 않는다. 따라서 답은 ②이다.",
+"③: 대조를 나타내는 접속사 while로 옳다.",
+"④: 단수 주어 the second option에 맞는 2형식 동사 seems로 옳다.",
+"⑤: 2형식 동사 seem의 보어로 형용사 unattractive가 왔으므로 옳다."
 ]
 },
 {
@@ -2957,6 +2993,13 @@
 "Dr. Wilson became curious about the origin and importance of friendliness.",
 "Sparky rarely understood Dr. Wilson’s gestures during play.",
 "Dr. Wilson got Sparky as a pet after he became a scientist."
+],
+"choiceReasons": [
+"친절한 학생이 그를 강연실까지 안내했다.",
+"길을 물은 사람은 학생이 아니며, 학생이 Wilson 박사에게 다가와 길을 안내했다.",
+"학생의 도움을 받은 일을 계기로 Wilson 박사는 인간의 친화성이 어디에서 비롯되고 왜 중요한지 생각하게 되었다(where human friendliness comes from and why it matters). 따라서 ③이 글의 내용과 일치한다.",
+"Sparky는 공놀이를 할 때 Wilson의 몸짓에 잘 반응했다.",
+"Sparky는 Wilson이 어린 시절에 기르던 개(the dog he had as a child)이다."
 ]
 },
 {
@@ -2977,6 +3020,13 @@
 "With whom could chimpanzees successfully cooperate?",
 "How did bonobos behave after obtaining the food?",
 "How many bonobos participated in the experiment?"
+],
+"choiceReasons": [
+"동물들은 밧줄의 양 끝을 동시에 당겨야 했다(pull the opposite ends of a rope).",
+"Hare 박사 연구팀은 침팬지와 보노보를 연구했다.",
+"침팬지는 친숙한 상대(familiar partners)와 협력에 성공했다.",
+"보노보는 먹이를 더 기꺼이 나누었다(more willing to share the food).",
+"실험에 참여한 보노보의 수는 글에 나오지 않는다. 따라서 답할 수 없는 질문은 ⑤이다."
 ]
 },
 {
@@ -2997,6 +3047,13 @@
 "They learned to use fire earlier than Neanderthals.",
 "They benefited from cooperation in larger communities.",
 "They were the only group capable of making tools."
+],
+"choiceReasons": [
+"신체적으로 더 강했던 쪽은 Neanderthals이다.",
+"글은 Neanderthals도 지능이 높았다고만 할 뿐, 두 집단의 지능을 비교하지 않는다.",
+"불을 사용한 시기를 비교하는 내용은 없다.",
+"글은 이러한 사회적 특성이 환경 변화에 성공적으로 대응하는 데 도움이 되었을 수 있다고 설명하므로 ④가 가장 적절하다.",
+"Neanderthals도 도구를 만들 수 있었다."
 ]
 },
 {
@@ -3017,6 +3074,13 @@
 "Brian has already apologized for not finishing his part.",
 "Andy’s mother advises him to wait until the deadline passes.",
 "Andy has already told Brian how he feels about the project."
+],
+"choiceReasons": [
+"Andy는 Brian과 이야기해 보겠다고 했다.",
+"Andy는 마감이 이틀 남았는데 Brian이 맡은 부분을 끝내지 않아 걱정한다. 동시에 그 걱정을 말하면 우정이 상할까 두려워한다. 따라서 Andy는 과제와 Brian과의 우정을 모두 중요하게 여긴다고 추론할 수 있다(②).",
+"Brian이 사과했다는 내용은 없다.",
+"엄마는 지금 Brian에게 걱정을 설명해 보라고 조언했다.",
+"'I’ll try talking to him.'으로 보아 Andy는 아직 Brian에게 말하지 않았다."
 ]
 },
 {
@@ -3037,6 +3101,13 @@
 "Bonobos were more flexible than chimpanzees in cooperating with others.",
 "Friendliness may provide a species with an advantage in survival.",
 "Chimpanzees refused to share food even with partners they knew."
+],
+"choiceReasons": [
+"유전적으로 비슷한데도 본성이 다르다.",
+"침팬지는 아는 상대와는 성공하고 새로운 상대와는 대체로 실패했다.",
+"보노보는 어떤 상대와도(with any partner) 과제를 해냈다.",
+"전문가들은 보노보의 협력적이고 친화적인 본성이 생존에 기여했다고 본다.",
+"친숙한 상대와 먹이를 나누었는지는 나오지 않으므로 ⑤는 추론할 수 없다."
 ]
 },
 {
@@ -4267,6 +4338,13 @@
 "the importance of formal training for American folk artists",
 "the changes in working conditions after the end of slavery",
 "the development of drawing techniques in American folk art"
+],
+"choiceReasons": [
+"글에 남북전쟁과 농장 생활이 등장하지만 전쟁이 농업에 미친 영향을 설명하는 글은 아니다.",
+"Traylor가 노예로 태어나 차별과 경제적 어려움을 겪었으며, 85세에 그림을 시작해 미국 민속예술의 중요한 인물이 된 과정을 포괄하므로 정답이다. 따라서 정답은 ②이다.",
+"정규 미술교육의 중요성은 언급되지 않는다.",
+"노예제 폐지 이후에도 차별이 지속되었다는 내용은 있지만 노동환경의 변화를 분석하는 글은 아니다.",
+"단순한 형태와 색채를 사용했다는 설명이 있지만 회화 기법의 발전 과정이 중심 내용은 아니다."
 ]
 },
 {
@@ -4287,6 +4365,13 @@
 "to introduce the life and artistic accomplishments of Maud Lewis",
 "to recommend painting techniques for artists with physical limitations",
 "to compare the artistic styles of Canadian folk painters"
+],
+"choiceReasons": [
+"Christmas cards는 Lewis가 생계를 위해 제작·판매한 대상으로 언급되지만 카드의 유행 원인을 설명하지 않는다.",
+"Digby의 풍경은 작품 소재로 소개되지만 캐나다 회화의 자연경관 자체를 설명하는 것이 목적은 아니다.",
+"Lewis의 출생, 신체적 어려움, 그림 활동, 표현 방식, 예술적 성취를 종합적으로 소개하므로 정답이다. 따라서 글의 목적은 Maud Lewis의 삶과 예술적 성취를 소개하는 것이므로 정답은 ③이다.",
+"신체적 한계와 회화 기법이 언급되지만 독자에게 기법을 권하거나 지도하지 않는다.",
+"여러 캐나다 화가의 화풍을 비교하지 않는다."
 ]
 },
 {
@@ -4307,6 +4392,13 @@
 "도슨트와 큐레이터는 서로 다른 역할을 수행하지만 관람 경험을 풍부하게 한다는 목표를 공유한다.",
 "도슨트와 큐레이터는 전시를 성공적으로 운영하기 위해 동일한 업무를 담당해야 한다.",
 "도슨트와 큐레이터의 가장 중요한 차이는 예술에 대한 전문지식의 수준에 있다."
+],
+"choiceReasons": [
+"전시 주제와 작품 선정은 큐레이터의 역할이다.",
+"큐레이터의 핵심 업무는 전시를 기획하고 조직하는 것이며 관람객에게 작품을 안내하는 것은 도슨트의 역할이다.",
+"서로 다른 업무와 공동 목표라는 글의 핵심 내용을 모두 포함하므로 정답이다. 글은 도슨트와 큐레이터의 역할을 비교한 뒤 두 직업이 관람객의 경험을 풍부하게 한다는 공통 목표를 가진다고 결론짓는다. 따라서 정답은 ③이다.",
+"두 직업은 동일한 업무가 아니라 서로 구별되는 업무를 수행한다.",
+"전문지식 수준이 가장 중요한 차이라는 판단은 본문에 제시되지 않는다."
 ]
 },
 {
@@ -4327,6 +4419,13 @@
 "Anna Ancher: Preserving Traditional Images of Women",
 "Anna Ancher: Exploring the Beauty of Still Life",
 "Anna Ancher: Choosing Family Life Over Painting"
+],
+"choiceReasons": [
+"Ancher는 여성의 미술교육과 사회활동이 제한적이던 시대에 결혼 후에도 그림을 계속 그렸으며, 여성을 수동적인 대상이 아닌 능동적으로 일하는 존재로 표현했다. 따라서 글 전체를 가장 포괄하는 제목은 ①이다.",
+"파리 유학은 소개되지만 파리에서 예술적 영감을 얻는 과정이 글의 중심은 아니다.",
+"Ancher는 전통적인 여성상을 유지한 것이 아니라 기존의 표현 방식에 도전했다.",
+"본문은 정물화 자체의 아름다움을 탐구한 활동을 소개하지 않는다.",
+"결혼 후에도 그림을 계속 그렸으므로 내용과 반대된다."
 ]
 },
 {
@@ -4347,6 +4446,13 @@
 "Bill Traylor: Recording the History of Southern Farming",
 "Bill Traylor: Developing New Methods of Art Education",
 "Bill Traylor: Escaping the Influence of American History"
+],
+"choiceReasons": [
+"Traylor는 노예로 태어나 해방 이후에도 차별을 겪었지만, 노년에 그림을 시작해 자신의 삶과 미국 역사의 여러 장면을 예술로 표현했다. 따라서 어려운 삶의 경험을 예술로 승화했다는 제목이 가장 적절하다. 따라서 정답은 ①이다.",
+"공장 취업은 언급되지만 공장 노동을 통해 자유를 발견했다는 내용은 없다.",
+"남부 농장 생활은 그의 경험을 구성하는 일부이며, 그의 작품은 노예제부터 자유에 이르는 더욱 폭넓은 경험을 다룬다.",
+"미술교육 방법의 개발은 언급되지 않는다.",
+"Traylor는 미국 역사의 영향에서 벗어난 것이 아니라 자신의 작품에 역사적 경험을 반영했다."
 ]
 },
 {
@@ -4387,6 +4493,13 @@
 "Anna Ancher's artistic achievements in challenging traditional gender roles",
 "the difficulties faced by married women pursuing art education",
 "the portrayal of everyday domestic activities in Danish art"
+],
+"choiceReasons": [
+"어머니의 격려는 미술교육을 받을 수 있었던 배경이지만 글 전체의 주제는 아니다.",
+"빛과 색채의 탐구 및 덴마크 인상주의에 대한 기여는 예술적 성취의 일부에 해당하지만 인상주의 기법이 덴마크 회화에 미친 영향 자체를 설명하는 글은 아니다.",
+"결혼 후에도 예술 활동을 이어가고 여성을 능동적인 존재로 묘사하며 전통적 성 역할에 도전했다는 핵심을 포괄하므로 정답이다. 글의 핵심은 Anna Ancher가 당시 여성에게 요구되던 전통적 역할에 도전하면서 독자적인 예술적 성취를 이루었다는 것이다. 따라서 정답은 ③이다.",
+"결혼한 여성에 대한 사회적 압력은 언급되지만 결혼한 여성들의 미술교육 문제를 전반적으로 다루지는 않는다.",
+"일상적인 활동을 하는 여성을 묘사했다는 내용은 있지만 덴마크 미술 전반의 일상생활 묘사가 주제는 아니다."
 ]
 },
 {
@@ -4961,7 +5074,15 @@
 "봉사자들이 새들의 다친 날개와 다리를 직접 치료했다.",
 "수의사들은 물을 주고, 봉사자들은 비타민 주사를 놓았다.",
 "새들은 다친 곳이 없어서 수분 공급만 받았다."
-]
+],
+"choiceReasons": [
+"①: 새들은 도시(in the city)에서 떨어졌다.",
+"두 번째 문장 'Under the veterinarians' direction, the volunteers gave them water.'와 ②가 일치한다.",
+"③: 날개와 다리를 치료한 사람은 수의사들이다.",
+"④: 물은 봉사자들이, 비타민 주사는 수의사들이 맡았으므로 역할이 뒤바뀌었다.",
+"⑤: 새들은 날개와 다리를 다쳤고 비타민 주사도 맞았다."
+],
+"keyTerm": "Under the veterinarians"
 },
 {
 "id": "fill-dec3b6df76",
@@ -4981,6 +5102,13 @@
 "For what purpose is bear bile sold?",
 "Why does bile farming continue despite legal bans?",
 "How much money does a bear bile farm earn each year?"
+],
+"choiceReasons": [
+"불곰(brown bears), 말레이곰(sun bears), 반달가슴곰(Asiatic black bears)이 언급된다.",
+"불곰은 유라시아와 북아메리카에서 표적이 된다.",
+"곰 쓸개즙은 아시아 전통 의학에 쓰이려고 비싼 값에 팔린다.",
+"많은 나라가 금지하지만 수요가 계속되기 때문에 사육이 이어진다.",
+"쓸개즙 농장의 연간 수입은 언급되지 않으므로 답할 수 없다."
 ]
 },
 {
@@ -5001,6 +5129,13 @@
 "꿀 통나무 먹이통은 곰이 자연스러운 행동을 되찾는 데 도움을 줄 것이다.",
 "행동 풍부화 활동은 곰에게 신체적 자극보다 정신적 자극만을 준다.",
 "Ben과 Lily는 구조된 직후 곧바로 야생으로 돌려보내졌을 것이다."
+],
+"choiceReasons": [
+"①: 작은 우리에서 수년간 지냈으므로 본능을 자유롭게 드러냈다고 보기 어렵다.",
+"②: 이 활동의 목적은 영양이 아니라 자극이다.",
+"꿀 통나무 먹이통이 바로 그런 활동이므로, 오랫동안 우리에 갇혀 지낸 곰들이 자연스러운 행동을 되찾는 데 도움이 될 것이라고 추론할 수 있다(③).",
+"④: 정신적 자극과 신체적 자극을 모두 준다(mental and physical).",
+"⑤: 구조 뒤 보호소에서 봉사자들이 돌보고 있으므로 지문과 맞지 않는다."
 ]
 },
 {
@@ -5041,6 +5176,13 @@
 "곰 구조는 정부 없이 동물 복지 단체만 맡고 있군.",
 "구조 활동과 함께 법적 보호의 보완도 필요하겠군.",
 "1978년 이후 모든 동물이 법적으로 완전히 보호받는군."
+],
+"choiceReasons": [
+"①: 사람과의 마주침(encounters with people)도 곰의 죽음으로 이어진다.",
+"②: 금지된 곳에서도 불법 사육이 이루어지므로 구조가 필요하다.",
+"③: 정부도 구조에 참여한다.",
+"정부와 동물 복지 단체가 불법 농장을 찾아 곰을 구조하고 있지만, 일부 동물에게는 법적 보호가 여전히 불완전하다(legal protection remains incomplete). 따라서 구조 활동과 함께 법적 보호를 보완해야 한다는 ④가 가장 적절하다.",
+"⑤: 동물권은 나아졌지만 일부 동물의 법적 보호는 아직 불완전하다."
 ]
 },
 {
@@ -5075,6 +5217,13 @@
 "zookeeper",
 "animal trainer",
 "wildlife photographer"
+],
+"choiceReasons": [
+"veterinarian은 '수의사'를 뜻하며, 병들거나 다친 동물을 치료하는 의사라는 영영 풀이와 정확히 일치한다. 모두 동물과 관련된 직업이지만 치료를 담당하는 의사는 veterinarian이므로 정답은 ①이다.",
+"zoologist는 동물을 연구하는 동물학자이다.",
+"zookeeper는 동물원에서 동물을 돌보는 사육사이다.",
+"animal trainer는 동물의 행동을 훈련하는 조련사이다.",
+"wildlife photographer는 야생동물을 촬영하는 사진가이다."
 ]
 },
 {
@@ -5095,6 +5244,13 @@
 "ignore",
 "restrict",
 "conceal"
+],
+"choiceReasons": [
+"stimulate는 '자극하다, 촉진하다'라는 뜻으로, 꿀 통나무 먹이통이 곰의 자연스러운 호기심을 자극하고 먹이를 찾도록 유도한다는 문맥에 적절하다. 따라서 정답은 ① stimulate이다.",
+"suppress는 '억제하다'로 호기심을 활발하게 만드는 상황과 반대된다.",
+"ignore는 '무시하다'로 호기심을 적극적으로 유발한다는 내용과 맞지 않는다.",
+"restrict는 '제한하다'로 곰의 활동을 장려한다는 내용과 반대된다.",
+"conceal은 '숨기다, 감추다'로 문맥에 맞지 않는다."
 ]
 },
 {

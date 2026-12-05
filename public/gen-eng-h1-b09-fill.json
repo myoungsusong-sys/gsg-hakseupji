@@ -73,7 +73,15 @@
 "모기는 말라리아, 황열병과 같은 치명적인 질병을 전파할 수 있다.",
 "모기가 옮기는 질병으로 매년 전 세계에서 백만 명 미만이 사망한다.",
 "Winegard는 모기의 생태를 연구하는 생물학과 교수이다."
-]
+],
+"choiceReasons": [
+"사람들은 대개 상어, 사자, 곰을 꼽을 것이라고 했다(you might pick sharks, lions, or bears).",
+"Winegard가 꼽은 진짜 답은 모기이다(the real answer is the mosquito).",
+"셋째 문장 'Mosquitoes can pass on deadly diseases like malaria and yellow fever.'와 일치하므로 정답은 ③이다.",
+"매년 백만 명 이상이 사망한다(Over a million people ... die).",
+"Winegard는 역사학 교수이다(history professor)."
+],
+"keyTerm": "Mosquitoes can pass on deadly diseases like malaria and yellow fever."
 },
 {
 "id": "fill-fdff74374c",
@@ -93,7 +101,15 @@
 "모기는 로마를 공격하려는 군대에게 오히려 도움이 되었다.",
 "말라리아는 로마 시내에만 퍼지고 제국 전역으로는 번지지 않았다.",
 "로마 주변의 습지는 말라리아의 확산을 막는 역할을 했다."
-]
+],
+"choiceReasons": [
+"로마는 제국의 수도였다(the capital of the empire).",
+"둘째 문장 'This was an ideal breeding ground for mosquitoes'에서 This는 앞 문장의 a huge stretch of wetland를 가리킨다. 따라서 습지가 모기 번식에 이상적인 장소였다는 ②가 적절하다.",
+"모기는 로마를 공격하러 온 군대로부터 도시를 지키는 데 도움을 주었다(helped protect the city against the armies).",
+"말라리아는 도시와 제국 전역에 퍼졌다(throughout the city and the empire).",
+"습지는 말라리아의 중심지였다(a hot spot for malaria)."
+],
+"keyTerm": "This was an ideal breeding ground for mosquitoes"
 },
 {
 "id": "fill-b4c6ea8b89",
@@ -2921,6 +2937,13 @@
 "raises",
 "to show",
 "how high the obstacle is"
+],
+"choiceReasons": [
+"시간 부사절의 주어 the sensor가 단수이므로 finds가 맞다.",
+"주어 one이 단수이므로 raises는 rises로 고쳐야 한다(raise는 목적어가 필요한 타동사). ② 'one of＋복수 명사'이므로 맞다.",
+"핀이 스스로 '올라가는' 것이고 뒤에 목적어가 없으므로 자동사 rise를 써야 한다.",
+"'보여 주기 위해'라는 목적의 to부정사다.",
+"'의문사＋주어＋동사' 어순의 간접의문문으로 show의 목적어 역할을 한다."
 ]
 },
 {
@@ -2981,7 +3004,15 @@
 "to recognize",
 "which are",
 "communicating"
-]
+],
+"choiceReasons": [
+"stop은 '~하던 것을 멈추다'라는 뜻일 때 동명사를 목적어로 취한다.",
+"앱이 인공지능에 '기반을 둔' 것이므로 과거분사 based가 맞다.",
+"'teach＋목적어＋to부정사' 구조다.",
+"선행사가 복수 명사 ASL words이므로 which 뒤에 are가 온다.",
+"help는 'help＋목적어＋동사원형/to부정사'로 쓰므로 communicating을 communicate 또는 to communicate로 고쳐야 한다."
+],
+"keyTerm": "help＋목적어＋동사원형/to부정사"
 },
 {
 "id": "fill-e251c9c1ea",
@@ -3803,6 +3834,13 @@
 "Diverse Trees, Stronger Urban Forests",
 "The Threat of Climate Change to Native Trees",
 "Residents Replace Scientists in Tree Research"
+],
+"choiceReasons": [
+"이 보기는 연구 자료를 모은 방법이라는 세부 사항에 불과하다.",
+"이 보기는 두 집단의 나무가 '다른 기능'을 한다는 내용을 '더 유용하다'는 우열 비교로 바꾼 함정이다.",
+"사유지와 공유지의 나무가 서로 다른 기능을 한다는 점도 다양성의 가치를 뒷받침한다. 마지막으로 연구자 Hutt-Taylor는 나무의 다양성이 숲을 기후 변화 같은 사건에 더 잘 적응하게 만든다고 했다. 따라서 제목은 '다양한 나무, 더 튼튼한 도시 숲'인 ③이다.",
+"이 보기는 기후 변화를 '위협'으로 다룬 글이 아니며, 토종 나무(native trees)는 언급되지 않았다.",
+"이 보기는 주민들이 사진을 제출해 연구를 '도왔다'는 내용을 과장했다."
 ]
 },
 {
@@ -4183,6 +4221,13 @@
 "the hidden double image in Banksy's 2018 painting",
 "Banksy's artworks raising awareness of environmental harm",
 "why local residents ask street artists for help"
+],
+"choiceReasons": [
+"제철소 먼지는 작품이 만들어진 배경일 뿐이고, 오염의 원인을 설명하는 글이 아니다.",
+"아이들이 오염 물질을 더 많이 들이마신다는 내용과 WHO 통계는 작품의 메시지를 뒷받침하는 근거일 뿐이다.",
+"한 각도에서는 눈, 다른 각도에서는 재로 보이는 이중 이미지는 한 작품의 표현 방식에 불과하다.",
+"따라서 '환경 피해에 대한 인식을 높이는 Banksy의 작품들'인 ④가 주제로 가장 적절하다.",
+"지역 주민의 요청은 작품이 그려진 계기일 뿐이다."
 ]
 },
 {
@@ -4403,7 +4448,15 @@
 "③ The writer practiced making eye contact and deciding when to pause.",
 "④ The writer became more nervous when the teacher called his name.",
 "⑤ The writer paid close attention to the applause after finishing the speech."
-]
+],
+"choiceReasons": [
+"글쓴이는 일주일 동안 매일 거울 앞에서 연습했으므로 틀리다.",
+"큐 카드에는 모든 사실을 완전한 문장으로 적은 것이 아니라 중요한 사실에 관한 핵심 구절을 적었으므로 틀리다.",
+"'I rehearsed ... how I would make eye contact with the audience, and even when I would pause.'에서 시선 처리와 말을 멈출 시점까지 연습했음을 알 수 있으므로 정답이다.",
+"교사가 이름을 불렀을 때 긴장이 오히려 조금 가라앉았으므로 틀리다.",
+"발표 후 자부심이 커서 청중의 큰 박수 소리조차 거의 알아차리지 못했으므로 틀리다."
+],
+"keyTerm": "I rehearsed ... how I would make eye contact with the audience, and even when I would pause."
 },
 {
 "id": "fill-393f53a785",
@@ -4423,6 +4476,13 @@
 "③ Logan talked about the kind of work his grandmother had done.",
 "④ Ms. Harper offered Logan another suggestion when he ran out of words.",
 "⑤ Logan returned to his seat feeling that his speech had gone badly."
+],
+"choiceReasons": [
+"발표하러 앞으로 나가면서 땀이 나고 심장이 빠르게 뛰었으므로 일치한다.",
+"교사는 처음에 할머니에 대해 조금 이야기해 보라고 했으며, 할머니를 존경하는 이유를 이야기해 보라는 제안은 두 번째로 했다. 따라서 일치하지 않는 것은 ②이다.",
+"Logan은 할머니가 과거에 어떤 일을 했는지 이야기했으므로 일치한다.",
+"Logan이 말을 이어 가지 못하자 교사는 할머니를 존경하는 이유에 관해 이야기해 보라고 다시 제안했으므로 일치한다.",
+"Logan은 발표 후 자리로 급히 돌아가 두 손에 머리를 묻었으며, 자신이 발표를 망쳤다고 생각했으므로 일치한다."
 ]
 },
 {
@@ -4443,7 +4503,15 @@
 "③ Listeners can learn useful speaking techniques from uninteresting topics.",
 "④ Listeners should focus more on speaking skills than on listening skills.",
 "⑤ Listeners should respond to speakers in the way the speakers prefer."
-]
+],
+"choiceReasons": [
+"청자는 자신에게 익숙한 주제에만 집중해야 하는 것이 아니라 발표에서 흥미로운 부분을 찾아 주의 깊게 들어야 하므로 틀리다.",
+"다른 사람의 발표를 요청받았을 때만 평가해야 한다는 내용은 제시되지 않았으므로 틀리다.",
+"'Even if you are not excited about the topic, you may pick up some techniques ...'에서 주제에 흥미가 없더라도 자신이 발표할 때 유용한 기술을 배울 수 있음을 알 수 있으므로 정답이다.",
+"본문에서는 듣기를 잘하는 것이 말하기를 잘하는 것만큼 중요하다고 했으므로 틀리다.",
+"듣기의 황금률은 다른 사람이 선호하는 방식이 아니라 자신이 듣기를 원하는 방식으로 다른 사람의 말을 들으라는 것이므로 틀리다."
+],
+"keyTerm": "Even if you are not excited about the topic, you may pick up some techniques ..."
 },
 {
 "id": "fill-f3c90e892d",
@@ -4463,6 +4531,13 @@
 "③ The writer had worried about his classmates' reactions to his speech.",
 "④ Ms. Harper encouraged the writer to adjust his speech to gain his classmates' approval.",
 "⑤ The writer came to recognize the importance of focusing on his delivery."
+],
+"choiceReasons": [
+"글쓴이는 자신의 발표가 부끄럽고 더 잘할 수 있었다고 생각했으므로 일치한다.",
+"Harper 선생님은 자신의 기대에 미치지 못하더라도 그 경험에서 배운다면 괜찮다고 했으므로 일치한다.",
+"글쓴이는 발표가 충분히 좋지 않으면 반 친구들이 자신을 비웃을까 봐 걱정했다고 했으므로 일치한다.",
+"선생님은 친구들의 인정을 얻기 위해 발표 방식을 조정하라고 조언한 것이 아니다. 다른 사람의 평가나 생각은 통제할 수 없으므로 자신이 통제할 수 있는 발표 수행 방식에 집중하라고 조언했다. 따라서 ④가 정답이다.",
+"글쓴이는 선생님의 조언을 듣고 자신의 발표 수행에 집중했어야 한다는 점을 깨달았으므로 일치한다."
 ]
 },
 {
@@ -4483,7 +4558,15 @@
 "③ The writer expected to write easily because he knew whom he admired most.",
 "④ The writer believed that speaking about family members required less preparation.",
 "⑤ The writer thought that a familiar topic would guarantee a successful speech."
-]
+],
+"choiceReasons": [
+"글쓴이가 반 친구들에게 인기가 많은 인물을 선택하려 했다는 근거는 없다.",
+"여러 유명인을 두고 고민한 것은 반 친구들이며, 글쓴이는 발표 대상을 즉시 정했으므로 틀리다.",
+"글쓴이는 자신이 가장 존경하는 사람이 할머니라고 확신했고, 할머니에 관한 발표문을 쓰는 것이 'a piece of cake(식은 죽 먹기)'일 것이라고 생각했다. 따라서 존경하는 대상이 분명했기 때문에 글쓰기가 수월할 것으로 예상했다고 추론할 수 있다. 따라서 정답은 ③이다.",
+"가족을 주제로 한 발표는 준비가 덜 필요하다고 일반화한 내용은 없다.",
+"글쓴이는 발표문을 쉽게 쓸 수 있다고 예상했을 뿐, 친숙한 주제가 발표의 성공을 보장한다고 생각했다는 근거는 없다."
+],
+"keyTerm": "a piece of cake(식은 죽 먹기)"
 },
 {
 "id": "fill-218b873424",

@@ -2343,7 +2343,15 @@
 "Both groups were told they could exchange their items.",
 "It is common for stores use this kind of price anchoring.",
 "About half of the group chose the chocolate bar, and the other half chose the coffee mug."
-]
+],
+"choiceReasons": [
+"이 보기의 go wild에서 wild는 go의 보어로 쓰인 형용사이므로 옳다.",
+"이 보기의 seem 뒤에도 형용사 보어 affordable이 와서 옳다.",
+"이 보기는 두 그룹이 '말을 들은' 대상이므로 수동태 were told가 옳다(both groups는 복수이므로 were도 적절).",
+"이 보기는 'It is + 형용사 + for 의미상 주어 + to부정사' 구문이므로 use를 to use로 고쳐야 한다(It is common for stores to use ~).",
+"이 보기는 둘로 나눈 것 중 '나머지 하나'이므로 the other half가 옳다."
+],
+"keyTerm": "It is + 형용사 + for 의미상 주어 + to부정사"
 },
 {
 "id": "fill-5da23d95c3",
@@ -3537,6 +3545,13 @@
 "Jason performed CPR on the clerk as the operator instructed.",
 "Jason had never learned how to perform CPR before.",
 "The clerk unfortunately did not regain consciousness."
+],
+"choiceReasons": [
+"Jason은 간식을 사러 갔다(to buy some snacks).",
+"전화가 울렸지만 아무도 받지 않았다(no one came to answer it).",
+"교환원이 구급대원이 올 때까지 점원에게 심폐소생술을 하라고 요청했고(The operator asked me to perform CPR on the clerk), Jason이 그대로 가슴을 눌렀으므로 ③이 일치한다.",
+"학교에서 CPR을 배운 것을 기억해 냈다(I remembered learning CPR at school).",
+"점원은 다행히 의식을 되찾았다(Luckily, the clerk regained consciousness)."
 ]
 },
 {
@@ -3557,6 +3572,13 @@
 "Last year was Yuna's final chance to enter the contest before graduation.",
 "Yuna can recall most of what happened during the speech contest.",
 "Yuna learned that determination makes anything possible."
+],
+"choiceReasons": [
+"Ever since I was young, I have admired great public speakers.",
+"두려움 때문에 매년 열리는 대회에 한 번도 나가지 못했다(This fear kept me behind the stage … never entered the annual speech contest).",
+"Last year … was my final chance before graduating.",
+"Yuna는 너무 긴장해서 대회에 대한 기억이 많지 않다고 했으므로(I don't remember much from the contest because I was so nervous), 대회에서 있었던 일을 대부분 기억한다는 ④는 일치하지 않는다.",
+"I can do anything that I put my mind to.를 바꿔 쓴 것이다."
 ]
 },
 {
@@ -3577,6 +3599,13 @@
 "Why was the clerk lying on the floor?",
 "What did the operator ask Jason to do?",
 "What did the paramedics say to Jason?"
+],
+"choiceReasons": [
+"간식을 사러 갔다(to buy some snacks).",
+"전화가 울렸는데 아무도 받지 않았다(The telephone started ringing, but no one came to answer it. I felt something was wrong.).",
+"본문에는 점원이 바닥에 쓰러져 있었다는 사실만 나오고, 왜 쓰러졌는지는 나오지 않는다. 따라서 ③은 답할 수 없다.",
+"구급대원이 올 때까지 CPR을 하라고 했다(perform CPR on the clerk until the paramedics arrived).",
+"용기를 내 줘서 고맙고 아주 잘했다고 했다(\"Thank you for being brave. You did a wonderful job.\")."
 ]
 },
 {
@@ -3597,6 +3626,13 @@
 "Olivia took the knee injury seriously from the very beginning.",
 "About two years after the injury, Olivia learned of sports medicine.",
 "Olivia now hopes to be a star on the sidelines, not on the field."
+],
+"choiceReasons": [
+"My room was full of medals and awards from races I had competed in.",
+"I was about to take the lead … when I suddenly felt a pain in my knee.",
+"Olivia는 처음에 부상을 대수롭지 않게 여겼고 곧 나을 거라고 생각했다(At first, I didn't think much of the injury. I thought I would get better soon.). 따라서 처음부터 심각하게 받아들였다는 ③은 일치하지 않는다.",
+"2년이 흐른 뒤 어느 날 스포츠 의학이라는 전공을 알게 되었다(Two years passed … Then one day, I came across … sports medicine).",
+"I am studying to be a star on the sidelines instead of on the playing field."
 ]
 },
 {
@@ -3617,6 +3653,13 @@
 "Jason found the clerk on the floor after sensing that something was wrong.",
 "Jason was certain that he was performing CPR in the right way.",
 "Jason's CPR training at school helped him in the emergency."
+],
+"choiceReasons": [
+"처음에는 부상을 대수롭지 않게 여겼지만 병원 검사 결과가 희망적이지 않았다(At first, I didn't think much of the injury … But the test results … were not hopeful).",
+"선두로 나서려던 순간 무릎 통증을 느끼고 넘어졌다(I was about to take the lead … when I suddenly felt a pain in my knee).",
+"아무도 전화를 받지 않자 이상하다고 느꼈고, 카운터 너머로 쓰러진 점원을 발견했다.",
+"Jason은 제대로 하고 있기를 바라면서 가슴을 눌렀다(hoping that I was doing it right). 확신이 없었다는 뜻이므로, 올바르게 하고 있다고 확신했다는 ④는 일치하지 않는다.",
+"무서웠지만 학교에서 배운 CPR을 기억해 내어 실행했다(I remembered learning CPR at school)."
 ]
 },
 {

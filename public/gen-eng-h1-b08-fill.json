@@ -463,6 +463,13 @@
 "contests to see who could jump the highest",
 "farmers' festivals held after a good harvest",
 "Ukrainian ceremonies to remember fallen soldiers"
+],
+"choiceReasons": [
+"전투 '전'의 훈련이므로 시점이 틀리다.",
+"이를 바꾸어 표현한 ② soldiers' parties to celebrate a victory(승리를 축하하는 군인들의 파티)가 정답이다.",
+"높이 뛰는 동작은 기본 동작에 대한 설명이지 기원이 아니다.",
+"추수 축제는 지문에 나오지 않는다.",
+"전사자 추모는 '승리 축하'와 성격이 반대이다."
 ]
 },
 {
@@ -937,6 +944,13 @@
 "It was the duchess which invited her friends.",
 "The guests had an opportunity meet their friends.",
 "What began as a solution has become an elegant tradition."
+],
+"choiceReasons": [
+"이 보기는 사역동사 made 뒤 목적격보어로 동사원형이 와야 하므로 to feel을 feel로 고쳐야 한다.",
+"이 보기는 should 뒤에 동사원형이 와야 하므로 should brought를 should be brought로 고쳐야 한다.",
+"이 보기는 사람을 강조하는 분열문이므로 which를 who 또는 that으로 고쳐야 한다.",
+"이 보기는 opportunity 뒤에서 기회를 구체적으로 설명하는 to부정사가 필요하므로 meet을 to meet으로 고쳐야 한다.",
+"이 보기의 What began as a solution은 선행사를 포함하는 관계대명사 what이 이끄는 명사절로 주어 역할을 한다."
 ]
 },
 {
@@ -1755,6 +1769,13 @@
 "기기를 잠시 치워 두면 중요한 일에 집중하기가 쉬워질 수 있다.",
 "화면 사용을 줄여 얻은 시간은 타인과의 관계에만 써야 한다.",
 "화면 사용을 줄여 얻은 시간을 가족, 친구와 교류하는 데 쓸 수 있다."
+],
+"choiceReasons": [
+"첫 문장의 can make teenagers' lives richer와 일치한다.",
+"depending on them too much may use up their mental energy와 일치한다.",
+"둘째 문장과 일치한다.",
+"마지막 문장에서 화면 사용을 줄여 얻은 시간은 가족, 친구뿐 아니라 자기 자신(oneself)과 연결되는 데에도 쓸 수 있다고 했다. 따라서 '타인과의 관계에만' 써야 한다는 ④는 글의 내용과 일치하지 않는다.",
+"마지막 문장의 connecting with family, friends와 일치한다."
 ]
 },
 {
@@ -1775,6 +1796,13 @@
 "Hampton의 체스 경기는 언제 열리는가?",
 "Luke는 왜 대회를 열려고 하는가?",
 "Luke는 대회 우승자에게 무엇을 줄 예정인가?"
+],
+"choiceReasons": [
+"초등학교 때 배웠다(when he was in elementary school).",
+"삶의 중요한 부분이다(an important part of his life).",
+"매주 금요일 방과 후에 열린다(every Friday after school).",
+"더 많은 사람이 체스의 즐거움을 알게 되기를 바라서이다(Hoping that more people will discover the pleasure of chess).",
+"대회 우승자에게 줄 상품은 언급되지 않았다. 따라서 답할 수 없는 질문은 ⑤이다."
 ]
 },
 {
@@ -1815,6 +1843,13 @@
 "Rajesh의 동아리는 로봇 제작 기술 중 프로그래밍만 배운다.",
 "Yuto는 방과 후 시간을 지역 체육 대회 준비에 쓴다.",
 "Yuto는 지역 체육 대회에 관객으로 참석하려고 한다."
+],
+"choiceReasons": [
+"Emily는 해변에 갈 수 있는 New South Wales에 살아서 운이 좋다고 느낀다(feels fortunate).",
+"서핑 동아리와 함께 해변에 간다(with her surfing club).",
+"전자 공학, 프로그래밍, 문제 해결, 디자인을 모두 배운다.",
+"Yuto devotes his after-school time to getting ready for a major regional sports festival과 일치한다. 따라서 정답은 ④이다.",
+"대회를 준비하며 방과 후 시간을 쏟는 것은 관객이 아니라 참가자로서이다."
 ]
 },
 {
@@ -1995,6 +2030,13 @@
 "Spending time with loved ones can increase oxytocin levels.",
 "Hugging a pet raises oxytocin levels only in the pet's owner.",
 "Shaking hands is the most effective way to release oxytocin."
+],
+"choiceReasons": [
+"옥시토신은 사람들이 서로 신뢰하도록 돕는다고 했다.",
+"신체 접촉뿐 아니라 친구·사랑하는 사람과 시간을 보내는 것으로도 수치가 오른다고 했다.",
+"본문 셋째 문장(Spending time with friends and loved ones can also raise its level.)에 따르면 사랑하는 사람과 시간을 보내면 옥시토신 수치가 올라갈 수 있으므로 ③이 일치한다.",
+"반려동물을 안으면 주인과 동물 모두의 옥시토신이 증가한다고 했다.",
+"악수는 여러 예시 중 하나로만 나오며, 가장 효과적이라는 비교는 없다."
 ]
 },
 {
@@ -2035,6 +2077,13 @@
 "Thankfulness prevents people from valuing what they possess.",
 "Our choices and actions can influence how happy we feel.",
 "Only major changes in life can stimulate happiness chemicals."
+],
+"choiceReasons": [
+"상황과 관계없이 반응 방식을 선택할 수 있다고 했다.",
+"작은 미소만으로도 뇌가 좋은 기분과 관련된 화학 물질을 분비하게 된다고 했다.",
+"가진 것에 감사하는 것은 행복을 높이는 선택으로 제시되었다.",
+"지지해 주는 사람과 시간 보내기, 가진 것에 감사하기, 미소 짓기 같은 '선택'이 우리를 더 행복하게 할 수 있다고 했으므로 ④를 추론할 수 있다.",
+"작은 미소로도 화학 물질 분비가 일어난다고 했다."
 ]
 },
 {
@@ -2075,6 +2124,13 @@
 "단백질이 풍부한 음식을 먹고, 규칙적으로 숙면하며, 명상을 한다.",
 "도파민은 성취한 뒤에만 분비되므로 미래의 목표는 떠올리지 않는다.",
 "명상 대신 사랑하는 사람과의 포옹을 늘려 도파민 수치를 높인다."
+],
+"choiceReasons": [
+"명상은 집중력뿐 아니라 도파민 수치도 높인다고 했다.",
+"규칙적이고 질 좋은 수면이 도파민 수치의 균형을 유지한다고 했으므로 잠을 줄이는 것은 부적절하다.",
+"글은 도파민 관리 방법으로 단백질이 풍부한 음식(티로신 공급), 규칙적이고 질 좋은 수면(수치 균형 유지), 명상(수치 상승과 집중력 향상)을 제시한다. 세 가지를 모두 반영한 ③이 가장 적절하다.",
+"미래의 목표 달성을 상상하는 동안에도 도파민이 분비될 수 있다고 했다.",
+"포옹은 이 글에서 도파민을 높이는 방법으로 제시되지 않았다."
 ]
 },
 {
@@ -2777,7 +2833,15 @@
 "Suho asked the woman to help him with his science homework.",
 "Suho lost his homework file because his computer broke down.",
 "The woman didn't know the meaning of \"having the blues.\""
-]
+],
+"choiceReasons": [
+"수호는 과제를 끝내서 기쁜 것이 아니라 과제 파일을 지워서 속상해하고 있다(I'm so upset / feeling down).",
+"여자는 'have the blues'가 '우울해 보인다(look depressed)'는 뜻이라고 설명하므로 ②가 일치한다.",
+"수호가 여자에게 숙제를 도와 달라고 부탁한 적은 없다.",
+"파일이 사라진 것은 컴퓨터 고장 때문이 아니라 수호가 실수로(by mistake) 지웠기 때문이다.",
+"'having the blues'의 뜻을 몰라서 물어본 사람은 여자가 아니라 수호이다."
+],
+"keyTerm": "have the blues"
 },
 {
 "id": "fill-3e90b3f328",
@@ -2797,7 +2861,15 @@
 "The app can translate only one language.",
 "The app helps users understand various cultural expressions.",
 "The ad encourages readers to install the app."
-]
+],
+"choiceReasons": [
+"첫 문장에서 여행 중 의사소통에 어려움을 겪는 사람들을 대상으로 한다.",
+"'Just like the shining sun of hope on a cloudy day'에서 앱을 흐린 날의 빛나는 태양에 비유한다.",
+"광고에서 이 앱은 'multiple languages(여러 언어)'를 번역할 수 있다고 했다. 따라서 한 가지 언어만 번역할 수 있다는 ③이 일치하지 않는다.",
+"'make it easy to understand various cultural expressions'와 일치한다.",
+"마지막 문장 'Install it now!'로 설치를 권한다."
+],
+"keyTerm": "multiple languages(여러 언어)"
 },
 {
 "id": "fill-7638ac53ce",
@@ -2837,7 +2909,15 @@
 "The Thai idiom describes putting in little effort for a big reward.",
 "The Portuguese saying advises against giving valuable things to those who don't appreciate them.",
 "The Finns enjoy nature idioms because there are many frogs in Finland."
-]
+],
+"choiceReasons": [
+"중세에 돼지를 많이 키울 수 있는 농부는 가난한 것이 아니라 부유하다고(wealthy) 여겨졌다.",
+"독일 사람들은 크리스마스가 아니라 New Year's Eve(새해 전날)가 다가올 때 돼지 모양 사탕을 주고받는다.",
+"태국 관용어는 아주 작은 보상을 위해 엄청난 노력을 들인다는 뜻이므로 내용이 거꾸로다.",
+"포르투갈 속담 'Don't feed the donkey sponge cake.'는 가치를 알아보지 못하거나 받을 자격이 없는 이에게 귀한 것을 주지 말라는 뜻이다. 따라서 ④가 일치한다.",
+"핀란드 사람들이 자연 관용어를 즐기는 이유는 개구리가 많아서가 아니라 핀란드가 지구에서 가장 푸른 나라 중 하나로 여겨지기 때문이다."
+],
+"keyTerm": "Don't feed the donkey sponge cake."
 },
 {
 "id": "fill-783d22c126",
@@ -3037,6 +3117,13 @@
 "The Health Benefits of Drinking Tea in the Afternoon",
 "How Afternoon Tea Spread to Every Class in England",
 "Bread, Butter, and Biscuits: The Original Afternoon Tea Menu"
+],
+"choiceReasons": [
+"셋째, 이러한 습관이 일상적인 관행으로 자리 잡자 공작부인은 친구들을 초대하여 함께 차를 마시기 시작했다. 마지막으로 이 모임은 대화를 나누고 소식을 교환하는 새로운 사교 행사로 발전했다. 따라서 개인적인 오후 간식이 사교 행사로 발전한 과정을 포괄하는 ①이 가장 적절하다. 따라서 정답은 ①이다.",
+"이 보기는 당시 상류층의 식습관이라는 배경에만 초점을 맞춘다.",
+"이 보기는 차의 건강상 이점에 관한 것으로 본문에서 설명하지 않는다.",
+"이 보기는 애프터눈 티가 모든 사회 계층으로 퍼졌다고 하지만 지문에는 그러한 확산 과정이 제시되지 않는다.",
+"이 보기는 간식의 구성이라는 세부 정보만을 강조한다."
 ]
 },
 {

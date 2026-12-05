@@ -97,6 +97,13 @@
 "Social commerce offers an interactive experience which it explains its popularity.",
 "Social commerce offers an interactive experience, which helps explain its popularity.",
 "Social commerce offers an interactive experience, what helps explaining its popularity."
+],
+"choiceReasons": [
+"관계대명사 that은 계속적 용법(쉼표 뒤)으로 쓸 수 없다.",
+"선행사가 단수이므로 explain을 explains로 써야 한다.",
+"관계대명사 which가 이미 주어 역할을 하므로 it이 중복된다.",
+"쉼표 뒤의 which는 계속적 용법의 관계대명사로, 앞 절의 내용(또는 an interactive experience)을 받는다. 어느 쪽이든 단수이므로 동사 helps가 알맞다. help는 동사원형을 목적어로 취할 수 있으므로 helps explain도 옳다.",
+"what은 선행사를 포함하므로 선행사 뒤에 올 수 없다. 또 help 뒤에는 동사원형이나 to부정사가 와야 하므로 explaining은 틀리다."
 ]
 },
 {
@@ -117,6 +124,13 @@
 "일반 브랜드 광고는 인플루언서의 콘텐츠보다 더 인간적으로 여겨지는 경우가 많다.",
 "인플루언서의 콘텐츠는 언제나 일반 브랜드 광고보다 더 인간적으로 여겨진다.",
 "인플루언서들은 일반 브랜드 광고를 인간적이지 않다고 여기는 경우가 많다."
+],
+"choiceReasons": [
+"more를 '덜'로 잘못 해석했다.",
+"be viewed as는 '~로 여겨지다'라는 수동 표현이고, more human than은 '~보다 더 인간적인'이라는 뜻이다. often은 '흔히, ~하는 경우가 많다'는 뜻이다. 따라서 ②가 정확하다.",
+"비교 대상의 순서가 뒤바뀌었다.",
+"often을 '언제나'로 과장했다.",
+"'여겨지는' 대상(콘텐츠)을 '여기는' 주체(인플루언서)로 바꾸어 수동 관계를 잘못 이해했다."
 ]
 },
 {
@@ -177,6 +191,13 @@
 "The benefits that online channels offer has contributed to the growth of online shopping.",
 "The benefits offered by online channels have contributed to the growth of online shopping.",
 "The benefits offered by online channels have contributed the growth of online shopping."
+],
+"choiceReasons": [
+"주어의 핵심어가 The convenience(단수)이므로 have를 has로 써야 한다.",
+"contribute to의 to는 전치사이므로 increase를 동명사 increasing으로 써야 한다.",
+"주어의 핵심어가 The benefits(복수)이므로 has를 have로 써야 한다(관계절 안의 offer에 속지 않도록 주의).",
+"주어 The benefits(복수)를 과거분사구 offered by online channels가 수식하므로 '제공되는 이점'이라는 수동 관계가 맞다. 복수 주어이므로 have가 알맞고, contribute to 뒤에 명사구 the growth가 왔으므로 옳다.",
+"contribute는 '~에 기여하다'의 뜻일 때 전치사 to가 필요하므로 contributed to the growth로 써야 한다."
 ]
 },
 {
@@ -1863,6 +1884,13 @@
 "How Influencers Create Their Content",
 "Shopping Decisions Based on Price Alone",
 "Can We Really Trust Online Reviews?"
+],
+"choiceReasons": [
+"전통 광고에 대한 신뢰가 더 낮다는 본문과 반대된다.",
+"그래서 소비자의 61%가 인플루언서의 추천을 믿는 반면 전통 광고를 믿는 비율은 38%에 그친다. 많은 소비자는 인플루언서의 추천을 구매 결정의 가장 중요한 요소 중 하나로 꼽는다. 따라서 '인플루언서: 신뢰받는 조언의 새 얼굴'인 ②가 제목으로 알맞다.",
+"인플루언서가 소재이긴 하지만, 콘텐츠를 만드는 방법은 다루지 않는다.",
+"가격은 언급되지 않았다.",
+"'신뢰'라는 단어는 겹치지만, 글은 온라인 후기가 아니라 인플루언서 추천을 다루며 신뢰를 의심하는 내용도 아니다."
 ]
 },
 {
@@ -1883,6 +1911,13 @@
 "the benefits of comparing prices before buying shoes",
 "the habit of buying things we don't really need",
 "the bias of depending too much on the first piece of information"
+],
+"choiceReasons": [
+"비싼 상품은 예시 속 소재일 뿐, 주의를 끄는 이유는 다루지 않는다.",
+"상점의 가격 책정 전략은 글에 나오지 않는다.",
+"가격 비교는 편향을 피하는 방법으로 마지막에 덧붙인 것이고, 신발에 한정된 이야기도 아니다.",
+"'필요 없는 구매'는 예시의 결과일 뿐, 그 원인인 '첫 정보 의존'을 담지 못한다.",
+"이 예를 통해 글은 처음 받은 정보에 지나치게 의존해 그것을 판단 기준으로 삼는 편향(앵커링 효과)을 설명한다. 이런 편향은 성급한 결정으로 이어진다. 따라서 ⑤가 주제이다."
 ]
 },
 {
@@ -1923,6 +1958,13 @@
 "Popular products are usually worth their high prices.",
 "Buy what you truly need, not what everyone else buys.",
 "Brands use long lines to make their products seem popular."
+],
+"choiceReasons": [
+"줄 서기는 동조 행동의 예일 뿐이고, 시간 낭비 자체를 주장하는 글이 아니다.",
+"유행을 따르는 것은 글이 경계하는 태도이다.",
+"인기 상품의 가치나 가격에 대한 평가는 글에 없다.",
+"그래서 유행 상품을 사려고 몇 시간씩 줄을 서기도 한다. 글쓴이는 수요가 많은 상품을 사기 전에 정말 필요한지 스스로 묻고, 군중과 달라지는 것을 두려워하지 말라고 당부한다. 따라서 ④가 요지이다.",
+"기업의 전략은 다루지 않으며, 글은 소비자의 태도에 초점을 둔다."
 ]
 },
 {
@@ -2203,6 +2245,13 @@
 "She learned about Korea’s war orphans only after she arrived in Korea.",
 "She came to Korea about six years after she became a nun.",
 "She chose to care for many children rather than start a family of her own."
+],
+"choiceReasons": [
+"1943년 이탈리아 베르네초 출생이므로 1940년대 초가 맞다.",
+"19세에 수녀가 되었으니 10대 때다.",
+"본문에는 그녀가 한국에 많은 전쟁고아와 한센병 환자가 있다는 소식을 '듣고 나서(after hearing about)' 1968년에 한국에 왔다고 되어 있다. 그러므로 '한국에 도착한 뒤에야 전쟁고아에 대해 알게 되었다'는 ③은 본문과 일치하지 않는다.",
+"19세에 수녀가 되었고 25세(1968년)에 한국에 왔으므로 약 6년 뒤다(1943+19=1962, 1968−1962=6).",
+"자기 가정을 꾸리는 대신 더 많은 아이를 돌보는 데 삶을 바치겠다고 했다."
 ]
 },
 {
@@ -2223,6 +2272,13 @@
 "She gave all she had to people who were sick, lonely, or poor.",
 "The watch she wore on her wrist was about three decades old.",
 "The pencils on her desk were shorter than her little finger."
+],
+"choiceReasons": [
+"환자를 돌보느라 바빠서 류머티즘을 제대로 치료하지 않았다.",
+"본문에서 휘어진 발가락을 보고 생강 뿌리를 떠올려 '생강 발(ginger feet)'이라고 부른 사람은 그녀 자신이 아니라 '이웃들(her neighbors)'이다. 그러므로 ②는 본문과 일치하지 않는다.",
+"아프고 외롭고 가난한 사람들에게 가진 것을 모두 바쳤다.",
+"30년 된(30-year-old) 시계를 찼으니 약 30년 된 시계다.",
+"책상에 새끼손가락보다 짧은 연필 두 자루를 두었다."
 ]
 },
 {
@@ -2263,6 +2319,13 @@
 "How many pigs did she raise with the patients?",
 "How long did it take her to communicate freely with local people?",
 "Where did the medicine she first used for the patients come from?"
+],
+"choiceReasons": [
+"환자들과 함께 돼지를 길렀다.",
+"환자 한 사람 한 사람의 문제를 더 깊이 이해하려고 한국어를 배웠다.",
+"본문에는 그녀가 환자들과 함께 돼지를 길렀다는 내용만 있고, 몇 마리를 길렀는지는 나오지 않는다. 그러므로 ③에는 답할 수 없다.",
+"약 2년 걸렸다.",
+"독일 원조 기관에서 받은 약이다."
 ]
 },
 {
@@ -2283,6 +2346,13 @@
 "Without her school, over a hundred children would have missed proper education.",
 "Regular schools refused the patients’ children because of the lack of medicine.",
 "She set up a school for the patients’ children in the village."
+],
+"choiceReasons": [
+"처음에는 독일 원조 기관에서 받은 적은 양의 약으로 치료했다.",
+"가장 슬펐던 것은 약 부족이 아니라 편견이었다.",
+"학교가 없었다면 백 명이 넘는 아이들이 제대로 교육받지 못했을 것이다.",
+"본문에서 일반 학교가 한센병 환자 자녀들을 받아 주지 않은 원인(Because of that)은 앞 문장의 '한센병 환자에 대한 편견(the prejudice)'이지 약 부족이 아니다. 그러므로 ④는 본문과 일치하지 않는다.",
+"마을에 환자 자녀들을 위한 학교를 세웠다."
 ]
 },
 {
@@ -2303,6 +2373,13 @@
 "Who is the longevity photography service intended for?",
 "Besides taking pictures, how can volunteers help with longevity photography?",
 "What kinds of local information do tour guide volunteers provide?"
+],
+"choiceReasons": [
+"오디오북 제작에 참여할 수 있다.",
+"관광 안내 봉사에 대해서는 식당·쇼핑·관광지·숙박 같은 지역 정보를 제공한다는 내용만 있고, 봉사자가 갖춰야 할 자격은 나오지 않는다. 그러므로 ②에는 답할 수 없다.",
+"어르신(the elderly)을 위한 서비스다.",
+"화장이나 헤어스타일링 같은 재능 기부로 도울 수 있다.",
+"식당, 쇼핑, 관광지, 숙박 정보를 제공한다."
 ]
 },
 {

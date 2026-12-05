@@ -835,6 +835,13 @@
 "The people was hungry.",
 "Rani had an idea about the rice.",
 "The king hear about Rani last week."
+],
+"choiceReasons": [
+"did not 뒤에는 동사원형이 오므로 shared를 share로 고쳐야 한다.",
+"조동사 will 뒤에는 동사원형이 오므로 gives를 give로 고쳐야 한다.",
+"people은 복수로 취급하므로 was를 were로 고쳐야 한다.",
+"have의 과거형 had를 써서 과거의 일을 바르게 나타냈다.",
+"last week는 과거를 나타내므로 hear를 과거형 heard로 고쳐야 한다."
 ]
 },
 {
@@ -2265,6 +2272,13 @@
 "Matisse used bold colors to express his emotions.",
 "People liked Matisse’s style from the very beginning.",
 "Matisse changed his style because of negative reactions."
+],
+"choiceReasons": [
+"초상화를 그린 사람은 아멜리가 아니라 남편 마티스이다.",
+"그녀의 얼굴은 실제로 초록색이 아니었다(not really green).",
+"본문 3번째 문장에서 마티스는 자신의 감정을 나타내기 위해(to show his feelings) 강렬하고 거친 색(strong, wild colors)을 골랐다고 했다. 따라서 '감정을 표현하려고 대담한 색을 썼다'는 ③이 일치한다.",
+"처음에는 반응이 부정적이었다(At first, ... negative reactions).",
+"그는 자신의 방식대로 계속 그렸다(continued painting in his own way). 화풍을 바꾸지 않았다."
 ]
 },
 {
@@ -2347,7 +2361,15 @@
 "Jimin's Tour of Three Special Places at School",
 "How to Grow Fresh Vegetables in a Garden",
 "A Bibimbap Party with Jimin's Classmates"
-]
+],
+"choiceReasons": [
+"둘째 단락(Dream Gym)의 내용에만 해당한다. '가장 인기 있는 운동'이라는 말도 본문에 없다.",
+"셋째 단락(도서관)에 나오는 이달의 작가만 다룬다.",
+"글 전체가 학교의 특별한 세 장소를 둘러보는 내용이므로 제목으로는 ③ 'Jimin's Tour of Three Special Places at School'이 알맞다. 이어서 Dream Gym(암벽 등반), 도서관('The Writer of the Month' 코너), 학교 정원(채소 재배)을 차례로 소개한다. 따라서 정답은 ③이다.",
+"넷째 단락(정원)의 일부만 다룬다. 채소 기르는 방법도 설명하지 않는다.",
+"비빔밥 파티는 정원 단락 끝에 나오는 하나의 사례일 뿐이다."
+],
+"keyTerm": "Jimin's Tour of Three Special Places at School"
 },
 {
 "id": "fill-8b3c9de433",
@@ -2723,6 +2745,13 @@
 "a play Minji and Kate enjoyed",
 "how to get to Happy Theater",
 "the story of a little blue bird"
+],
+"choiceReasons": [
+"연기를 잘하는 방법은 나오지 않는다.",
+"준호는 아직 연극을 보지 않았고, 어디서 봤는지 묻고 있다.",
+"두 사람은 준호에게 그 연극을 보라고 권하고 있으므로 대화의 주제는 ③ '민지와 Kate가 즐겁게 본 연극'이다.",
+"Happy Theater는 연극을 본 장소일 뿐이고, 가는 방법은 나오지 않는다.",
+"The Blue Bird는 연극 제목이고, 파랑새 이야기의 내용은 나오지 않는다."
 ]
 },
 {
@@ -2743,7 +2772,15 @@
 "More and More Rice for Rani",
 "Four Elephants at Rani’s House",
 "A Bigger Storehouse for the King"
-]
+],
+"choiceReasons": [
+"왕이 친절해서 준 선물이라는 내용은 없다.",
+"a handful은 10일째에 왕이 한 말일 뿐이고, 쌀은 그 뒤로 엄청나게 많아졌다.",
+"글 전체가 Rani가 받는 쌀이 점점 많아지는 내용이므로 제목은 ③ 'More and More Rice for Rani'가 알맞다.",
+"코끼리 네 마리는 24일째의 세부 내용이다.",
+"왕의 창고는 커진 것이 아니라 비게 되었다."
+],
+"keyTerm": "More and More Rice for Rani"
 },
 {
 "id": "fill-780948580f",
@@ -2817,7 +2854,15 @@
 "욕심을 버리고 가진 것을 남과 나누어야 한다.",
 "한번 한 약속은 어려워도 꼭 지켜야 한다.",
 "왕은 신하의 말을 귀담아들어야 한다."
-]
+],
+"choiceReasons": [
+"정직에 대한 보상은 이 글보다 앞부분의 내용이고, 이 글에서 Rani가 하는 말이 아니다.",
+"쌀이 매일 두 배로 늘어난 것은 Rani의 계획에 담긴 원리일 뿐, Rani가 왕에게 하려는 말이 아니다.",
+"Rani는 받은 쌀을 굶주린 사람들과 나누겠다고 하면서 왕에게 'However, don’t be greedy anymore.(하지만 더 이상 욕심내지 마세요.)'라고 말한다. 따라서 Rani가 왕에게 전하려는 말은 ③이다.",
+"왕이 약속대로 쌀을 준 것은 사실이지만, Rani가 왕에게 강조하는 내용이 아니다.",
+"신하는 상황을 알려 줄 뿐이고, 신하의 말을 들어야 한다는 내용은 없다."
+],
+"keyTerm": "However, don’t be greedy anymore.(하지만 더 이상 욕심내지 마세요.)"
 },
 {
 "id": "fill-6cedc7c40e",

@@ -1035,6 +1035,13 @@
 "대영 박물관의 챗봇은 전시품에 대해서만 설명한다.",
 "대영 박물관의 챗봇은 영어로만 안내한다.",
 "반 고흐 미술관은 자연어 처리 기술을 활용한 챗봇을 운영한다."
+],
+"choiceReasons": [
+"반 고흐 미술관은 런던이 아니라 암스테르담(Amsterdam)에 있다.",
+"본문에서 반 고흐 미술관은 방문객이 가상으로 사물을 만지고(virtually touch objects) 작품 속 인물과 상호작용하게 해 준다고 했으므로 ②가 일치한다.",
+"대영 박물관의 챗봇은 전시품뿐 아니라 시설과 장소(facilities and venues)도 설명한다.",
+"이 챗봇은 십여 개 언어(a dozen different languages)로 안내한다.",
+"자연어 처리 기술을 적용한 챗봇 사례로 나온 곳은 대영 박물관이며, 반 고흐 미술관이 챗봇을 운영한다는 내용은 본문에 없다."
 ]
 },
 {
@@ -1075,6 +1082,13 @@
 "What does the deep learning engine track to identify visitors’ interests?",
 "Which social media sites do museum visitors use most often?",
 "How did visitors rate the quizzes and games they were given?"
+],
+"choiceReasons": [
+"엔진의 이름은 나오지 않는다.",
+"2017년에 연구했다는 사실만 있고 참여 인원은 나오지 않는다.",
+"본문에서 싱가포르 국립 박물관이 개발한 딥 러닝 엔진은 방문객의 시선(a visitor’s gaze)을 추적해 그들이 무엇에 관심을 두는지 파악한다(identify what interests them)고 했으므로 ③에 답할 수 있다(답: a visitor’s gaze).",
+"소셜 미디어는 분석 대상으로만 언급될 뿐, 방문객이 가장 많이 쓰는 사이트는 나오지 않는다.",
+"퀴즈와 게임을 제공한다는 내용만 있고 방문객의 평가는 나오지 않는다."
 ]
 },
 {
@@ -2539,6 +2553,13 @@
 "Technology Making Museum Visits More Engaging",
 "Museums: Places Where Time Becomes Space",
 "Museums Losing Visitors to Online Art"
+],
+"choiceReasons": [
+"이 보기는 작품을 '가상으로 만질 수 있다'는 내용과 반대다.",
+"이 보기는 예시로 든 반 고흐 박물관에만 초점을 맞춘 지엽적 제목이다.",
+"박물관들이 관람객의 다양한 요구에 맞추려고 새로운 기술을 도입해, 관람객이 작품·작가와 새롭고 몰입감 있게 상호 작용하도록 돕는다는 것이 글의 중심 내용이다. 따라서 제목은 ③ '박물관 관람을 더 흥미롭게 만드는 기술'이 알맞다.",
+"이 보기는 도입 문장을 그대로 옮긴 것으로, 글의 중심인 기술 도입을 담지 못한다.",
+"이 보기는 본문에 나오지 않는다."
 ]
 },
 {

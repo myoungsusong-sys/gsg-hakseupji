@@ -479,6 +479,13 @@
 "ⓒ: to take someone prisoner or hold them against their will",
 "ⓓ: to provide official proof that a conflict has been resolved",
 "ⓔ: to report on events or situations as a journalist"
+],
+"choiceReasons": [
+"ⓐcaptured는 사진이 전쟁으로 고통받는 사람들의 모습을 효과적으로 담아냈다는 뜻이므로 적절하다.",
+"ⓑrecognition은 업적이나 활동에 대한 인정 또는 인정을 받는 상태를 뜻하므로 적절하다.",
+"ⓒcaptured는 사람이 붙잡혀 포로가 되었다는 의미이므로 적절하다.",
+"ⓓdocument는 이 문맥에서 분쟁 상황을 기록하거나 증거로 남긴다는 뜻이다. 특히 capture는 ⓐ에서 '사진에 담다', ⓒ에서 '붙잡다'라는 서로 다른 의미로 쓰였다는 점에 유의해야 한다. 따라서 정답은 ④이다.",
+"ⓔcover는 언론인으로서 사건이나 상황을 취재하고 보도한다는 의미이므로 적절하다."
 ]
 },
 {
@@ -639,6 +646,13 @@
 "Why did the engineers in Chicago gradually reduce the gaps between the painted lines?",
 "How did the Chicago road markings differ from the Ahmedabad crosswalk in their visual design?",
 "Which of the two road designs resulted in a greater reduction in traffic accidents?"
+],
+"choiceReasons": [
+"이 보기는 아메다바드의 횡단보도가 운전자에게 도로 장애물처럼 보였다는 설명으로 답할 수 있다.",
+"이 보기는 운전자들이 너무 급하게 제동하지 않으면서 속도를 줄였다는 내용으로 답할 수 있다.",
+"이 보기는 선 사이의 간격을 점차 좁혀 운전자에게 속도가 빨라지는 듯한 착각을 주기 위해서라고 답할 수 있다.",
+"이 보기는 아메다바드에서는 3차원 횡단보도를 그렸고 시카고에서는 간격이 점차 좁아지는 일련의 선을 그렸다는 차이로 답할 수 있다.",
+"정답은 ⑤이다. 반면 ⑤에서 요구하는 두 도로 디자인의 교통사고 감소 효과에 대한 비교 자료는 지문에 제시되지 않았다."
 ]
 },
 {
@@ -659,6 +673,13 @@
 "People's tendency to avoid making changes can contribute to the effectiveness of defaults.",
 "Rutgers University adopted a printing setting designed to discourage unnecessary paper use.",
 "The university's change in printing settings led to substantial paper savings over approximately three years."
+],
+"choiceReasons": [
+"이 보기는 기본값의 정의와 일치한다.",
+"정답은 ②이다. 기본값(default)은 사용자가 별도의 행동을 하지 않을 때 적용되는 선택 사항이지만, 사용자는 언제든지 기본값을 벗어나 다른 선택을 할 수 있다. 기본값(default)은 사용자가 별도의 행동을 하지 않을 때 적용되는 선택 사항이지만, 사용자는 언제든지 기본값을 벗어나 다른 선택을 할 수 있다. 따라서 다른 선택을 막는 것이 기본값의 주된 작동 원리라는 ②는 지문과 일치하지 않는다.",
+"이 보기는 사람들이 기존 상태를 유지하려는 성향 때문에 기본값이 효과적이라는 설명에 해당한다.",
+"이 보기는 종이 낭비를 줄이기 위한 양면 인쇄 기본 설정을 의미한다.",
+"이 보기는 약 3년 동안 약 6,200만 장의 종이를 절약했다는 사례와 일치한다."
 ]
 },
 {
