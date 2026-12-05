@@ -19,6 +19,7 @@ import { useNavigate } from 'react-router-dom'
 import { usePreview, PREVIEW_LOCK_TITLE } from '../pages/student/common'
 import SolutionText from './SolutionText'
 import { HOEDOK_PASS, canSkip, problemNo, type HoedokRow } from '../lib/hoedok'
+import { LastNote } from './student/StudyAid'
 
 /** 📒 «틀린 것만 다시 풀기»로 쓸 때(2026-12-01) — 결과를 다시 풀기 기록(masteryRetries)이 아니라 회독 칸에만 적는다 */
 export interface HoedokMode {
@@ -141,7 +142,7 @@ export default function RetryRunner({ studentId, items, fromDay, onFinish, finis
         <div className="py-10 text-center text-sm text-ink2">문제를 불러오는 중…</div>
       ) : (
         <SolveOne key={p.id} p={p} item={item} course={courseIdOfType(item.typeId) || undefined} grade={grade}
-          hoedok={hoedok ? { row: hoedok.rowOf(item.problemId) } : undefined}
+          hoedok={hoedok ? { row: hoedok.rowOf(item.problemId), studentId } : undefined}
           onJudged={(r) => {
             const rec: RetryItem = { problemId: item.problemId, typeId: item.typeId, floor: item.floor, wrongAt: item.wrongAt, at: new Date().toISOString(), ...r }
             setResults((m) => ({ ...m, [item.problemId]: rec }))
@@ -159,7 +160,7 @@ export default function RetryRunner({ studentId, items, fromDay, onFinish, finis
 /** 문제 하나 — 답 입력 → 자동 채점(승강제와 같은 채점) → 맞음/또 틀림 → 다음 */
 function SolveOne({ p, item, course, grade, onJudged, onNext, hoedok }: {
   p: Problem; item: RetryDueItem; course?: string; grade?: string
-  hoedok?: { row?: HoedokRow }
+  hoedok?: { row?: HoedokRow; studentId?: string }
   onJudged: (r: { correct: boolean; answer?: string; unknown?: boolean }) => void
   onNext: () => void
 }) {
@@ -212,6 +213,8 @@ function SolveOne({ p, item, course, grade, onJudged, onNext, hoedok }: {
         )}
       </div>
 
+      {/* 📝 «틀린 것만 다시 풀기» — 지난번에 쓴 «다음에 볼 점» 한 줄만(정답·해설은 답을 낸 뒤) (2026-12-06) */}
+      {hoedok?.studentId && <LastNote studentId={hoedok.studentId} problemId={p.id} />}
       <div className="rounded-xl border border-line p-4">
         <div className="mb-2 flex items-center gap-1.5">
           <span className="text-[11px] text-ink2">{tool === 'none' ? '✏️ 펜을 누르면 문제 위에 풀이를 쓸 수 있어요' : tool === 'pen' ? '✏️ 쓰는 중' : '◻ 지우는 중'}</span>

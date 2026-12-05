@@ -2,6 +2,7 @@ import { supabase } from './supabase'
 import type { MasteryState } from './mastery'
 import type { Retries } from './masteryRetry'
 import type { HoedokMap } from './hoedok'
+import type { HintTapMap, StudyNoteMap } from './studyHint'
 import * as outbox from './outbox'
 import type { AssignmentCmd } from './assignmentCmds'
 import type {
@@ -55,6 +56,8 @@ export interface CloudData {
   routineChecks: Record<string, true>          // ✅ 선생님 하루 루틴 체크 (settings 'routineChecks', 키=`강사키|날짜|항목id`)
   schoolExams: SchoolExam[]                    // 🏫 학교 시험 일정 (settings 'schoolExams')
   masteries: Record<string, MasteryState>      // 🪜 유형 마스터 진행상태 (settings 'masteries', 키=`학생id|유형id`)
+  studyHintTaps: HintTapMap                    // 💡 틀린 문항 «힌트 보기» 누른 횟수 (settings 'studyHintTaps', 키=`학생id|문항id`, lib/studyHint.ts)
+  studyNotes: StudyNoteMap                     // ✏️ «다음에 볼 점 한 줄» (settings 'studyNotes', 키=`학생id|문항id`)
   masteryHoedok: HoedokMap                     // 📒 «틀린 것만 다시 풀기» 회독 (settings 'masteryHoedok', 키=`학생id|문항id`, lib/hoedok.ts)
   masteryRetries: Retries                      // 🔁 지난 시간 틀린 문제 다시 풀기 (settings 'masteryRetries', 키=`학생id|날짜`, lib/masteryRetry.ts)
   schoolBooks: Record<string, Record<string, string>>  // 🏫 학교별 교과서 (settings 'schoolBooks', 키=학교명 → 과목 → 교과서)
@@ -140,7 +143,7 @@ const SETTING_DEFAULT: Partial<Record<keyof CloudData, unknown>> = {
   favorites: [], diffMatrix: null, assignments: [], dailyConfigs: {}, dailyBooks: {}, counsels: [],
   studentAppConfig: null, klassOrder: [], academyProfile: null, savedReports: [], myBooks: [], uploads: [],
   sheetTemplates: [], lecturePlans: [], solveFeedbacks: [], bugReports: [], teachers: [], branches: [],
-  lectureLog: {}, ttChecks: {}, reviewChecks: {}, routineChecks: {}, schoolExams: [], masteries: {}, masteryRetries: {}, masteryHoedok: {}, schoolBooks: {},
+  lectureLog: {}, ttChecks: {}, reviewChecks: {}, routineChecks: {}, schoolExams: [], masteries: {}, masteryRetries: {}, masteryHoedok: {}, studyHintTaps: {}, studyNotes: {}, schoolBooks: {},
   pointEntries: [], pointSettlements: [],
 }
 
@@ -253,6 +256,8 @@ export async function loadAll(opts?: { gradingsOf?: string | null }): Promise<(C
     masteries: (settingsMap.get('masteries') as CloudData['masteries']) ?? {},
     masteryRetries: (settingsMap.get('masteryRetries') as CloudData['masteryRetries']) ?? {},
     masteryHoedok: (settingsMap.get('masteryHoedok') as CloudData['masteryHoedok']) ?? {},
+    studyHintTaps: (settingsMap.get('studyHintTaps') as CloudData['studyHintTaps']) ?? {},
+    studyNotes: (settingsMap.get('studyNotes') as CloudData['studyNotes']) ?? {},
     schoolBooks: (settingsMap.get('schoolBooks') as CloudData['schoolBooks']) ?? {},
     pointEntries: (settingsMap.get('pointEntries') as PointEntry[]) ?? [],
     pointSettlements: (settingsMap.get('pointSettlements') as PointSettlement[]) ?? [],
@@ -352,6 +357,8 @@ export const cloud = {
       Object.keys(local.masteries ?? {}).length ? this.setSetting('masteries', local.masteries) : Promise.resolve(),
       Object.keys(local.masteryRetries ?? {}).length ? this.setSetting('masteryRetries', local.masteryRetries) : Promise.resolve(),
       Object.keys(local.masteryHoedok ?? {}).length ? this.setSetting('masteryHoedok', local.masteryHoedok) : Promise.resolve(),
+      Object.keys(local.studyHintTaps ?? {}).length ? this.setSetting('studyHintTaps', local.studyHintTaps) : Promise.resolve(),
+      Object.keys(local.studyNotes ?? {}).length ? this.setSetting('studyNotes', local.studyNotes) : Promise.resolve(),
       Object.keys(local.schoolBooks ?? {}).length ? this.setSetting('schoolBooks', local.schoolBooks) : Promise.resolve(),
       (local.pointEntries ?? []).length ? this.setSetting('pointEntries', local.pointEntries) : Promise.resolve(),
       (local.pointSettlements ?? []).length ? this.setSetting('pointSettlements', local.pointSettlements) : Promise.resolve(),

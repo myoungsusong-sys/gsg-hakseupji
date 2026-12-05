@@ -6,7 +6,8 @@ import type { GradeResult, Problem } from '../../types'
 import { DIFF_LABEL } from '../../types'
 import { useStore } from '../../lib/store'
 import { coursesForWorksheet, typeName, subjectOfType } from '../../data/curriculum'
-import { ExplainBlock, PidTag } from '../../components/student/StudyAid'
+import { ExplainBlock, PidTag, NoteLine } from '../../components/student/StudyAid'
+import { hintQuestions } from '../../lib/studyHint'
 import SolutionText from '../../components/SolutionText'
 import { engSolution } from '../../lib/engType3'
 import { explainParts, summary3, causeOf, RESULT_CLOSING, type ResultRow } from '../../lib/studyAid'
@@ -31,7 +32,7 @@ const autoDrillFired = new Set<string>()
 export default function StudentResult() {
   const me = useStudentSelf()
   const { wsId } = useParams()
-  const { worksheets, gradings, problems, ensureCourse, studentAppConfig: gcfg, assignments } = useStore()
+  const { worksheets, gradings, problems, ensureCourse, studentAppConfig: gcfg, assignments, saveHintTap } = useStore()
   // 학습지별 공개 설정(출제할 때 고른 것)이 있으면 그게 우선이다 — 「문제만 내보내기」
   const asgReveal = assignments.find(a => a.worksheetId === wsId && a.studentId === me.id)?.reveal
   const cfg = {
@@ -52,6 +53,10 @@ export default function StudentResult() {
   const [single, setSingle] = useState(false)              // [한문제씩] 모드
   const [idx, setIdx] = useState(0)
   const [showStatus, setShowStatus] = useState(false)      // 문제 풀이 현황 패널
+  // 💡 틀린 문항 «힌트 보기» — 몇 번째 질문까지 열었나 / «정답 보기»를 눌렀나 (2026-12-06 유튜브 조사 반영)
+  //    ItemBody 는 그릴 때마다 새로 붙으므로 상태는 여기(부모)에 둔다
+  const [hintStep, setHintStep] = useState<Record<string, number>>({})
+  const [revealed, setRevealed] = useState<Set<string>>(new Set())
   const [aiOn, setAiOn] = useState(false)                  // 🤖 «왜 틀렸는지 AI에게 물어보기» — 누른 뒤에만 AI 분석 단추를 연다(자동으로 안 돌림)
 
   const ws = worksheets.find(w => w.id === wsId && !w.deletedAt)
@@ -144,6 +149,10 @@ export default function StudentResult() {
     const subj = p ? subjectOfType(p.typeId) : undefined
     const wrongDone = !!r && !correct && !r.pending
     const nx = p && wrongDone ? nextOf.get(p.typeId) : undefined
+    // 💡 힌트 질문 — 칸(계산 과정·근거 낱말)이 비면 [] → 단추 숨김, 정답·해설도 평소대로
+    const hq = p && wrongDone ? hintQuestions(p, subj) : []
+    const gated = hq.length > 0 && !revealed.has(p!.id)   // 정답 보기 누르기 전엔 답·해설·영상 숨김
+    const hs = p ? (hintStep[p.id] ?? 0) : 0
     return (
       <div className="grid gap-2.5 text-sm">
         {p && (
@@ -202,13 +211,34 @@ export default function StudentResult() {
             )}
           </div>
         )}
-        {cfg.showAnswer && p && (
+        {hq.length > 0 && p && (
+          <div className="grid gap-1.5 rounded-xl border border-pine/30 bg-pine-soft/30 px-3 py-2" data-hint-box={p.id}>
+            {hq.slice(0, hs).map((q, i) => (
+              <p key={i} className="text-xs leading-relaxed text-ink" data-hint-q={i + 1}><b className="mr-1 text-pine-dark">💡 힌트 {i + 1}</b><MathText text={q} /></p>
+            ))}
+            <div className="flex flex-wrap items-center gap-2">
+              {hs < hq.length && (
+                <button type="button" data-hint-btn
+                  onClick={() => { setHintStep(prev => ({ ...prev, [p.id]: hs + 1 })); if (!preview.on) saveHintTap(me.id, p.id) }}
+                  className="rounded-lg border border-pine px-2.5 py-1 text-xs font-bold text-pine hover:bg-pine-soft">
+                  💡 {hs === 0 ? '힌트 보기' : '다음 힌트'} ({hs}/{hq.length})
+                </button>
+              )}
+              {gated && anyOpen && (
+                <button type="button" data-reveal-btn onClick={() => setRevealed(prev => new Set(prev).add(p.id))}
+                  className="rounded-lg border border-line px-2.5 py-1 text-xs font-bold text-ink2 hover:bg-paper2">정답 보기</button>
+              )}
+              {gated && <span className="text-[11px] text-ink2">정답은 «정답 보기»를 눌러야 보여요. 힌트로 먼저 생각해 보세요.</span>}
+            </div>
+          </div>
+        )}
+        {cfg.showAnswer && p && !gated && (
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-semibold text-ink2">답 :</span>
             <AnswerText p={p} />
           </div>
         )}
-        {p && (cfg.showSolution || (cfg.showVideo && p.videoUrl)) && (
+        {p && !gated && (cfg.showSolution || (cfg.showVideo && p.videoUrl)) && (
           <div className="flex flex-wrap items-center gap-2 border-t border-line/50 pt-2.5">
             {cfg.showSolution && (p.solution || explainParts(p, subj, !cfg.showAnswer).length > 0) && (
               <button onClick={() => toggleSolution(p.id)}
@@ -224,7 +254,7 @@ export default function StudentResult() {
             )}
           </div>
         )}
-        {p && cfg.showSolution && openSolution.has(p.id) && (
+        {p && !gated && cfg.showSolution && openSolution.has(p.id) && (
           <div className="grid gap-2 rounded-xl bg-paper2/50 p-3" data-solution-box="1">
             {/* 🧾 해설 칸 순서(2026-12-02): (영어 빈칸이면 점검 줄) → 정답 번호 → 보기별 사유 → 근거 낱말·공식 → 계산 과정 펼침(수학·과학) → 해설 글 → 왜 이 답 */}
             {(() => { const c = engSolution(p.typeId, p.solution).check; return c ? (
@@ -235,6 +265,8 @@ export default function StudentResult() {
               : <SolutionText typeId={p.typeId} solution={p.solution} hideCheck className="whitespace-pre-wrap text-[13px] leading-relaxed" />)}
           </div>
         )}
+        {/* ✏️ 다음에 볼 점 한 줄 — 틀린 문항 해설 아래(2026-12-06) */}
+        {p && wrongDone && <NoteLine studentId={me.id} problemId={p.id} disabled={preview.on} />}
         {nx && !preview.on && (
           <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line px-3 py-2 text-xs" data-next-problem="1">
             <b className="text-ink2">이어서 풀 문제</b><PidTag id={nx.id} />

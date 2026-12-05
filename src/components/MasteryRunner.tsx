@@ -27,6 +27,7 @@ import {
 } from '../lib/mastery'
 import HoedokPanel, { useHoedok } from './HoedokPanel'
 import SolutionText from './SolutionText'
+import { NoteLine } from './student/StudyAid'
 import { HOEDOK_PASS, canSkip, problemNo } from '../lib/hoedok'
 
 /** 오답 뒤 흐름 — 틀린 이유 고르기 → 힌트 한 단계 → 단계별 풀이(정답은 여기서 처음 보인다) → 혼자 다시 풀어 보기 */
@@ -833,6 +834,8 @@ export default function MasteryRunner({
                   {current.solution?.startsWith('http') && (
                     <img src={current.solution} alt="해설" className="mt-2 w-full max-w-[430px]" />
                   )}
+                  {/* ✏️ 다음에 볼 점 한 줄(2026-12-06) — studyNotes 칸에만 저장, 승강제 기록은 그대로 */}
+                  {studentId && studentId !== 'me' && <div className="mt-2"><NoteLine studentId={studentId} problemId={current.id} /></div>}
                 </div>
               )}
 
