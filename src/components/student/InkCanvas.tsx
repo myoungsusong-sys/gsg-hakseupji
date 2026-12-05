@@ -42,6 +42,10 @@ export default function InkCanvas({ strokes, live, tool, color, size, handWrite,
   const baseRef = useRef<HTMLCanvasElement>(null)    // 확정된 획
   const liveRef = useRef<HTMLCanvasElement>(null)    // 지금 긋는 획 하나
   const drawing = useRef<Stroke | null>(null)
+  // ✋ 정밀점검 S15 — 두 손가락·손바닥이 닿으면 선이 튀던 것. 획은 «처음 누른 포인터 하나»에만 묶는다.
+  const activeId = useRef<number | null>(null)
+  const activeType = useRef<string>('')
+  const penAt = useRef(0)   // 마지막 펜 신호 시각 — 펜으로 쓰는 중·직후의 손 터치는 손바닥으로 본다
   const grainRef = useRef<HTMLCanvasElement | null>(null)   // 연필 입자 타일 — 한 번만 만든다
 
   // 캔버스 크기를 박스에 맞춘다(고해상도 화면 대응). 크기가 그대로면 아무것도 안 한다.
@@ -300,14 +304,27 @@ export default function InkCanvas({ strokes, live, tool, color, size, handWrite,
         className={`absolute inset-0 h-full w-full ${live && tool !== 'none' ? 'touch-none' : 'pointer-events-none'}`}
         onPointerDown={e => {
           if (!allowed(e)) return
+          const ne = e.nativeEvent
+          if (e.pointerType === 'pen') penAt.current = Date.now()
+          const v = inkPointerVerdict({
+            type: e.pointerType, activeType: drawing.current ? activeType.current : '',
+            sincePen: Date.now() - penAt.current, w: ne.width, h: ne.height,
+          })
+          if (v === 'ignore') return
+          if (v === 'cancel') {   // 두 번째 손가락 = 확대·스크롤 몸짓 → 쓰던 손 획은 버리고 새 획도 안 만든다
+            drawing.current = null; activeId.current = null; predicted.current = []; pencil.stop(); redrawLive(); return
+          }
+          // 'start' — 손 획 위에 펜이 오면 펜이 이긴다(손 획은 버림)
+          activeId.current = e.pointerId; activeType.current = e.pointerType
           e.currentTarget.setPointerCapture(e.pointerId)
           drawing.current = { color, size, erase: tool === 'eraser', pts: [norm(e.nativeEvent)] }
           if (tool !== 'eraser') pencil.begin()   // 🔴 제스처 안에서 불러야 소리가 허용된다
           redrawLive()
         }}
         onPointerMove={e => {
+          if (e.pointerType === 'pen') penAt.current = Date.now()
           const d = drawing.current
-          if (!d) return
+          if (!d || e.pointerId !== activeId.current) return   // ✋ S15: 다른 손가락·손바닥 좌표가 섞여 선이 튀지 않게
           const added = pointsOf(e)
           if (d.erase) {
             // 지우개는 base 에 바로 긋는다 — 지나간 만큼만 지우면 되므로 늘어난 구간만 그린다
@@ -337,18 +354,34 @@ export default function InkCanvas({ strokes, live, tool, color, size, handWrite,
             scheduleLive()
           }
         }}
-        onPointerUp={() => {
+        onPointerUp={e => {
           const s = drawing.current
-          if (!s) return
-          drawing.current = null
+          if (!s || e.pointerId !== activeId.current) return   // ✋ S15: 다른 손이 떨어져도 쓰던 획은 안 끝난다
+          drawing.current = null; activeId.current = null
           predicted.current = []
           pencil.stop()
           if (liveRaf.current) { cancelAnimationFrame(liveRaf.current); liveRaf.current = 0 }   // 대기 중인 프레임 취소
           redrawLive()                     // live 층 비우기 — 확정본은 base 로 넘어간다
           if (s.pts.length > 1) onCommit(s)
         }}
-        onPointerCancel={() => { drawing.current = null; predicted.current = []; pencil.stop(); redrawLive() }}
+        onPointerCancel={e => { if (e.pointerId !== activeId.current) return; drawing.current = null; activeId.current = null; predicted.current = []; pencil.stop(); redrawLive() }}
       />
     </div>
   )
+}
+
+/** ✋ 정밀점검 S15 — 새로 닿은 포인터를 어떻게 다룰지.
+ *  · 펜은 늘 새 획(손 획 중이었으면 손 획은 버려짐) · 펜 획 중·펜 뗀 뒤 1.5초 안의 손 터치 = 손바닥 → 무시
+ *  · 닿은 면이 큰 터치(가로·세로 한쪽이라도 40px↑) = 손바닥 → 무시
+ *  · 손 획 중 두 번째 손가락 = 확대·스크롤 → 쓰던 획 취소 */
+export function inkPointerVerdict(a: { type: string; activeType: string; sincePen: number; w?: number; h?: number }): 'start' | 'ignore' | 'cancel' {
+  if (a.type === 'pen') return 'start'
+  if (a.activeType === 'pen') return 'ignore'
+  if (a.type === 'touch') {
+    if (a.sincePen < 1500) return 'ignore'
+    if ((a.w ?? 0) >= 40 || (a.h ?? 0) >= 40) return 'ignore'
+    if (a.activeType === 'touch') return 'cancel'
+  }
+  if (a.activeType) return 'ignore'   // 마우스 등: 쓰던 획이 있으면 끼어들지 않는다
+  return 'start'
 }
