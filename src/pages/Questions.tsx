@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { allQuestions, isTestQuestion, stuckMinutes, workerBeats, type Question, type QnaStatus, type WorkerBeat } from '../lib/qna'
+import { allQuestions, isTestQuestion, stuckMinutes, teacherAnswer, workerBeats, type Question, type QnaStatus, type WorkerBeat } from '../lib/qna'
 import { SUPABASE_ON } from '../lib/supabase'
 import { useStore } from '../lib/store'
 import { opinionView } from '../lib/opinions'
@@ -161,6 +161,8 @@ export default function Questions() {
                       </p>
                     )}
                     {q.status !== '완료' && q.error && <p className="mt-1 break-words text-xs text-rose-600">{q.error}</p>}
+                    {q.answeredBy === '선생님' && <p className="mt-1 text-xs font-bold text-pine-dark">✍️ 선생님이 직접 답함</p>}
+                    {(q.status === '실패' || q.status === '보류') && <DirectAnswer q={q} onDone={() => void load()} />}
                   </div>
                   {q.answerUrl && (
                     <button onClick={() => setZoom(q.answerUrl!)} className="shrink-0">
@@ -179,6 +181,40 @@ export default function Questions() {
           <img src={zoom} alt="크게 보기" className="mx-auto max-w-6xl rounded-xl bg-white" />
         </div>
       )}
+    </div>
+  )
+}
+
+// ✍️ 정밀점검 T17 — 배지가 «직접 답변 필요»라고만 하고 답할 단추가 없었다. 글로 답해 학생 질문함에 보낸다.
+function DirectAnswer({ q, onDone }: { q: Question; onDone: () => void }) {
+  const [open, setOpen] = useState(false)
+  const [text, setText] = useState(q.problem?.answer ? `정답은 ${q.problem.answer} 입니다. ` : '')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  if (!open) return (
+    <button onClick={() => setOpen(true)} data-direct-answer={q.id}
+      className="mt-2 rounded-lg border border-pine px-3 py-1.5 text-xs font-bold text-pine-dark hover:bg-pine-soft">✍️ 직접 답변하기</button>
+  )
+  async function send() {
+    setBusy(true); setMsg('')
+    try {
+      const ok = await teacherAnswer(q, text)
+      if (ok) { setOpen(false); onDone() }
+      else { setMsg('그 사이 자동 해설이 먼저 갔거나 다시 만드는 중이라 보내지 않았어요. 새로 고친 목록을 확인해 주세요.'); onDone() }
+    } catch (e) { setMsg(e instanceof Error ? e.message : String(e)) }
+    finally { setBusy(false) }
+  }
+  return (
+    <div className="mt-2 rounded-xl border border-line bg-paper2/50 p-2.5">
+      <textarea value={text} onChange={e => setText(e.target.value)} rows={3} maxLength={2000} autoFocus
+        placeholder="학생에게 보낼 답 — 핵심 한두 줄과 정답" className="w-full rounded-lg border border-line bg-white p-2 text-sm" />
+      <div className="mt-1.5 flex items-center gap-2">
+        <button onClick={() => void send()} disabled={busy || !text.trim()}
+          className="rounded-lg bg-pine px-3 py-1.5 text-xs font-bold text-paper disabled:opacity-40">{busy ? '보내는 중…' : '학생에게 보내기'}</button>
+        <button onClick={() => setOpen(false)} className="text-xs text-ink2 hover:text-ink">취소</button>
+        <span className="text-[11px] text-ink2">학생 질문함에 글로 도착합니다(폰 알림은 안 갑니다).</span>
+      </div>
+      {msg && <p className="mt-1 text-xs text-rose-600">{msg}</p>}
     </div>
   )
 }

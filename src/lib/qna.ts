@@ -39,6 +39,7 @@ export interface Question {
   worker?: string              // 만든 워커 칸(맥#칸)
   takenAt?: string             // 워커가 집은 시각
   seenAt?: string              // 👀 학생이 질문함에서 해설을 처음 본 시각(학생앱이 적는다)
+  answeredBy?: string          // ✍️ '선생님' = 질문함에서 선생님이 직접 답함(T17) — 없으면 워커가 만든 해설
   problem?: QnaProblem         // 📄 앱 문제에서 바로 물은 질문 — 문제 원문·정답을 같이 싣는다(사진 판독 없이 정확하게)
 }
 
@@ -207,6 +208,21 @@ export async function markSeen(list: Question[]): Promise<void> {
     const v = { ...q, seenAt: now }
     await supabase.from('hj_settings').update({ data: { __id: 접두 + q.id, value: v } }).eq('id', 접두 + q.id)
   }
+}
+
+/** ✍️ 정밀점검 T17 — 자동 검증을 못 넘긴 질문(🔴 실패·🟡 보류)에 선생님이 질문함에서 직접 답한다.
+ *  학생 화면은 해설 그림 없이 글 답(answerText)만으로 보이고, 도착 알림(unreadOf)도 그대로 탄다.
+ *  🔴 그 사이 워커가 먼저 끝냈으면 덮지 않는다 — 읽어 온 상태와 서버 상태가 같을 때만 쓴다. */
+export async function teacherAnswer(q: Question, text: string): Promise<boolean> {
+  const t = text.trim()
+  if (!t) throw new Error('답을 적어 주세요.')
+  if (q.status !== '실패' && q.status !== '보류') throw new Error('자동으로 처리 중이거나 이미 보낸 질문입니다.')
+  if (!supabase) throw new Error('클라우드 모드에서만 답할 수 있어요.')
+  const v: Question = { ...q, status: '완료', answerText: t.slice(0, 2000), answeredAt: new Date().toISOString(), answeredBy: '선생님', error: undefined }
+  const { data, error } = await supabase.from('hj_settings').update({ data: { __id: 접두 + q.id, value: v } })
+    .eq('id', 접두 + q.id).eq('data->value->>status', q.status).select('id')
+  if (error) throw new Error(error.message.slice(0, 200))
+  return (data ?? []).length > 0   // false = 그 사이 상태가 바뀜(워커가 먼저 보냈거나 다시 만드는 중)
 }
 
 /** 선생님 질문함 (전체 최근순) */

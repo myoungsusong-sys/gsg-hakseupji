@@ -180,6 +180,14 @@ function Card({ q, line, fresh, onZoom, onDelete }: { q: Question; line?: QueueI
         </div>
       )}
 
+      {/* ✍️ T17 — 선생님이 질문함에서 글로 직접 답한 것(해설 그림 없음) */}
+      {q.status === '완료' && !q.answerUrl && q.answerText && (
+        <div className="mt-3 rounded-xl bg-pine-soft/40 px-3.5 py-3 text-sm">
+          <div className="mb-1 text-xs font-bold text-pine-dark">✍️ 선생님 답</div>
+          <p className="whitespace-pre-wrap break-words text-ink">{q.answerText}</p>
+        </div>
+      )}
+
       {q.status !== '완료' && (
         <div className="mt-3 rounded-xl bg-paper2 px-3 py-2.5 text-xs text-ink2">
           {q.status === '보류'
