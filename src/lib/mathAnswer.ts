@@ -522,6 +522,19 @@ export function mathEqual(correct: string, student: string): boolean {
   { const nums = (v: string) => v.replace(/\[[^\]]*\]|[°˚]/g, '').split(/[,\s]+/).filter(Boolean)
     const cn = nums(c), sn = nums(s)
     if (cn.length >= 3 && cn.length === sn.length && cn.every(x => /^-?\d+(\.\d+)?$/.test(x)) && cn.join(',') === sn.join(',')) return true }
+  // 🔴 2026-12-05 «이현서 학생 과학 문제풀이에서 화살표 표시가 없어 오답처리함» — 정답이 «ㄹ → ㄴ → ㄱ → ㄷ» 같은 순서 나열이면
+  //    학생이 화살표 없이(«ㄹㄴㄱㄷ»·«ㄹ ㄴ ㄱ ㄷ»·«ㄹ,ㄴ,ㄱ,ㄷ»·«ㄹ->ㄴ»·«ㄹ>ㄴ») 같은 순서로만 쓰면 정답으로 본다. 순서가 다르면 오답.
+  { const ARW = /\s*(?:→|⟶|⇒|->|=>|>|-|,|，|、)\s*/
+    if (/→|⟶|⇒/.test(c)) {
+      const tok = (x: string) => x.replace(/^[\s(（]+|[\s)）]+$/g, '').trim()
+      const ct = c.split(/\s*(?:→|⟶|⇒)\s*/).map(tok).filter(Boolean)
+      if (ct.length >= 2) {
+        let st = s.split(ARW).map(tok).filter(Boolean)
+        if (st.length !== ct.length) st = s.split(/\s+/).map(tok).filter(Boolean)
+        if (st.length !== ct.length && ct.every(x => x.length === 1)) st = [...s.replace(/[\s()（）→⟶⇒\->=,，、]/g, '')]
+        if (st.length === ct.length && ct.every((x, i) => x === st[i] || mathEqual1(x, st[i]))) return true
+      }
+    } }
   // 🔴 2026-12-05 윤자혜 선생님 «박태민 공통과학2 정답을 입력했는데 계속 오답» — 정답이 «㉠ 증가, ㉡ 증가, ㉢ 감소»·«(1)○ (2)×»처럼
   //    기호가 붙은 나열이면, 학생이 기호 없이 값만 차례로 써도(«증가, 증가, 감소») 정답으로 본다. 기호를 붙여 써도 된다.
   { const lv = labeledValues(c)
