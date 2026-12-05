@@ -470,6 +470,14 @@ function preClean(x: string): string {
     .replace(/[㉮-㉻]/g, c => '가나다라마바사아자차카타파하'[c.charCodeAt(0) - 0x326e])
     .replace(/℃|[°˚]\s*[Cc]\b/g, '도').replace(/[ΩΩ]/g, '옴').replace(/⁺/g, '+').replace(/⁻/g, '-')
   if (t.length > 1) t = t.replace(/[.。!?]+$/, '').trim()
+  // 🔴 2026-12-06 표기 변형 시험(V13·V14·V17·V27·V28): 휴대폰으로 분수를 말하듯 «2분의 39»·«11분의10» 으로 치면 오답이던 것 → 39/2·10/11.
+  //    («분의» 앞뒤가 모두 숫자일 때만 — «6시 10분»의 분(시간)은 건드리지 않는다. 전각 숫자도 받는다)
+  t = t.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+  t = t.replace(/(\d+)\s*분\s*의\s*(\d+)(?![\d./])/g, '$2/$1')
+  // 🔴 같은 시험 V15: 대분수를 «10과 10/11»(과·와)로 쓴 답과 가분수 «120/11» 을 같은 꼴로 — 양쪽 다 가분수로 접는다.
+  //    (붙인 말 «6시 …분»은 그대로 두고 수 부분만 바꾼다. 앞이 숫자·소수점이면 안 건드림)
+  t = t.replace(/(?<![\d.])(\d+)\s*[과와]\s*(\d+)\s*\/\s*(\d+)(?![\d.])/g, (_m, w: string, a: string, b: string) =>
+    Number(b) > 0 ? `${Number(w) * Number(b) + Number(a)}/${b}` : _m)
   return t
 }
 
@@ -544,6 +552,12 @@ export function mathEqual(correct: string, student: string): boolean {
       const bits = (re: RegExp) => s.split(re).map(x => x.trim()).filter(Boolean)
       if (own ? eq(own) : (eq(bits(/\s*[,，、/]\s*/)) || eq(bits(/\s*[,，、/]\s*|\s+/)))) return true
     } }
+  // 🔴 2026-12-06 표기 변형 시험 V26: 정답 «20[cm]» 에 «20m»(다른 단위)가 맞음이 되던 것 — 대괄호를 떼고 «20» 으로 비교했기 때문.
+  //    정답이 한 덩어리이고 대괄호 안이 단위이면, 학생이 다른 단위를 붙인 답은 오답(단위를 빼거나 같은 단위는 그대로 정답).
+  if (!c.includes(',')) {
+    const bu = [...c.matchAll(/\[([^\]\d]+)\]/g)].map(m => splitUnit('1' + normMath(m[1]))[1]).filter(Boolean)
+    if (bu.length) { const [sh, su] = splitUnit(normMath(s)); if (su && sh && mathValue(sh) !== null && !bu.includes(su)) return false }
+  }
   const sFlip = flipIneq(s)
   for (const cc of cands) {
     if (!cc) continue
