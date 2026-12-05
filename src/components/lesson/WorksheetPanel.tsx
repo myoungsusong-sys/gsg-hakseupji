@@ -18,6 +18,7 @@ import OneClickReport from './OneClickReport'
 import { problemReportKey } from '../../lib/lectureLog'
 import PeriodWrongModal from './PeriodWrongModal'
 import { hasTag, tagCounts } from '../../lib/tagFilter'
+import { numberLabels } from '../../lib/essayGroup'
 
 const CIRCLED = ['①', '②', '③', '④', '⑤']
 
@@ -455,6 +456,9 @@ export function WorksheetGrade({ student, ws, onBack }: { student: Student; ws: 
     const m = new Map(problems.map(p => [p.id, p]))
     return ws.problemIds.map(id => m.get(id)).filter((p): p is Problem => !!p)
   }, [problems, ws.problemIds])
+  // ⏳ 정밀점검 T12: 서술형 묶음(본문제+하위문제)은 종이에 «3»·«(1)(2)»로 나가는데 채점판은 i+1 로 세어 번호가 밀렸다.
+  //    종이·학생 화면과 같은 numberLabels 의 짧은 번호(«3», «3(1)»)를 쓴다.
+  const noOf = useMemo(() => numberLabels(list).map(l => l.short), [list])
 
   const [marks, setMarks] = useState<Record<string, SheetMark>>({})
   // 연타 유실 방지: 같은 틱에 여러 셀을 클릭해도 항상 최신 marks 위에서 갱신 (GradePanel 동일)
@@ -674,7 +678,7 @@ export function WorksheetGrade({ student, ws, onBack }: { student: Student; ws: 
   }
 
   // [🔔 문제 오류 신고] — 문항 정보를 담은 메일 작성 (오류 신고 채널)
-  function reportProblem(no: number, p: Problem) {
+  function reportProblem(no: string, p: Problem) {
     const reason = prompt(`${ws.title} ${no}번 「${typeName(p.typeId)}」 문제 오류 신고\n오류 내용을 적어주세요 (오탈자·정답 오류·그림 문제 등)`)
     if (!reason?.trim()) return
     // 관리 > 추가 관리의 «문제 오류 신고»에 모인다
@@ -765,13 +769,13 @@ export function WorksheetGrade({ student, ws, onBack }: { student: Student; ws: 
             return (
               <div key={p.id} className={`border-b border-line/50 transition-colors last:border-0 ${m ? SHEET_ROW_CLASS[m] : 'bg-white'}`}>
                 <div className="flex items-center gap-3 px-4 py-1.5">
-                  <b className="w-11 shrink-0 text-sm">{i + 1}번</b>
+                  <b className="w-11 shrink-0 text-sm">{noOf[i]}번</b>
                   <div className="min-w-0 grow py-1 text-sm">
                     {hideAnswers ? <span className="tracking-widest text-ink2/40">•••</span> : <SheetAnswer p={p} />}
                     <div className="text-[10px] text-ink2/80">{typeName(p.typeId)}</div>
                   </div>
                   {p.videoUrl && (
-                    <button onClick={() => setVideo({ src: p.videoUrl!, subtitle: p.subtitleUrl, title: `${i + 1}번 풀이영상` })}
+                    <button onClick={() => setVideo({ src: p.videoUrl!, subtitle: p.subtitleUrl, title: `${noOf[i]}번 풀이영상` })}
                       title="풀이영상"
                       className="shrink-0 rounded-full border border-pine px-2 py-0.5 text-[11px] font-bold text-pine hover:bg-pine-soft">
                       ▶
@@ -782,7 +786,7 @@ export function WorksheetGrade({ student, ws, onBack }: { student: Student; ws: 
                     {open ? '문제 접기' : '문제 보기'}
                   </button>
                   {/* ○/✕ 토글 셀 */}
-                  <button onClick={() => cycle(p.id)} aria-label={`${i + 1}번 채점`}
+                  <button onClick={() => cycle(p.id)} aria-label={`${noOf[i]}번 채점`}
                     className="flex h-9 w-20 shrink-0 items-center justify-center rounded-lg border border-line/70 bg-white/60 hover:border-pine">
                     <span className={`text-xl font-black leading-none ${m ? SHEET_MARK_CLASS[m] : 'text-ink2/25'}`}>
                       {m ? SHEET_ICON[m] : '○'}
@@ -793,9 +797,9 @@ export function WorksheetGrade({ student, ws, onBack }: { student: Student; ws: 
                 {open && (
                   <div className="border-t border-line/40 bg-white px-4 py-3 pl-[3.75rem]">
                     <div className="mb-1 flex items-center gap-2">
-                      <span className="text-xs font-black text-ink2">{i + 1}번 문제</span>
+                      <span className="text-xs font-black text-ink2">{noOf[i]}번 문제</span>
                       <div className="grow" />
-                      <button onClick={() => reportProblem(i + 1, p)} title="문제 오류 신고"
+                      <button onClick={() => reportProblem(noOf[i], p)} title="문제 오류 신고"
                         className="rounded border border-line px-2 py-0.5 text-[11px] font-semibold text-ink2 hover:bg-paper2">
                         🔔 문제 오류 신고
                       </button>
@@ -803,7 +807,7 @@ export function WorksheetGrade({ student, ws, onBack }: { student: Student; ws: 
                     <ProblemContent p={p} />
                     {p.solution && (
                       <div className="mt-3 border-t border-line/40 pt-2">
-                        <div className="mb-1 text-xs font-black text-ink2">{i + 1}번 해설</div>
+                        <div className="mb-1 text-xs font-black text-ink2">{noOf[i]}번 해설</div>
                         {/^https?:/.test(p.solution)
                           ? <img src={p.solution} alt="해설" loading="lazy" className="w-full max-w-[465px]" />
                           : <MathText text={p.solution} className="text-[13px] leading-relaxed" />}

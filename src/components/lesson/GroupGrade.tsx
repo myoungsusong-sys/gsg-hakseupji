@@ -8,6 +8,7 @@ import { pickDrillProblems, type WrongRef } from '../../lib/drill'
 import { groupSaveResults } from '../../lib/gradeCorrect'
 import { typeName } from '../../data/curriculum'
 import MathText, { isImageUrl } from '../MathText'
+import { numberLabels } from '../../lib/essayGroup'
 
 /* 그룹 채점 + 통합 오답관리 (2026-11-20)
    · 학습지 한 장을 받은 반 학생들의 채점 칸을 나란히 — 칸을 누르면 ○ → ✕ → 지움, 학생별 «전체 정답»
@@ -30,6 +31,7 @@ export default function GroupGrade({ ws, students, onClose }: { ws: Worksheet; s
   const { problems, gradings, assignments, upsertGrading, saveWorksheet, addAssignment } = useStore()
   const brand = useBrand()
   const list = useMemo(() => { const m = probIndex(problems); return ws.problemIds.map(id => m.get(id)).filter((p): p is Problem => !!p) }, [problems, ws])
+  const noOf = useMemo(() => numberLabels(list).map(l => l.short), [list])   // ⏳ T12: 묶음 하위문제는 «3(1)» — 종이 번호와 같게
   const [hideAns, setHideAns] = useState(false)
   const [wrongOpen, setWrongOpen] = useState(false)
   const [way, setWay] = useState<Way>('both')
@@ -159,7 +161,7 @@ export default function GroupGrade({ ws, students, onClose }: { ws: Worksheet; s
               return (
                 <tr key={p.id} className="border-b border-line/60 last:border-0">
                   <td className="sticky left-0 z-10 bg-white px-3 py-1.5" title={`${typeName(p.typeId)} · ${DIFF_LABEL[p.diff]}`}>
-                    <b className="tabular-nums text-pine-dark">{String(i + 1).padStart(2, '0')}</b>
+                    <b className="tabular-nums text-pine-dark">{noOf[i].includes('(') ? noOf[i] : noOf[i].padStart(2, '0')}</b>
                   </td>
                   {!hideAns && (
                     <td className="max-w-40 truncate px-2 py-1.5 text-xs">
