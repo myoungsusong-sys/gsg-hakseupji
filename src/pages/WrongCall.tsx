@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import MathText from '../components/MathText'
 import { isImgAnswer } from '../components/student/AnswerInput'
-import { CALL_SUBJECTS, askNotify, entryKey, inPlace, isHerePlace, markHelpDone, setChecked, setPlace, subjectOf, useWrongCalls } from '../lib/wrongCall'
+import { CALL_SUBJECTS, askNotify, entryKey, inPlace, isHerePlace, markHelpDone, setChecked, setPlace, setPlaceStudents, subjectOf, useWrongCalls } from '../lib/wrongCall'
 import type { WrongEntry } from '../lib/wrongFeed'
 import { alertKeys, alertTypes, helpMessage, hm as hm2, useHelpCalls } from '../lib/helpCall'
 import { useAuth } from '../lib/auth'
+import { useStore } from '../lib/store'
 
 /**
  * 🆘 틀린 문제 — 학생 불러 설명하기 (2026-12-01 명수쌤 «박성우 선생님한테 학생별 틀린 문제와 해설이 알림으로»
@@ -62,7 +63,10 @@ export function Item({ sid, e, done, onToggle }: { sid: string; e: WrongEntry; d
 }
 
 export default function WrongCall() {
-  const { rows, checks, todo, places } = useWrongCalls()
+  const { rows, checks, todo, places, placeStudents } = useWrongCalls()
+  const { students } = useStore()
+  const [pick, setPick] = useState<Set<string> | null>(null)   // 경남 학생 고르는 중
+  const [q, setQ] = useState('')
   const [here, setHere] = useState<boolean | null>(null)
   useEffect(() => { void isHerePlace().then(setHere) }, [places])
   const help = useHelpCalls()
@@ -96,15 +100,38 @@ export default function WrongCall() {
         {perm === 'granted' && <span className="text-xs text-pine-dark">🔔 이 기기 알림 켜짐</span>}
       </div>
 
-      {/* 🏫 경남 학생만 (2026-12-06 명수쌤 «경남에서 로그인한 학생들만 박성우선생님이 설명») */}
-      <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-paper2/50 px-3 py-2 text-sm">
-        <b>🏫 경남 학생만</b>
-        {places > 0
-          ? <span className="text-ink2">경남 인터넷 {places}곳 등록 — 경남에서 푼 학생의 틀린 문제만 알리고 설명합니다.{here !== null && <> 이 기기는 <b className={here ? 'text-pine-dark' : 'text-clay'}>{here ? '경남' : '경남 밖'}</b>입니다.</>}</span>
-          : <span className="text-clay">아직 경남 등록이 없어 모든 학생을 알립니다. 경남에 있는 기기에서 아래 단추를 한 번 눌러 주세요(박성우 선생님 기기는 저절로 등록).</span>}
-        <div className="grow" />
-        {!here && <button type="button" onClick={async () => { await setPlace('add'); setHere(await isHerePlace()) }} className="rounded-lg border border-pine px-2.5 py-1 text-xs font-bold text-pine-dark">이 기기 위치를 경남으로 등록</button>}
-        {places > 0 && <button type="button" onClick={() => { if (confirm('경남 등록을 모두 지울까요? 지우면 모든 학생을 알립니다.')) void setPlace('clear') }} className="rounded-lg border border-line px-2.5 py-1 text-xs text-ink2">경남 등록 지우기</button>}
+      {/* 🏫 경남 학생만 (2026-12-06 명수쌤 «경남에서 로그인한 학생들만 박성우선생님이 설명» · «경남학생들이 누구인지 물어보면 되잖아») */}
+      <div className="mt-3 rounded-xl border border-line bg-paper2/50 px-3 py-2 text-sm">
+        <div className="flex flex-wrap items-center gap-2">
+          <b>🏫 경남 학생만</b>
+          {placeStudents.length > 0
+            ? <span className="text-ink2">경남 학생 <b className="text-ink">{placeStudents.length}명</b>만 알리고 설명합니다 — {placeStudents.map((id) => students.find((x) => x.id === id)?.name ?? id).join(', ')}</span>
+            : places > 0
+              ? <span className="text-ink2">경남 인터넷 {places}곳 등록 — 경남에서 푼 학생의 틀린 문제만 알립니다.{here !== null && <> 이 기기는 <b className={here ? 'text-pine-dark' : 'text-clay'}>{here ? '경남' : '경남 밖'}</b>입니다.</>}</span>
+              : <span className="text-clay">아직 경남 학생을 정하지 않아 모든 학생을 알립니다.</span>}
+          <div className="grow" />
+          <button type="button" onClick={() => setPick(pick ? null : new Set(placeStudents))} className="rounded-lg border border-pine px-2.5 py-1 text-xs font-bold text-pine-dark">{pick ? '닫기' : '경남 학생 고르기'}</button>
+          {!placeStudents.length && !here && <button type="button" onClick={async () => { await setPlace('add'); setHere(await isHerePlace()) }} className="rounded-lg border border-line px-2.5 py-1 text-xs text-ink2">이 기기 위치를 경남으로 등록</button>}
+          {!placeStudents.length && places > 0 && <button type="button" onClick={() => { if (confirm('경남 인터넷 등록을 모두 지울까요?')) void setPlace('clear') }} className="rounded-lg border border-line px-2.5 py-1 text-xs text-ink2">경남 인터넷 등록 지우기</button>}
+        </div>
+        {pick && (
+          <div className="mt-2 rounded-lg border border-line bg-white p-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="이름·학년·반 찾기" className="rounded-lg border border-line px-2 py-1 text-sm" />
+              <span className="text-xs text-ink2">{pick.size}명 고름</span>
+              <div className="grow" />
+              <button type="button" onClick={async () => { await setPlaceStudents([...pick]); setPick(null) }} className="rounded-lg bg-pine px-3 py-1 text-sm font-black text-paper">저장</button>
+            </div>
+            <div className="mt-2 grid max-h-72 grid-cols-2 gap-1 overflow-y-auto sm:grid-cols-4">
+              {students.filter((x) => x.active && (!q || `${x.name} ${x.grade} ${x.klass ?? ''}`.includes(q))).sort((a, b) => a.name.localeCompare(b.name, 'ko')).map((x) => (
+                <label key={x.id} className={`flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 ${pick.has(x.id) ? 'bg-pine-soft/50 font-bold' : 'hover:bg-paper2'}`}>
+                  <input type="checkbox" className="accent-pine" checked={pick.has(x.id)} onChange={(e) => { const n = new Set(pick); if (e.target.checked) n.add(x.id); else n.delete(x.id); setPick(n) }} />
+                  {x.name} <span className="text-[11px] text-ink2">{x.grade}{x.klass ? ` · ${x.klass}` : ''}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* 🚨 30분마다 도움 요청 — 오늘 울린 것과 «설명 완료» 기록 (2026-12-06) */}
@@ -134,7 +161,7 @@ export default function WrongCall() {
       {rows.length === 0 && <p className="mt-6 text-sm text-ink2">오늘은 아직 틀린 문제가 없습니다.</p>}
       <div className="mt-4 grid gap-4">
         {rows.map((r) => {
-          const es = [...r.entries].reverse().filter((e) => inPlace(e) && (only === '전체' || CALL_SUBJECTS.includes(subjectOf(e.course))))
+          const es = [...r.entries].reverse().filter((e) => inPlace(e, r.studentId) && (only === '전체' || CALL_SUBJECTS.includes(subjectOf(e.course))))
             .filter((e) => !hideDone || !checks[entryKey(r.studentId, e)])
           if (!es.length) return null
           const left = es.filter((e) => CALL_SUBJECTS.includes(subjectOf(e.course)) && !checks[entryKey(r.studentId, e)]).length

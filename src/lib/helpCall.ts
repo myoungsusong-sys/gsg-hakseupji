@@ -35,7 +35,7 @@ export const hm = (iso: string) => hmOf(new Date(iso))
 
 /** 등원 HH:MM(없으면 첫 오답 시각)부터 30분 칸으로 나눠 «끝난 칸 중 틀린 문제가 있는 칸»만 돌려준다 */
 export function helpAlerts(row: Pick<WrongRow, 'studentId' | 'name' | 'day' | 'entries'>, checkInHM: string | undefined, now: Date): HelpAlert[] {
-  const es = row.entries.filter((e) => inPlace(e) && CALL_SUBJECTS.includes(subjectOf(e.course))).sort((a, b) => a.at.localeCompare(b.at))
+  const es = row.entries.filter((e) => inPlace(e, row.studentId) && CALL_SUBJECTS.includes(subjectOf(e.course))).sort((a, b) => a.at.localeCompare(b.at))
   if (!es.length) return []
   const first = new Date(es[0].at).getTime()
   let anchor = first
