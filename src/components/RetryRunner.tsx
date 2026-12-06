@@ -157,7 +157,7 @@ function SolveOne({ p, item, course, grade, onJudged, onNext }: {
   // ✏️ 필기 — 승강제 화면과 같은 펜(골라야 써진다). 이 기기 메모리에만 둔다
   const [tool, setTool] = useState<'none' | 'pen' | 'eraser'>('none')
   const [ink, setInk] = useState<Stroke[]>([])
-  const noWorkArea = ['국어', '사회', '역사', '영어'].includes(subjectOfType(item.typeId) ?? '수학')
+  const noWorkArea = ['국어', '사회', '도덕', '역사', '영어'].includes(subjectOfType(item.typeId) ?? '수학')
   const top = useRef<HTMLDivElement>(null)
   useEffect(() => { top.current?.scrollIntoView({ block: 'nearest' }) }, [])
 

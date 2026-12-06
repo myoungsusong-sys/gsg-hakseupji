@@ -107,7 +107,7 @@ export default function MasteryRunner({
   const [inks, setInks] = useState<Record<string, Stroke[]>>({})
   // 📝 풀이 칸 — 계산이 없는 과목(국어·사회·역사·영어)은 문제 아래 빈 풀이 칸을 뺀다
   //    (2026-10-28 명수쌤 «국어나 사회등은 풀이칸이 필요없지않아?»). 펜은 남긴다 — 지문에 밑줄·메모용.
-  const noWorkArea = ['국어', '사회', '역사', '영어'].includes(subjectOfType(typeId) ?? '수학')
+  const noWorkArea = ['국어', '사회', '도덕', '역사', '영어'].includes(subjectOfType(typeId) ?? '수학')
   const [redos, setRedos] = useState<Record<string, Stroke[]>>({})
 
   // 개념 빈칸 (0층)

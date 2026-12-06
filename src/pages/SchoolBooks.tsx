@@ -27,7 +27,7 @@ const ENG_BOOKS_H = [
 ]
 const PUBLISHERS = [...new Set([...ENG_BOOKS_M, ...ENG_BOOKS_H])]
 
-const SUBJECTS = ['영어', '국어', '수학', '과학', '사회', '역사'] as const
+const SUBJECTS = ['영어', '국어', '수학', '과학', '사회', '도덕', '역사'] as const
 
 export default function SchoolBooks() {
   const { students, schoolBooks, setSchoolBook } = useStore()

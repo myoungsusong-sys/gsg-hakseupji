@@ -16,7 +16,7 @@ export const courseById = (id: string): ExamCourse | undefined => EXAM_COURSES.f
 
 // 2026-11-23 윤자혜 선생님 «시험대비세트 학년별 과목별 목차 정리» — 과정 목록을 학년 → 과목 순으로 묶는다.
 const GRADE_ORDER = ['중1-1', '중1-2', '중2-1', '중2-2', '중3-1', '중3-2', '고1', '고2', '고3']
-const SUBJECT_ORDER = ['수학', '과학', '영어', '국어', '사회', '역사']
+const SUBJECT_ORDER = ['수학', '과학', '영어', '국어', '사회', '도덕', '역사']
 const rankOf = (arr: string[], v: string) => { const i = arr.indexOf(v); return i < 0 ? arr.length : i }
 /** 종류별 과정을 [학년 · 과목] 묶음으로 (학년 → 과목 → 원래 순서·수업세트는 id 순) */
 export function groupedCourses(kind: ExamKind): { label: string; courses: ExamCourse[] }[] {

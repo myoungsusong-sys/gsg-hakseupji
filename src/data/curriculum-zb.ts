@@ -7,7 +7,7 @@ type ZType = [string, string]
 type ZSub = [string, ZType[]]
 type ZMid = [string, ZSub[]]
 type ZBig = [string, ZMid[]]
-export interface ZbCourse { id: string; grade: string; subject: '국어' | '영어' | '수학' | '과학' | '사회' | '역사'; book: string; sem: number; title: string; tree: ZBig[] }
+export interface ZbCourse { id: string; grade: string; subject: '국어' | '영어' | '수학' | '과학' | '사회' | '도덕' | '역사'; book: string; sem: number; title: string; tree: ZBig[] }
 export const ZB_COURSES: ZbCourse[] = [
  {
   "id": "zb-kor-h12-bis-kan",

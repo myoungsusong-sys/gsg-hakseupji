@@ -6,7 +6,7 @@
 type ESub = [string, string[]]
 type EMid = [string, ESub[]]
 type EBig = [string, EMid[]]
-export interface ExamCourse { id: string; grade: string; subject: '수학' | '과학' | '사회' | '역사' | '영어' | '국어'; label: string; tree: EBig[] }
+export interface ExamCourse { id: string; grade: string; subject: '수학' | '과학' | '사회' | '도덕' | '역사' | '영어' | '국어'; label: string; tree: EBig[] }
 export const EXAM_COURSES: ExamCourse[] = [
  {
   "id": "exam-int2",
@@ -29018,7 +29018,7 @@ export const EXAM_COURSES: ExamCourse[] = [
  {
   "id": "ns-mor-m2",
   "grade": "중2-2",
-  "subject": "사회",
+  "subject": "도덕",
   "label": "내신 기출 · 도덕② 타인과의 관계 (2022 개정)",
   "tree": [
    [

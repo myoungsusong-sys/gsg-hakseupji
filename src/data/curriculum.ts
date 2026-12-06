@@ -4,7 +4,7 @@ export interface SubUnit { id: string; name: string; types: TypeNode[] }
 export interface MidUnit { id: string; name: string; subs: SubUnit[] }
 export interface BigUnit { id: string; name: string; mids: MidUnit[] }
 
-export interface Curriculum { id: string; grade: string; label: string; units: BigUnit[]; subject?: '수학' | '과학' | '사회' | '역사' | '영어' | '국어'; book?: string /* 교과서별 과정(영어 교과서 승강제) — 학습지 과정 목록에서는 뺀다 */ }
+export interface Curriculum { id: string; grade: string; label: string; units: BigUnit[]; subject?: '수학' | '과학' | '사회' | '도덕' | '역사' | '영어' | '국어'; book?: string /* 교과서별 과정(영어 교과서 승강제) — 학습지 과정 목록에서는 뺀다 */ }
 
 // 중1-1 (22개정) — 매쓰플랫 기준 자동생성 (대>중>소>유형=conceptId)
 export const CURRICULUM: Curriculum = {
@@ -91,7 +91,7 @@ import { ZB_COURSES } from './curriculum-zb'
 import { EXAM_COURSES } from './curriculum-exam'
 import { SCI15_PHY1, SCI15_CHEM1, SCI15_BIO1, SCI15_EARTH1 } from './curriculum-sci15'
 
-function build(id: string, grade: string, label: string, data: BigC[], subject?: '수학' | '과학' | '사회' | '역사' | '영어' | '국어'): Curriculum {
+function build(id: string, grade: string, label: string, data: BigC[], subject?: '수학' | '과학' | '사회' | '도덕' | '역사' | '영어' | '국어'): Curriculum {
   return {
     id, grade, label, ...(subject ? { subject } : {}),
     units: data.map((u, ui) => ({
@@ -2355,7 +2355,7 @@ type RType = [string, string]
 type RSub = [string, RType[]]
 type RMid = [string, RSub[]]
 type RBig = [string, RMid[]]
-function buildReal(id: string, grade: string, label: string, data: RBig[], subject?: '수학' | '과학' | '사회' | '역사' | '영어' | '국어'): Curriculum {
+function buildReal(id: string, grade: string, label: string, data: RBig[], subject?: '수학' | '과학' | '사회' | '도덕' | '역사' | '영어' | '국어'): Curriculum {
   return {
     id, grade, label, ...(subject ? { subject } : {}),
     units: data.map((u, ui) => ({
@@ -2964,14 +2964,14 @@ export function allTypeIds(): string[] {
 }
 
 // 과정 id → 과목 (헤더 과목 스위처 목록 필터용)
-export function subjectOfCourse(id?: string): '수학' | '과학' | '사회' | '역사' | '영어' | '국어' | undefined {
+export function subjectOfCourse(id?: string): '수학' | '과학' | '사회' | '도덕' | '역사' | '영어' | '국어' | undefined {
   if (!id) return undefined
   return CURRICULA.find(c => c.id === id)?.subject
 }
 
 // 유형 id → 과목. 과학 유형만 트리에 있으므로 과학이면 '과학', 그 외(수학 트리·매쓰플랫 개념id)는 undefined(=수학 취급)
-let _typeSubject: Map<string, '수학' | '과학' | '사회' | '역사' | '영어' | '국어'> | null = null
-export function subjectOfType(typeId: string): '수학' | '과학' | '사회' | '역사' | '영어' | '국어' | undefined {
+let _typeSubject: Map<string, '수학' | '과학' | '사회' | '도덕' | '역사' | '영어' | '국어'> | null = null
+export function subjectOfType(typeId: string): '수학' | '과학' | '사회' | '도덕' | '역사' | '영어' | '국어' | undefined {
   if (!_typeSubject) {
     _typeSubject = new Map()
     for (const x of eachType()) _typeSubject.set(x.t.id, x.c.subject ?? '수학')
@@ -3052,7 +3052,7 @@ export function typeSubUnitId(typeId: string): string {
 //    그래서 고등 과학 학습지(통합과학1·2=고1, 물리·화학·생명·지구=고2)를 학생앱에서 열면
 //    문제 풀이 로드되지 않아 "문제를 불러오는 중"에서 멈췄다.
 //    학습지의 grade·subject에 해당하는 과정을 모두 반환해 그 풀을 함께 로드한다.
-export function coursesForWorksheet(grade: string, subject?: '수학' | '과학' | '사회' | '역사' | '영어' | '국어' | '영어'): string[] {
+export function coursesForWorksheet(grade: string, subject?: '수학' | '과학' | '사회' | '도덕' | '역사' | '영어' | '국어' | '영어'): string[] {
   const out = new Set<string>()
   const def = defaultCurriculumForGrade(grade)
   const defCur = CURRICULA.find(c => c.id === def)

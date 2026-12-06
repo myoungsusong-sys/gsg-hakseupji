@@ -126,7 +126,7 @@ export function buildDailyPicks(student: Student, cfg: DailyConfig, ctx: DailyCt
 //    만들면 두 번 눌러도 같은 행을 덮어써 1장이 유지된다.
 //    (addAssignment 는 같은 worksheetId·studentId 면 아무것도 안 한다 — store.tsx)
 // 한글을 id 에 넣지 않는다 — supabase id 로 쓰이므로 영문 코드로 바꾼다.
-const SUBJ_CODE: Record<string, string> = { 수학: 'math', 과학: 'sci', 영어: 'eng', 사회: 'soc', 역사: 'his' }
+const SUBJ_CODE: Record<string, string> = { 수학: 'math', 과학: 'sci', 영어: 'eng', 사회: 'soc', 도덕: 'mor', 역사: 'his' }
 export function dailyWsId(studentId: string, subject: string, dayKey: string): string {
   return `dly_${studentId}_${SUBJ_CODE[subject] ?? 'etc'}_${dayKey.replace(/-/g, '')}`
 }
