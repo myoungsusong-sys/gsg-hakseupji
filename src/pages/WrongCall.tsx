@@ -1,10 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import MathText from '../components/MathText'
 import { isImgAnswer } from '../components/student/AnswerInput'
-import { CALL_SUBJECTS, askNotify, entryKey, setChecked, subjectOf, useWrongCalls } from '../lib/wrongCall'
+import { CALL_SUBJECTS, askNotify, entryKey, inPlace, isHerePlace, markHelpDone, setChecked, setPlace, subjectOf, useWrongCalls } from '../lib/wrongCall'
 import type { WrongEntry } from '../lib/wrongFeed'
 import { alertKeys, alertTypes, helpMessage, hm as hm2, useHelpCalls } from '../lib/helpCall'
-import { markHelpDone } from '../lib/wrongCall'
 import { useAuth } from '../lib/auth'
 
 /**
@@ -63,7 +62,9 @@ export function Item({ sid, e, done, onToggle }: { sid: string; e: WrongEntry; d
 }
 
 export default function WrongCall() {
-  const { rows, checks, todo } = useWrongCalls()
+  const { rows, checks, todo, places } = useWrongCalls()
+  const [here, setHere] = useState<boolean | null>(null)
+  useEffect(() => { void isHerePlace().then(setHere) }, [places])
   const help = useHelpCalls()
   const { email } = useAuth()
   const [only, setOnly] = useState<'설명' | '전체'>('설명')
@@ -95,6 +96,17 @@ export default function WrongCall() {
         {perm === 'granted' && <span className="text-xs text-pine-dark">🔔 이 기기 알림 켜짐</span>}
       </div>
 
+      {/* 🏫 경남 학생만 (2026-12-06 명수쌤 «경남에서 로그인한 학생들만 박성우선생님이 설명») */}
+      <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-paper2/50 px-3 py-2 text-sm">
+        <b>🏫 경남 학생만</b>
+        {places > 0
+          ? <span className="text-ink2">경남 인터넷 {places}곳 등록 — 경남에서 푼 학생의 틀린 문제만 알리고 설명합니다.{here !== null && <> 이 기기는 <b className={here ? 'text-pine-dark' : 'text-clay'}>{here ? '경남' : '경남 밖'}</b>입니다.</>}</span>
+          : <span className="text-clay">아직 경남 등록이 없어 모든 학생을 알립니다. 경남에 있는 기기에서 아래 단추를 한 번 눌러 주세요(박성우 선생님 기기는 저절로 등록).</span>}
+        <div className="grow" />
+        {!here && <button type="button" onClick={async () => { await setPlace('add'); setHere(await isHerePlace()) }} className="rounded-lg border border-pine px-2.5 py-1 text-xs font-bold text-pine-dark">이 기기 위치를 경남으로 등록</button>}
+        {places > 0 && <button type="button" onClick={() => { if (confirm('경남 등록을 모두 지울까요? 지우면 모든 학생을 알립니다.')) void setPlace('clear') }} className="rounded-lg border border-line px-2.5 py-1 text-xs text-ink2">경남 등록 지우기</button>}
+      </div>
+
       {/* 🚨 30분마다 도움 요청 — 오늘 울린 것과 «설명 완료» 기록 (2026-12-06) */}
       <section className="mt-4 rounded-2xl border border-red-200 bg-red-50/40 p-3">
         <h2 className="text-base font-black text-red-700">🚨 도움 요청 — 30분마다 (오늘 {help.alerts.length}번 · 설명 완료 {help.alerts.length - help.open.length}번)</h2>
@@ -122,7 +134,7 @@ export default function WrongCall() {
       {rows.length === 0 && <p className="mt-6 text-sm text-ink2">오늘은 아직 틀린 문제가 없습니다.</p>}
       <div className="mt-4 grid gap-4">
         {rows.map((r) => {
-          const es = [...r.entries].reverse().filter((e) => only === '전체' || CALL_SUBJECTS.includes(subjectOf(e.course)))
+          const es = [...r.entries].reverse().filter((e) => inPlace(e) && (only === '전체' || CALL_SUBJECTS.includes(subjectOf(e.course))))
             .filter((e) => !hideDone || !checks[entryKey(r.studentId, e)])
           if (!es.length) return null
           const left = es.filter((e) => CALL_SUBJECTS.includes(subjectOf(e.course)) && !checks[entryKey(r.studentId, e)]).length

@@ -10,7 +10,7 @@
 
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
-import type { WrongEntry } from './wrongFeed'
+import { myIp, placeKey, type WrongEntry } from './wrongFeed'
 import { CURRICULA } from '../data/curriculum'
 import { ding } from './qnaNotify'
 
@@ -34,6 +34,39 @@ const rows = new Map<string, WrongRow>()
 let checks: CheckMap = {}
 let helpDone: HelpDoneMap = {}
 let lastAt = ''
+// 🏫 경남 건물 인터넷 열쇠들 — hj_settings wrong_place_gyeongnam = { keys: string[] } (2026-12-06 명수쌤
+//   «경남에서 로그인한 학생들만 박성우선생님이 설명을 하니 그 학생들만»). 비어 있으면 거르지 않는다.
+const PLACE_ID = 'wrong_place_gyeongnam'
+let placeKeys: string[] = []
+let placeAt = 0
+async function loadPlaces(force = false) {
+  if (!supabase || (!force && Date.now() - placeAt < 5 * 60_000)) return
+  placeAt = Date.now()
+  try {
+    const { data } = await supabase.from('hj_settings').select('data').eq('id', PLACE_ID).maybeSingle()
+    const v = (data as { data?: { value?: { keys?: string[] } } } | null)?.data?.value
+    const next = Array.isArray(v?.keys) ? v!.keys!.filter((k) => typeof k === 'string' && k) : []
+    if (next.join('|') !== placeKeys.join('|')) { placeKeys = next; emit() }
+  } catch { /* 다음 번에 */ }
+}
+/** 이 오답이 경남에서 푼 것인가 — 경남 등록이 없으면 모두 참 */
+export const inPlace = (e: WrongEntry) => !placeKeys.length || (!!e.place && placeKeys.includes(e.place))
+export const placeCount = () => placeKeys.length
+/** 지금 이 기기의 인터넷을 경남으로 등록(add) / 경남 등록 모두 지우기(clear) */
+export async function setPlace(mode: 'add' | 'clear'): Promise<string> {
+  if (!supabase) return ''
+  const k = mode === 'add' ? placeKey(await myIp()) : ''
+  if (mode === 'add' && !k) return ''
+  try {
+    const { data } = await supabase.from('hj_settings').select('data').eq('id', PLACE_ID).maybeSingle()
+    const cur = ((data as { data?: { value?: { keys?: string[] } } } | null)?.data?.value?.keys) ?? []
+    const keys = mode === 'clear' ? [] : [...new Set([...cur, k])].slice(-20)
+    await supabase.from('hj_settings').upsert({ id: PLACE_ID, data: { __id: PLACE_ID, value: { keys } }, updated_at: new Date().toISOString() })
+    placeKeys = keys; emit()
+  } catch { /* 무시 */ }
+  return k
+}
+export const isHerePlace = async () => { const k = placeKey(await myIp()); return !!k && placeKeys.includes(k) }
 let day = ''
 let started = false
 const subs = new Set<() => void>()
@@ -77,6 +110,7 @@ async function announce(fresh: { row: WrongRow; e: WrongEntry }[]) {
 
 async function poll(first: boolean) {
   if (!supabase) return
+  void loadPlaces()
   const d = today()
   if (d !== day) { day = d; rows.clear(); checks = {}; helpDone = {}; lastAt = '' }
   try {
@@ -121,8 +155,8 @@ export function useWrongCalls() {
   }, [])
   const list = [...rows.values()].sort((a, b) => (b.entries.at(-1)?.at ?? '').localeCompare(a.entries.at(-1)?.at ?? ''))
   let todo = 0
-  for (const r of list) for (const e of r.entries) if (CALL_SUBJECTS.includes(subjectOf(e.course)) && !checks[entryKey(r.studentId, e)]) todo++
-  return { rows: list, checks, todo, helpDone }
+  for (const r of list) for (const e of r.entries) if (inPlace(e) && CALL_SUBJECTS.includes(subjectOf(e.course)) && !checks[entryKey(r.studentId, e)]) todo++
+  return { rows: list, checks, todo, helpDone, places: placeKeys.length }
 }
 
 /** 🚨 도움 요청 «설명 완료» — 알림 하나를 끝낸 것으로 남기고, 그 안의 문제들도 «설명함» 표에 같이 체크한다 */

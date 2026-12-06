@@ -21,9 +21,24 @@ export interface WrongEntry {
   answer?: string       // 정답 (선생님 확인용)
   solution?: string     // 해설 — 앞 1500자 또는 그림 주소 (2026-12-01 «틀린 문제와 해설이 알림으로»)
   needsTeacher?: boolean // 같은 유형에서 혼자 3번 막힘
+  place?: string        // 🏫 틀릴 때 학생 기기의 인터넷(건물) — 경남 학생만 도움 알림 (2026-12-06)
 }
 
 const mine = new Map<string, WrongEntry[]>()
+
+// 🏫 이 기기의 인터넷 주소(건물 구분용) — 한 번만 묻는다. 실패하면 빈 값(알림은 그대로 간다)
+let ipP: Promise<string> | null = null
+export function myIp(): Promise<string> {
+  if (!ipP) ipP = fetch('/api/diagnose', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'ip' }) })
+    .then((r) => r.json()).then((j) => String(j?.ip ?? '')).catch(() => '')
+  return ipP
+}
+/** 같은 건물인지 비교하는 열쇠 — IPv4 는 주소 그대로, IPv6 는 앞 네 칸(같은 공유기) */
+export function placeKey(ip: string): string {
+  if (!ip) return ''
+  if (ip.includes(':')) return ip.toLowerCase().split(':').slice(0, 4).join(':')
+  return ip
+}
 const day = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
 export async function pushWrong(stu: { id: string; name?: string; mgmtId?: string }, e: WrongEntry): Promise<void> {
@@ -50,6 +65,8 @@ export async function pushWrong(stu: { id: string; name?: string; mgmtId?: strin
       const { data } = await supabase.from('hj_settings').select('data').eq('id', id).maybeSingle()
       list = ((data as { data?: { value?: { entries?: WrongEntry[] } } } | null)?.data?.value?.entries) ?? []
     }
+    const place = placeKey(await myIp())
+    if (place) e = { ...e, place }
     list = [...list, e].slice(-60)
     mine.set(id, list)
     await supabase.from('hj_settings').upsert({

@@ -666,6 +666,11 @@ export default async function handler(req: any, res: any) {
 
   // 카톡 알림·관리자 채팅도 이 함수가 받는다 (함수 개수 상한 때문 — 위 주석 참고)
   const pre = await readBody(req)
+  // 🏫 이 기기가 어느 건물 인터넷으로 들어왔나 — 경남 학생만 도움 알림(2026-12-06 명수쌤 «경남에서 로그인한 학생들만»)
+  if (pre?.action === 'ip') {
+    const xf = String(req.headers?.['x-forwarded-for'] ?? '').split(',')[0].trim()
+    res.status(200).json({ ip: xf || String(req.headers?.['x-real-ip'] ?? '') }); return
+  }
   if (pre?.action === 'notify') {
     // 텔레그램 환경변수가 붙어 있으면 텔레그램으로. 없으면 예전대로 카톡.
     // → 환경변수를 지우는 것만으로 코드 수정 없이 카톡으로 되돌아간다.

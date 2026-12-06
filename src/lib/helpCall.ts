@@ -10,7 +10,9 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import type { WrongEntry } from './wrongFeed'
-import { CALL_SUBJECTS, entryKey, subjectOf, useWrongCalls, type HelpDone, type HelpDoneMap, type WrongRow } from './wrongCall'
+import { CALL_SUBJECTS, entryKey, inPlace, setPlace, subjectOf, useWrongCalls, type HelpDone, type HelpDoneMap, type WrongRow } from './wrongCall'
+import { notifyKakao } from './notify'
+import { supabase } from './supabase'
 import { useStore } from './store'
 import { useAuth } from './auth'
 import { teacherByEmail } from './role'
@@ -33,7 +35,7 @@ export const hm = (iso: string) => hmOf(new Date(iso))
 
 /** 등원 HH:MM(없으면 첫 오답 시각)부터 30분 칸으로 나눠 «끝난 칸 중 틀린 문제가 있는 칸»만 돌려준다 */
 export function helpAlerts(row: Pick<WrongRow, 'studentId' | 'name' | 'day' | 'entries'>, checkInHM: string | undefined, now: Date): HelpAlert[] {
-  const es = row.entries.filter((e) => CALL_SUBJECTS.includes(subjectOf(e.course))).sort((a, b) => a.at.localeCompare(b.at))
+  const es = row.entries.filter((e) => inPlace(e) && CALL_SUBJECTS.includes(subjectOf(e.course))).sort((a, b) => a.at.localeCompare(b.at))
   if (!es.length) return []
   const first = new Date(es[0].at).getTime()
   let anchor = first
@@ -85,6 +87,13 @@ export function useHelpCalls() {
     return out.sort((a, b) => b.to.localeCompare(a.to))
   }, [rows, students, dailyNotes, me, now])
   const open = alerts.filter((a) => !helpDone[a.id])
+  // 🏫 박성우 선생님 기기는 경남에 있다 → 그 기기 인터넷을 경남으로 저절로 등록(하루 한 번)
+  useEffect(() => {
+    if (!me?.name?.includes('박성우')) return
+    const k = `gsg-place-auto-${new Date().toDateString()}`
+    try { if (localStorage.getItem(k)) return; localStorage.setItem(k, '1') } catch { /* 무시 */ }
+    void setPlace('add')
+  }, [me?.name])
   return { alerts, open, helpDone, teacherName: me?.name ?? '' }
 }
 
@@ -159,4 +168,34 @@ export function helpReportLines(h: HelpSummary | null): { head: string; detail: 
     head: `🙋 선생님 도움 요청 ${h.asked}회 · 설명 완료 ${h.done.length}회${times ? ` (${times})` : ''}`,
     detail: types.length ? `설명한 문제 ${nProb}개: ${types.join(', ')}` : '',
   }
+}
+
+
+/** 30분 넘게 «설명 완료»가 안 된 도움 요청 → 명수쌤 개인톡(카카오 «나에게 보내기»), 알림마다 한 번
+ *  (2026-12-06 명수쌤 «박성우선생님이 설명완료가 다 되는지 안된게 있으면 나한테 개인톡보내주게해»)
+ *  선생님 기기 여럿이 켜져 있어도 한 번만 가게 wrong_helpkt_<날짜> = { <알림id>: 보낸 시각 } 에 먼저 적는다. */
+export const OVERDUE_MIN = 30
+let ktBusy = false
+let ktLast = 0
+export async function remindOverdue(open: HelpAlert[], teacherName: string, now = new Date()) {
+  if (ktBusy || !supabase || Date.now() - ktLast < 60_000) return
+  ktLast = Date.now()
+  const late = open.filter((a) => now.getTime() - new Date(a.to).getTime() >= OVERDUE_MIN * 60_000)
+  if (!late.length) return
+  ktBusy = true
+  try {
+    const day = late[0].day
+    const id = `wrong_helpkt_${day}`
+    const { data } = await supabase.from('hj_settings').select('data').eq('id', id).maybeSingle()
+    const sent: Record<string, string> = ((data as { data?: { value?: Record<string, string> } } | null)?.data?.value) ?? {}
+    const todo = late.filter((a) => a.day === day && !sent[a.id])
+    if (!todo.length) return
+    for (const a of todo) sent[a.id] = now.toISOString()
+    await supabase.from('hj_settings').upsert({ id, data: { __id: id, value: sent }, updated_at: now.toISOString() })
+    const t = teacherName ? `${teacherName} 선생님` : '선생님'
+    const text = todo.map((a) => `· ${a.name || a.studentId} 학생 ${hm(a.from)}~${hm(a.to)} 틀린 ${a.entries.length}문제 (${alertTypes(a).slice(0, 2).join(', ')}) — ${Math.round((now.getTime() - new Date(a.to).getTime()) / 60_000)}분째 설명 완료 안 됨`).join('\n')
+    const msg = { title: `🚨 써밋온 — ${t} 설명 완료 안 된 도움 요청 ${todo.length}건`, text, url: 'https://gsg-hakseupji.vercel.app/#/wrong-call' }
+    const r = await notifyKakao({ ...msg, via: 'kakao' })
+    if (!r.ok) await notifyKakao(msg)   // 카톡 설정이 없으면 서버가 고른 길(텔레그램)로
+  } catch { /* 다음 차례에 */ } finally { ktBusy = false }
 }

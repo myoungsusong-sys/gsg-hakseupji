@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { alertKeys, alertTypes, helpMessage, hm, sirenSound, speakHelp, useHelpCalls } from '../lib/helpCall'
+import { alertKeys, alertTypes, helpMessage, hm, remindOverdue, sirenSound, speakHelp, useHelpCalls } from '../lib/helpCall'
 import { markHelpDone } from '../lib/wrongCall'
 import { Item } from '../pages/WrongCall'
 import { useAuth } from '../lib/auth'
@@ -43,6 +43,9 @@ export default function HelpSiren() {
       } catch { /* 화면 안 사이렌으로 충분 */ }
     }
   }, [open, teacherName])
+
+  // 30분 넘게 설명 완료가 안 된 것 → 명수쌤 개인톡 (알림마다 한 번)
+  useEffect(() => { if (open.length) void remindOverdue(open, teacherName) }, [open, teacherName])
 
   const show = open.filter((a) => !hidden.has(a.id))
   if (!show.length) return null
