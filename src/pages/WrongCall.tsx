@@ -148,7 +148,7 @@ export default function WrongCall() {
                   <span className="text-xs text-ink2">{hm2(a.from)}~{hm2(a.to)} · 틀린 {a.entries.length}문제 · {alertTypes(a).slice(0, 3).join(', ')}</span>
                   <div className="grow" />
                   {d ? <span className="text-xs font-bold text-pine-dark">설명 완료 {hm2(d.at)}{d.by ? ` · ${d.by}` : ''}</span> : (
-                    <button type="button" onClick={() => markHelpDone(a.id, { by: help.teacherName || email || undefined, studentId: a.studentId, from: a.from, to: a.to, keys: alertKeys(a), types: alertTypes(a) })}
+                    <button type="button" onClick={() => markHelpDone(a.id, { by: help.myName || email || undefined, studentId: a.studentId, from: a.from, to: a.to, keys: alertKeys(a), types: alertTypes(a) })}
                       className="rounded-lg bg-pine px-3 py-1 text-xs font-black text-paper">✅ 설명 완료</button>
                   )}
                 </li>

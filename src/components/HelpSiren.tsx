@@ -16,7 +16,8 @@ function seenSet(): Set<string> {
 }
 
 export default function HelpSiren() {
-  const { open, teacherName } = useHelpCalls()
+  const { open: allOpen, teacherName, myName, sirenOn } = useHelpCalls()
+  const open = sirenOn ? allOpen : []
   const { email } = useAuth()
   const nav = useNavigate()
   const [hidden, setHidden] = useState<Set<string>>(new Set())
@@ -66,7 +67,7 @@ export default function HelpSiren() {
               </div>
               <div className="mt-2 flex flex-wrap gap-2">
                 <button type="button"
-                  onClick={() => markHelpDone(a.id, { by: teacherName || email || undefined, studentId: a.studentId, from: a.from, to: a.to, keys: alertKeys(a), types: alertTypes(a) })}
+                  onClick={() => markHelpDone(a.id, { by: myName || email || undefined, studentId: a.studentId, from: a.from, to: a.to, keys: alertKeys(a), types: alertTypes(a) })}
                   className="rounded-xl bg-pine px-4 py-2 text-base font-black text-paper shadow">✅ 설명 완료</button>
                 <button type="button" onClick={() => setPeek((p) => (p === a.id ? null : a.id))}
                   className="rounded-xl border border-line bg-white px-3 py-2 text-sm font-bold text-ink2">{peek === a.id ? '문제 접기' : `틀린 문제 ${a.entries.length}개 보기`}</button>

@@ -67,16 +67,22 @@ export function helpSummary(row: WrongRow | null, checkInHM: string | undefined,
 }
 export type HelpSummary = ReturnType<typeof helpSummary>
 
+export const SIREN_TEACHERS = ['박성우', '윤지혜']
+export const HELP_TEACHER = '박성우'
+
 /** 선생님 화면 — 오늘 «도움 필요» 알림(내 담당 학생만) */
 export function useHelpCalls() {
   const { rows, helpDone } = useWrongCalls()
   const { students, teachers, dailyNotes } = useStore()
   const { email } = useAuth()
   const me = teacherByEmail(teachers, email)
+  // 🚨 사이렌은 박성우·윤지혜 선생님 화면에만(2026-12-06 명수쌤), 문구는 늘 «박성우 선생님의 도움 필요»
+  const sirenOn = SIREN_TEACHERS.some((n) => !!me?.name?.includes(n))
   const [now, setNow] = useState(() => new Date())
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 30_000); return () => clearInterval(t) }, [])
   const alerts = useMemo(() => {
-    const mine = me?.scope === 'mine' ? new Set(me.classes ?? []) : null
+    // 경남 선생님(박성우·윤지혜)은 경남 학생 명단으로 이미 걸렀으니 담당 반으로 다시 거르지 않는다
+    const mine = me?.scope === 'mine' && !sirenOn ? new Set(me.classes ?? []) : null
     const out: HelpAlert[] = []
     for (const r of rows) {
       const s = students.find((x) => x.id === r.studentId)
@@ -85,7 +91,7 @@ export function useHelpCalls() {
       for (const a of helpAlerts({ ...r, name: s?.name || r.name }, note?.checkIn, now)) out.push(a)
     }
     return out.sort((a, b) => b.to.localeCompare(a.to))
-  }, [rows, students, dailyNotes, me, now])
+  }, [rows, students, dailyNotes, me, now, sirenOn])
   const open = alerts.filter((a) => !helpDone[a.id])
   // 🏫 박성우 선생님 기기는 경남에 있다 → 그 기기 인터넷을 경남으로 저절로 등록(하루 한 번)
   useEffect(() => {
@@ -106,7 +112,7 @@ export function useHelpCalls() {
     }
     if (ids.length) void setPlaceStudents(ids)
   }, [ready, email, students])
-  return { alerts, open, helpDone, teacherName: me?.name ?? '' }
+  return { alerts, open, helpDone, teacherName: HELP_TEACHER, myName: me?.name ?? '', sirenOn }
 }
 
 export const helpMessage = (stu: string, teacher: string) => `${stu} 학생~ ${teacher ? `${teacher} 선생님의` : '선생님의'} 도움 필요!`
