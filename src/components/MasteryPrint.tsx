@@ -3,7 +3,7 @@ import type { Problem } from '../types'
 import { DIFF_LABEL } from '../types'
 import ProblemContent from './ProblemContent'
 import MathText from './MathText'
-import { newMastery, pickForFloor, conceptBlanks, topFloorOf, type ConceptBlank, type Floor, type MasteryState } from '../lib/mastery'
+import { newMastery, pickForFloor, conceptBlanks, topFloorOf, effectiveTop, type ConceptBlank, type Floor, type MasteryState } from '../lib/mastery'
 import MasteryPaperGrade, { type PaperItem } from './MasteryPaperGrade'
 
 /**
@@ -26,7 +26,7 @@ const FLOORS: { f: Floor; tag: string; name: string }[] = [
   { f: 4, tag: 'E', name: '최상' },
 ]
 
-export default function MasteryPrint({ typeId, typeName, base, pool, onClose, initialKind = '승강제', current, onPaperApply, gradeFirst = false }: {
+export default function MasteryPrint({ typeId, typeName, base, pool, onClose, initialKind = '승강제', current, onPaperApply, gradeFirst = false, endFloor }: {
   typeId: string; typeName: string; base: Problem; pool: Problem[]; onClose?: () => void
   initialKind?: PrintKind
   /** ✏️ 종이 답 입력·채점(2026-11-27) — 지금 이 학생의 승강제 상태와, 채점 결과를 저장하는 곳 */
@@ -34,6 +34,8 @@ export default function MasteryPrint({ typeId, typeName, base, pool, onClose, in
   onPaperApply?: (st: MasteryState, wrong: PaperItem[]) => void
   /** ✏️ 풀기 화면 [종이 답 채점]으로 들어왔다 — 채점 칸을 문제지 «위»에 둔다(84문항 문제지 맨 끝까지 찾아 내려가지 않게, 2026-11-29 윤자혜 선생님) */
   gradeFirst?: boolean
+  /** 🏁 학생 마무리 단계(masteryEnd) — 종이 채점도 여기까지 맞히면 마스터 */
+  endFloor?: number
 }) {
   const [kind, setKind] = useState<PrintKind>(initialKind)
   const blanks = useMemo(() => conceptBlanks(typeId), [typeId])
@@ -57,7 +59,7 @@ export default function MasteryPrint({ typeId, typeName, base, pool, onClose, in
 
   const label = (tag: string, i: number) => `${tag}${i + 1}`
   // ✏️ 종이 답 입력용 번호표 — 승강제 종이판은 B1·B2…(층 그대로), 문제지는 1·2…(난이도를 층에 맞춤)
-  const top = useMemo(() => topFloorOf(typeId, pool), [typeId, pool])
+  const top = useMemo(() => effectiveTop(topFloorOf(typeId, pool), endFloor), [typeId, pool, endFloor])
   const paperItems = useMemo<PaperItem[]>(() => {
     if (kind === '승강제') return sheet.flatMap(({ f, tag, items }) => items.map((p, i) => ({ label: label(tag, i), p, floor: f })))
     const diffs = [...new Set(all.map((p) => p.diff))].sort((a, b) => a - b)

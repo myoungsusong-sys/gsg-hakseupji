@@ -26,9 +26,9 @@ import { autoPickable } from './pickable'
  * ## 오르내림 규칙 (실제 학습에서 검증된 형태로 단순하게)
  *   · 시작은 **0층(개념 강의·이론노트 → 개념 빈칸)** 부터 (2026-10-29 명수쌤 «기본문제풀이부터 하는 게 아니라 개념강의부터 올라가는 게 맞다»)
  *   · 맞히면      → 한 층 위로. 단, **연속 2개**를 맞혀야 올라간다(찍어서 올라가는 것 방지)
- *   · 틀리면      → **어느 층이든 0층(개념 강의)으로** 돌아가 다시 올라온다
- *                  (같은 날 «틀리면 앞단계가 아니라 개념강의부터 올라가게». 예전엔 한 층씩 내려갔다)
- *   · 4층에서 2연속 → **마스터**. 루프 종료
+ *   · 틀리면      → 심화·최상(3단계 위)에서는 한 층 내려가고, 표준·기본(3단계까지)에서는 0층(개념 강의)으로
+ *                  (2026-12-06 명수쌤. 시작 단계가 더 높으면 시작 단계 밑으로는 내려가지 않고 강의로 — LECTURE_FLOOR)
+ *   · 마무리 단계(선생님이 학생마다 정함, 없으면 그 유형 꼭대기)에서 2연속 → **마스터**. 루프 종료
  *   · 같은 층에서 3번 틀리면 → 선생님 호출(혼자 뚫을 수 없는 지점이다. 붙잡아 두지 않는다)
  *
  * ## 상태는 학생·유형 단위로 남는다
@@ -37,6 +37,8 @@ import { autoPickable } from './pickable'
  */
 
 export type Floor = 0 | 1 | 2 | 3 | 4
+
+const clampFloor = (n: number): Floor => Math.min(4, Math.max(0, Math.round(n))) as Floor
 
 export const FLOOR_NAME: Record<Floor, string> = {
   0: '개념',
@@ -56,6 +58,26 @@ export const FLOOR_DESC: Record<Floor, string> = {
 
 /** 올라가려면 필요한 연속 정답 수 — 찍어서 통과하는 것을 막는다 */
 export const UP_STREAK = 2
+/**
+ * 🪜 강의로 보내는 층 — 화면 «5단계 중 3단계»(표준). (2026-12-06 명수쌤 «3단계까지는 상위단계에서 틀리면 내려가고
+ *    3단계에서 틀리면 강의듣는쪽으로»). 이 층보다 위(심화·최상)에서 틀리면 한 층 내려가고,
+ *    이 층과 그 아래(표준·기본)에서 틀리면 0층(개념 강의 → 빈칸)으로 간다.
+ *    학생 시작 단계가 이보다 높으면(심화·최상부터) 시작 단계가 그 경계가 된다 — 시작 단계 밑으로는 내려가지 않는다.
+ */
+export const LECTURE_FLOOR: Floor = 2
+/** 틀렸을 때 «한 층 내려가기» 대신 강의로 보내는 경계 층 — max(3단계(표준), 시작 단계) */
+export function lectureFloorFor(start?: number): Floor {
+  return clampFloor(Math.max(LECTURE_FLOOR, typeof start === 'number' ? start : 0))
+}
+/** 강의를 듣고 다시 시작할 층 — 학생 시작 단계(개념이면 기본). 꼭대기를 넘지 않는다 */
+export function resumeFloorFor(start: number | undefined, top: Floor): Floor {
+  return clampFloor(Math.min(top, Math.max(1, typeof start === 'number' ? start : 1)))
+}
+/** 이 학생·유형의 꼭대기 층 — 유형이 가진 단계와 선생님이 정한 «마무리 단계» 중 낮은 쪽(최소 1층) */
+export function effectiveTop(typeTop: Floor, end?: number): Floor {
+  return clampFloor(Math.max(1, Math.min(typeTop, typeof end === 'number' ? end : 4)))
+}
+
 /** 같은 층에서 이만큼 틀리면 선생님을 부른다 */
 export const STUCK_LIMIT = 3
 
@@ -92,6 +114,8 @@ export interface MasteryState {
   lecAt?: number
   /** «🔁 처음부터»로 새로 연 순간만 — 강의를 봤어도 이번 한 번은 강의 화면부터 보여 준다(건너뛰기 가능). 러너가 열자마자 지운다 */
   lecReplay?: boolean
+  /** 이 유형을 시작한 층(학생이 «개념부터/대표문제부터»를 고른 경우) — 선생님이 시작 단계를 정했으면 그쪽이 먼저다 */
+  start?: Floor
 }
 
 /**
@@ -122,7 +146,7 @@ export function normalizeMastery(raw: unknown, studentId: string, typeId: string
 export function newMastery(studentId: string, typeId: string, startFloor: Floor = 0): MasteryState {
   return {
     studentId, typeId, floor: startFloor, streak: 0, missAtFloor: 0, missStreak: 0,
-    servedIds: [], log: [], mastered: false, needsTeacher: false,
+    servedIds: [], log: [], mastered: false, needsTeacher: false, start: startFloor,
   }
 }
 
@@ -338,7 +362,6 @@ export function conceptBlanks(typeId: string): ConceptBlank[] {
 
 // ── 층별 문항 고르기 ─────────────────────────────────────────────────────────
 
-const clampFloor = (n: number): Floor => Math.min(4, Math.max(0, n)) as Floor
 
 /**
  * 그 층에 맞는 문항 하나. 6종 세트의 난이도 사다리를 그대로 쓴다
@@ -428,8 +451,10 @@ export function step(
   problemId: string,
   correct: boolean,
   now: string,
-  /** 이 유형의 꼭대기 층 — topFloorOf() 로 구한다. 주지 않으면 종전대로 4층 */
+  /** 이 유형의 꼭대기 층 — topFloorOf()·마무리 단계로 구한다. 주지 않으면 종전대로 4층 */
   top: Floor = 4,
+  /** 학생 시작 단계 — 주지 않으면 state.start */
+  start?: number,
 ): StepResult {
   const s: MasteryState = {
     ...state,
@@ -442,7 +467,7 @@ export function step(
     s.missStreak = 0                     // 맞히면 연속 오답은 끊긴다
     if (s.streak < UP_STREAK) {
       return { next: s, event: '유지',
-        message: `맞았습니다. ${FLOOR_NAME[s.floor]} 단계에서 ${UP_STREAK - s.streak}문제만 더 맞히면 올라갑니다.` }
+        message: `맞았습니다. ${FLOOR_NAME[s.floor]} 단계에서 ${UP_STREAK - s.streak}문제만 더 맞히면 ${s.floor >= top ? '이 유형을 끝냅니다' : '올라갑니다'}.` }
     }
     if (s.floor >= top) {
       s.mastered = true
@@ -467,26 +492,30 @@ export function step(
       message: `${STUCK_LIMIT}번 연속으로 막혔습니다(${FLOOR_NAME[s.floor]} 단계). 선생님 설명이 필요합니다.` }
   }
 
-  // 🔴 2026-10-29 명수쌤 «틀리면 앞단계가 아니라 개념강의부터 올라가게» — 어느 층에서 틀려도 0층(개념 강의)으로
+  // 🔴 2026-12-05 윤자혜 선생님 «최상단계에서 틀리면 개념으로 다시 내려와서 시간이 너무 오래 걸린다» →
+  // 🔴 2026-12-06 명수쌤 «3단계까지는 상위단계에서 틀리면 내려가고 3단계에서 틀리면 강의듣는쪽으로» ·
+  //    «틀려도 시작 단계 밑으로 안 내려감»
+  //    · 경계(3단계=표준, 시작 단계가 더 높으면 시작 단계)보다 위에서 틀리면 → 한 층 내려간다
+  //    · 경계와 그 아래에서 틀리면 → 0층(개념 강의 → 빈칸). 강의를 마치면 시작 단계로 돌아온다(passConcept)
   const from = s.floor
-  // 🔴 2026-12-05 윤자혜 선생님 «임현서 학생 최상단계에서 틀리면 개념으로 다시 내려와서 시간이 너무 오래 걸린다» —
-  //    심화(3층)·최상(4층)에서 틀리면 **한 층만** 내려간다. 기본·표준(1·2층)에서 틀릴 때만 개념으로 간다(10/29 규칙 유지).
-  if (from >= 3) {
-    const down = clampFloor(from - 1) as Floor
+  const edge = lectureFloorFor(start ?? state.start)
+  if (from > edge) {
+    const down = clampFloor(from - 1)
     s.floor = down; s.missAtFloor = 0
     return { next: s, event: '내려감',
       message: `${FLOOR_NAME[from]} 문제를 틀렸습니다. ${FLOOR_NAME[down]} 단계에서 다시 올라갑시다.` }
   }
   s.floor = 0; s.missAtFloor = 0
   return { next: s, event: '개념으로',
-    message: `${FLOOR_NAME[from]} 문제에서 막혔습니다. 개념 강의부터 다시 보고 올라갑시다.` }
+    message: `${FLOOR_NAME[from]} 문제를 틀렸습니다. 이 유형 강의를 듣고 다시 올라갑시다.` }
 }
 
-/** 개념 빈칸(0층)을 통과했을 때 — 1층으로 올린다 */
-export function passConcept(state: MasteryState): StepResult {
+/** 개념 빈칸(0층)을 통과했을 때 — 시작 단계로 올린다(개념부터 시작한 학생은 기본, 2026-12-06 «시작 단계 밑으로 안 내려감») */
+export function passConcept(state: MasteryState, top: Floor = 4, start?: number): StepResult {
   // 연속 오답(missStreak)은 여기서 지우지 않는다 — 틀릴 때마다 0층으로 오니(10/29) 여기서 지우면 «3번 연속 막히면 선생님 호출»이 영영 안 걸린다. 맞히면 지워진다
-  const s: MasteryState = { ...state, floor: 1, streak: 0, missAtFloor: 0 }
-  return { next: s, event: '올라감', message: '개념을 확인했습니다. 기본 문제부터 다시 시작합니다.' }
+  const f = resumeFloorFor(start ?? state.start, top)
+  const s: MasteryState = { ...state, floor: f, streak: 0, missAtFloor: 0 }
+  return { next: s, event: '올라감', message: `개념을 확인했습니다. ${FLOOR_NAME[f]} 문제부터 다시 시작합니다.` }
 }
 
 /** 화면 진행 막대용 — 0~100 */

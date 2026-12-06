@@ -463,14 +463,27 @@ export default function MasteryPage({ studentId: studentIdProp = 'me' }: { stude
           {label}
         </button>
       ))}
-      <span className="text-[11px] text-ink2">처음 여는 유형은 이 단계부터 바로 시작합니다(그 유형에 그 단계가 없으면 가장 높은 단계부터).</span>
+      <span className="text-[11px] text-ink2">처음 여는 유형은 이 단계부터 바로 시작합니다(그 유형에 그 단계가 없으면 가장 높은 단계부터). 틀려도 이 단계 밑으로는 내려가지 않고, 강의를 듣고 이 단계로 돌아옵니다.</span>
+    </div>
+  ) : null
+  // 🏁 마무리 단계 — 이 단계에서 2문제 연속 맞히면 그 유형은 끝내고 다음 유형으로(2026-12-06 명수쌤 «학생별로 시작단계랑 마무리단계를 지정»)
+  const endPick = studentIdProp === 'me' && pickedStu ? (
+    <div className="no-print mt-1.5 flex flex-wrap items-center gap-1.5 text-sm">
+      <span className="font-bold text-ink">마무리 단계</span>
+      {([[undefined, '끝까지'], [1, '기본'], [2, '표준'], [3, '심화'], [4, '최상']] as [number | undefined, string][]).map(([v, label]) => (
+        <button key={label} type="button" onClick={() => updateStudent(pickedStu.id, { masteryEnd: v })}
+          className={`rounded-lg border px-2.5 py-1 text-xs font-bold ${pickedStu.masteryEnd === v ? 'border-pine bg-pine text-paper' : 'border-line bg-white text-ink2 hover:bg-paper2'}`}>
+          {label}
+        </button>
+      ))}
+      <span className="text-[11px] text-ink2">이 단계에서 두 문제 연속 맞히면 그 유형은 끝내고 다음 유형으로 넘어갑니다.</span>
     </div>
   ) : null
 
   if (typeId && base && row) {
     if (mode === '인쇄') {
       const paperOn = studentId !== 'me'
-      return <div className="mx-auto max-w-[820px]">{teacherPick && <div className="px-6 pt-4">{teacherPick}</div>}<MasteryPrint typeId={typeId} typeName={row.name} base={base} pool={pool} initialKind={printKind}
+      return <div className="mx-auto max-w-[820px]">{teacherPick && <div className="px-6 pt-4">{teacherPick}</div>}<MasteryPrint typeId={typeId} typeName={row.name} base={base} pool={pool} initialKind={printKind} endFloor={allStudents.find((x) => x.id === studentId)?.masteryEnd}
         onClose={() => setMode('풀기')}
         current={paperOn ? (startOverride[typeId] ?? resumeSt ?? newMastery(studentId, typeId, 0)) : undefined} gradeFirst={gradeFirst}
         onPaperApply={(st, wrong) => {
@@ -497,6 +510,7 @@ export default function MasteryPage({ studentId: studentIdProp = 'me' }: { stude
         key={typeId}
         typeId={typeId} typeName={row.name} base={base} pool={pool} studentId={studentId} course={course}
         startFloor={allStudents.find((x) => x.id === studentId)?.masteryStart}
+        endFloor={allStudents.find((x) => x.id === studentId)?.masteryEnd}
         onPrint={() => { setPrintKind('문제지'); setGradeFirst(false); setMode('인쇄') }}
         onGrade={studentIdProp === 'me' ? () => { setPrintKind('문제지'); setGradeFirst(true); setMode('인쇄'); window.scrollTo(0, 0) } : undefined}
         initial={startOverride[typeId] ?? resumeSt ?? newMastery(studentId, typeId, 0)}
@@ -652,6 +666,7 @@ export default function MasteryPage({ studentId: studentIdProp = 'me' }: { stude
       <h1 className="text-lg font-bold text-ink">🪜 승강제 <span className="text-sm font-semibold text-ink2">(유형 마스터)</span>{viewingName ? <span className="ml-2 rounded-full bg-pine-soft px-2.5 py-0.5 text-sm font-black text-pine-dark">{viewingName} 학생 보기</span> : null}</h1>
       {teacherPick}
       {startPick}
+      {endPick}
       <TodayQuota masteries={masteries} studentId={studentId} cap={studentAppConfig.masteryDailyCap} />
       {/* 📗 걸러지고 있다는 걸 알려 준다 — 안 그러면 "왜 문제가 몇 개 없지?" 가 된다 */}
       {engBook && engCourse && (
@@ -667,7 +682,7 @@ export default function MasteryPage({ studentId: studentIdProp = 'me' }: { stude
       )}
       <p className="mt-1 text-sm text-ink2">
         유형 하나를 개념 강의부터 최상 난이도까지 올려 붙인다.
-        틀리면 개념 강의부터 다시 이해시키고, 연속 두 문제를 맞히면 올라간다.
+        같은 단계에서 두 문제 연속 맞히면 올라가고, 심화·최상에서 틀리면 한 단계 내려가며, 표준·기본에서 틀리면 유형 강의를 듣고 다시 올라간다.
       </p>
 
       {/* 📕 채점 단위 정복 — 이번 채점의 오답 유형만. 전체 목록은 숨긴다(「오답 문제 유형만」이 요구사항) */}

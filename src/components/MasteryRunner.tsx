@@ -19,7 +19,7 @@ import { todaySet, type TodaySet } from '../lib/masterySet'
 import MathAnswerField, { levelFromCourse } from './student/MathAnswerField'
 import { answerUnit } from '../lib/mathAnswer'
 import {
-  newMastery, normalizeMastery, step, passConcept, pickForFloor, conceptBlanks, topFloorOf,
+  newMastery, normalizeMastery, step, passConcept, pickForFloor, conceptBlanks, topFloorOf, effectiveTop, lectureFloorFor, resumeFloorFor,
   FLOOR_NAME, FLOOR_DESC, UP_STREAK, progressPercent,
   type MasteryState, type ConceptBlank, type Floor,
 } from '../lib/mastery'
@@ -37,7 +37,7 @@ import {
  */
 
 export default function MasteryRunner({
-  typeId, typeName, base, pool, studentId, initial, onChange, onClose, onSkip, skipLabel, course, onPrint, startFloor, onGrade,
+  typeId, typeName, base, pool, studentId, initial, onChange, onClose, onSkip, skipLabel, course, onPrint, startFloor, endFloor, onGrade,
 }: {
   typeId: string
   typeName: string
@@ -57,6 +57,8 @@ export default function MasteryRunner({
   onPrint?: () => void
   /** 🪜 선생님이 정한 시작 단계(학생 정보 masteryStart) — 처음 여는 유형이면 고르기 화면 없이 이 단계부터 */
   startFloor?: number
+  /** 🏁 선생님이 정한 마무리 단계(학생 정보 masteryEnd) — 이 단계에서 2문제 연속 맞히면 유형 끝. 없으면 그 유형 꼭대기까지 (2026-12-06 명수쌤) */
+  endFloor?: number
   /** ✏️ 선생님 화면 — 종이에 푼 답 채점으로 바로 (2026-11-29 윤자혜 선생님 «선생님이 채점하려면 어디로 들어가야 하는지 모름») */
   onGrade?: () => void
 }) {
@@ -68,15 +70,21 @@ export default function MasteryRunner({
   //    → 아직 «답한 문제가 하나도 없으면»(log 0·마스터 아님) 선생님이 정한 시작 단계를 따른다. 본 강의 표시는 남긴다.
   const s00 = normalizeMastery(initial, studentId, typeId)
   const noAnswer = !s00 || (s00.log.length === 0 && !s00.mastered)
-  const preset = noAnswer && typeof startFloor === 'number' ? Math.max(0, Math.min(startFloor, topFloorOf(typeId, pool))) as MasteryState['floor'] : null
+  // 🏁 꼭대기 = 유형이 가진 단계와 선생님이 정한 마무리 단계 중 낮은 쪽 (2026-12-06 명수쌤 «시작단계랑 마무리단계를 지정»)
+  const top = useMemo(() => effectiveTop(topFloorOf(typeId, pool), endFloor), [typeId, pool, endFloor])
+  const preset = noAnswer && typeof startFloor === 'number' ? Math.max(0, Math.min(startFloor, top)) as MasteryState['floor'] : null
   const replay0 = !!s00?.lecReplay
   const [state, setState] = useState<MasteryState>(() => {
     const st = preset !== null ? { ...newMastery(studentId, typeId, preset), ...(s00?.lecDone ? { lecDone: true } : {}) }
       : s00 ?? newMastery(studentId, typeId, 0)
-    if (!st.lecReplay) return st
-    const { lecReplay: _r, ...rest } = st; void _r
+    // 마무리 단계를 낮췄으면 그 위에 있던 학생은 마무리 단계로 맞춘다
+    const st1 = st.floor > top && !st.mastered ? { ...st, floor: top, streak: 0 } : st
+    if (!st1.lecReplay) return st1
+    const { lecReplay: _r, ...rest } = st1; void _r
     return rest
   })
+  // 🪜 시작 단계 — 선생님이 정한 값이 먼저, 없으면 학생이 고른 값(state.start). 틀려도 이 밑(개념 강의 빼고)으로는 내려가지 않는다
+  const startF = Math.min(top, typeof startFloor === 'number' ? startFloor : (state.start ?? 0))
   // 🚪 시작 방식 고르기 (2026-11-26 명수쌤 «두가지 다 만들어줘 따로 개념부터 필요한 학생은 개념부터가게»)
   //    · 개념부터   — 0층(개념 강의·이론노트 → 빈칸)부터 차근차근 (종전 방식)
   //    · 대표문제부터 — 이 유형의 기준(표준) 문제부터. 틀리면 개념으로 내려가고, 맞히면 위로 (step 규칙 그대로)
@@ -114,7 +122,6 @@ export default function MasteryRunner({
   const blanks = useMemo(() => conceptBlanks(typeId), [typeId])
   // 🔴 2026-10-03 — 이 유형이 실제로 가진 난이도만큼만 사다리를 쓴다(「N단계 중 M단계」).
   //    난이도가 한 종류뿐인 유형까지 5단계를 억지로 올리면 같은 문제를 다섯 번 보게 된다.
-  const top = useMemo(() => topFloorOf(typeId, pool), [typeId, pool])
   const [blankIdx, setBlankIdx] = useState(0)
   const [blankShown, setBlankShown] = useState(false)
   // 🎬 개념 영상(2026-10-17 명수쌤 «빈칸 개념 확인 옆에 [개념 영상 보기]») — 지금 개념카드 영상이 먼저, 없으면 이 유형의 다른 카드 영상
@@ -258,7 +265,7 @@ export default function MasteryRunner({
   function mark(correct: boolean) {
     if (!current) return
     if (pendKey) try { localStorage.removeItem(pendKey) } catch { /* 무시 */ }
-    apply(step(state, current.id, correct, new Date().toISOString(), top))
+    apply(step(state, current.id, correct, new Date().toISOString(), top, startF))
   }
 
   /** 학생 답을 채점한다. **맞으면 곧바로 다음 단계로 넘어간다.**
@@ -309,8 +316,13 @@ export default function MasteryRunner({
         <div className="py-10 text-center">
           <div className={`text-5xl ${fresh ? 'animate-bounce' : ''}`}>🏆</div>
           <p className="mt-3 text-xl font-black text-pine-dark">이 유형을 마스터했습니다!</p>
-          <p className="mt-1 text-sm text-ink2">최상 단계까지 연속으로 맞혔습니다. 정말 잘했어요.</p>
+          <p className="mt-1 text-sm text-ink2">{FLOOR_NAME[top]} 단계까지 연속으로 맞혔습니다. 정말 잘했어요.</p>
           <Trail state={state} />
+          {/* 🏁 끝낸 유형은 다시 내지 않고 다음 유형으로 (2026-12-06 명수쌤) — 닫기가 정복한 유형 다음 것을 연다 */}
+          <button type="button" onClick={onClose}
+            className="mt-5 rounded-lg bg-pine px-5 py-2.5 text-sm font-bold text-paper hover:brightness-110">
+            {skipLabel === '목록으로' ? '목록으로' : '다음 유형으로 →'}
+          </button>
         </div>
       </Frame>
     )
@@ -394,9 +406,9 @@ export default function MasteryRunner({
         {!b ? (
           <div className="py-8 text-center text-sm text-ink2">
             이 유형에 연결된 개념 정리가 없습니다.
-            <button type="button" onClick={() => apply(passConcept({ ...state, blankAt: undefined }))}
+            <button type="button" onClick={() => apply(passConcept({ ...state, blankAt: undefined }, top, startF))}
               className="mt-3 block w-full rounded-lg bg-pine py-2.5 text-sm font-bold text-paper">
-              기본 문제부터 시작하기
+              {FLOOR_NAME[resumeFloorFor(startF, top)]} 문제부터 시작하기
             </button>
           </div>
         ) : (
@@ -441,10 +453,10 @@ export default function MasteryRunner({
                       setBlankIdx(nx); setBlankShown(false)
                       setState((s) => ({ ...s, blankAt: nx }))   // 나갔다 와도 이 번호부터
                     }
-                    else apply(passConcept({ ...state, blankAt: undefined }))
+                    else apply(passConcept({ ...state, blankAt: undefined }, top, startF))
                   }}
                   className="flex-1 rounded-lg bg-pine py-2.5 text-sm font-bold text-paper hover:bg-pine-dark">
-                  {blankIdx + 1 < blanks.length ? '다음 개념' : '개념 확인 완료 — 기본 문제로'}
+                  {blankIdx + 1 < blanks.length ? '다음 개념' : `개념 확인 완료 — ${FLOOR_NAME[resumeFloorFor(startF, top)]} 문제로`}
                 </button>
               </div>
             )}
@@ -691,7 +703,9 @@ export default function MasteryRunner({
               )}
               <button type="button" onClick={() => mark(false)}
                 className="mt-3 w-full rounded-lg bg-clay py-2.5 text-sm font-bold text-white">
-                해설을 봤습니다 — 개념으로 내려가기
+                {state.floor > lectureFloorFor(startF)
+                  ? `해설을 봤습니다 — ${FLOOR_NAME[(state.floor - 1) as Floor]} 단계로 내려가기`
+                  : '해설을 봤습니다 — 유형 강의 들으러 가기'}
               </button>
             </div>
           )}
