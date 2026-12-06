@@ -10,7 +10,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import type { WrongEntry } from './wrongFeed'
-import { CALL_SUBJECTS, entryKey, inPlace, setPlace, subjectOf, useWrongCalls, type HelpDone, type HelpDoneMap, type WrongRow } from './wrongCall'
+import { CALL_SUBJECTS, GYEONGNAM_DEFAULT, entryKey, inPlace, placeReady, placeStudentIds, setPlace, setPlaceStudents, subjectOf, useWrongCalls, type HelpDone, type HelpDoneMap, type WrongRow } from './wrongCall'
 import { notifyKakao } from './notify'
 import { supabase } from './supabase'
 import { useStore } from './store'
@@ -94,6 +94,18 @@ export function useHelpCalls() {
     try { if (localStorage.getItem(k)) return; localStorage.setItem(k, '1') } catch { /* 무시 */ }
     void setPlace('add')
   }, [me?.name])
+  // 🏫 경남 학생 명단이 비어 있으면 기본 명단(이름+학년)으로 학생을 찾아 한 번 저장
+  const ready = placeReady()
+  useEffect(() => {
+    if (!ready || !email || placeStudentIds().length || !students.length) return
+    const ids: string[] = []
+    for (const g of GYEONGNAM_DEFAULT) {
+      const same = students.filter((s) => (s.name || '').trim() === g.name)
+      const pick = same.length === 1 ? same : same.filter((s) => (s.grade || '').startsWith(g.grade))
+      if (pick.length === 1) ids.push(pick[0].id)
+    }
+    if (ids.length) void setPlaceStudents(ids)
+  }, [ready, email, students])
   return { alerts, open, helpDone, teacherName: me?.name ?? '' }
 }
 

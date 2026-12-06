@@ -40,6 +40,15 @@ const PLACE_ID = 'wrong_place_gyeongnam'
 let placeKeys: string[] = []
 let placeStudents: string[] = []   // 🏫 경남 학생 명단(학습지앱 학생 id) — 있으면 인터넷 주소보다 먼저 쓴다
 let placeAt = 0
+let placeLoaded = false
+/** 🏫 경남 학생 기본 명단(2026-12-06 윤지혜 선생님 카톡 «전체학생» 답) — 저장된 명단이 비어 있으면
+ *  선생님 화면이 이 이름들로 학생을 찾아 wrong_place_gyeongnam.students 에 한 번 저장한다. */
+export const GYEONGNAM_DEFAULT: { name: string; grade: string }[] = [
+  { name: '우호진', grade: '고1' }, { name: '박태민', grade: '고1' }, { name: '유정무', grade: '고1' }, { name: '박지우', grade: '고1' },
+  { name: '변선웅', grade: '중2' }, { name: '이현서', grade: '중2' }, { name: '김채원', grade: '중2' }, { name: '이현구', grade: '중2' },
+  { name: '임현서', grade: '중1' }, { name: '김준우', grade: '초6' }, { name: '권하율', grade: '초5' },
+]
+export const placeReady = () => placeLoaded
 type PlaceVal = { keys?: string[]; students?: string[] }
 const strs = (a: unknown) => (Array.isArray(a) ? a.filter((k): k is string => typeof k === 'string' && !!k) : [])
 async function loadPlaces(force = false) {
@@ -49,7 +58,9 @@ async function loadPlaces(force = false) {
     const { data } = await supabase.from('hj_settings').select('data').eq('id', PLACE_ID).maybeSingle()
     const v = (data as { data?: { value?: PlaceVal } } | null)?.data?.value
     const k = strs(v?.keys), st = strs(v?.students)
-    if (k.join('|') !== placeKeys.join('|') || st.join('|') !== placeStudents.join('|')) { placeKeys = k; placeStudents = st; emit() }
+    const first = !placeLoaded
+    placeLoaded = true
+    if (first || k.join('|') !== placeKeys.join('|') || st.join('|') !== placeStudents.join('|')) { placeKeys = k; placeStudents = st; emit() }
   } catch { /* 다음 번에 */ }
 }
 /** 이 오답이 경남 것인가 — ① 경남 학생 명단이 있으면 그 학생만 ② 없으면 경남 인터넷에서 푼 것 ③ 둘 다 없으면 모두 */
