@@ -47,7 +47,7 @@ export default function HoedokPanel({ studentId, typeId, title = '📒 문항별
         <span className="text-xs text-ink2">푼 문항 {rows.length}개 · 마지막에 맞힌 것 {okAll}개 · 틀린 것 {rows.length - okAll}개</span>
         <button type="button" disabled={!wrong.length || disabled} title={disabled ? disabledTitle : undefined} data-hoedok-retry
           onClick={() => setRun(wrong.map((r) => ({ problemId: r.problemId, typeId: r.typeId, floor: r.floor, wrongAt: r.lastAt, misses: 0 })))}
-          className="ml-auto rounded-xl bg-amber px-3 py-1.5 text-xs font-black text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">
+          className="ml-auto min-h-[44px] rounded-xl bg-amber px-3 py-1.5 text-xs font-black text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">
           🔁 틀린 것만 다시 풀기{wrong.length ? ` (${wrong.length}문제)` : ''}
         </button>
       </div>
@@ -76,7 +76,7 @@ export default function HoedokPanel({ studentId, typeId, title = '📒 문항별
         <div className="fixed inset-0 z-50 overflow-auto bg-black/40 p-3 sm:p-6" data-hoedok-run>
           <div className="mx-auto max-w-3xl">
             <div className="mb-2 flex justify-end">
-              <button type="button" onClick={() => setRun(null)} className="rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-ink2 shadow">✕ 닫기</button>
+              <button type="button" onClick={() => setRun(null)} className="min-h-[44px] min-w-[44px] rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-ink2 shadow">✕ 닫기</button>
             </div>
             <RetryRunner studentId={studentId} items={run} fromDay="" finishLabel="풀이 기록으로 돌아가기"
               onFinish={() => setRun(null)}

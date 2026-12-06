@@ -58,10 +58,10 @@ export default function AskProblemButton({ p, studentAnswer, correct, where, lab
   const [open, setOpen] = useState(false)
   if (!me || !SUPABASE_ON) return null
   const cls = variant === 'block'
-    ? 'w-full rounded-xl border border-pine/40 bg-white py-2.5 text-sm font-bold text-pine-dark hover:bg-pine-soft/50'
+    ? 'min-h-[44px] w-full rounded-xl border border-pine/40 bg-white py-2.5 text-sm font-bold text-pine-dark hover:bg-pine-soft/50'
     : variant === 'link'
-    ? 'text-xs font-bold text-pine-dark underline-offset-2 hover:underline'
-    : 'rounded-lg border border-pine/40 bg-white px-2.5 py-1 text-xs font-bold text-pine-dark hover:bg-pine-soft/50'
+    ? 'inline-flex min-h-[44px] items-center text-xs font-bold text-pine-dark underline-offset-2 hover:underline'
+    : 'min-h-[44px] min-w-[44px] rounded-lg border border-pine/40 bg-white px-2.5 py-1 text-xs font-bold text-pine-dark hover:bg-pine-soft/50'
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} disabled={preview.on}

@@ -220,11 +220,11 @@ function SolveOne({ p, item, course, grade, onJudged, onNext, hoedok }: {
           <span className="text-[11px] text-ink2">{tool === 'none' ? '✏️ 펜을 누르면 문제 위에 풀이를 쓸 수 있어요' : tool === 'pen' ? '✏️ 쓰는 중' : '◻ 지우는 중'}</span>
           <div className="grow" />
           <button type="button" onClick={() => setInk((s) => s.slice(0, -1))} disabled={!ink.length} title="되돌리기"
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-white text-sm disabled:opacity-30">↶</button>
+            className="flex h-11 w-11 min-w-[44px] shrink-0 items-center justify-center rounded-lg border border-line bg-white text-sm disabled:opacity-30">↶</button>
           <button type="button" onClick={() => setTool((t) => (t === 'pen' ? 'none' : 'pen'))} title="펜"
-            className={`flex h-9 w-9 items-center justify-center rounded-lg border text-sm ${tool === 'pen' ? 'border-pine bg-pine text-paper' : 'border-line bg-white'}`}>✏️</button>
+            className={`flex h-11 w-11 min-w-[44px] shrink-0 items-center justify-center rounded-lg border text-sm ${tool === 'pen' ? 'border-pine bg-pine text-paper' : 'border-line bg-white'}`}>✏️</button>
           <button type="button" onClick={() => setTool((t) => (t === 'eraser' ? 'none' : 'eraser'))} title="지우개"
-            className={`flex h-9 w-9 items-center justify-center rounded-lg border text-sm ${tool === 'eraser' ? 'border-pine bg-pine text-paper' : 'border-line bg-white'}`}>◻</button>
+            className={`flex h-11 w-11 min-w-[44px] shrink-0 items-center justify-center rounded-lg border text-sm ${tool === 'eraser' ? 'border-pine bg-pine text-paper' : 'border-line bg-white'}`}>◻</button>
         </div>
         <InkCanvas strokes={ink} live tool={tool} color={PEN_COLORS[0]} size={PEN_SIZES[1]} handWrite
           onCommit={(s) => setInk((a) => [...a, s])}>
@@ -240,7 +240,7 @@ function SolveOne({ p, item, course, grade, onJudged, onNext, hoedok }: {
             {choiceSlots(p).map((c, i) => (
               <button key={i} type="button" disabled={judged !== null}
                 onClick={() => { if (multi) setSel((v) => toggleChoice(v, '①②③④⑤⑥⑦⑧⑨⑩'[i])); else { setPicked(i); judge('①②③④⑤⑥⑦⑧⑨⑩'[i]) } }}
-                className={`rounded-lg border px-3 py-1.5 text-sm ${
+                className={`min-h-[44px] min-w-[44px] rounded-lg border px-3 py-1.5 text-sm ${
                   (multi ? sel.split(',').includes('①②③④⑤⑥⑦⑧⑨⑩'[i]) : picked === i) ? 'border-pine bg-pine-soft font-bold' : 'border-line hover:bg-paper2'}`}>
                 {'①②③④⑤⑥⑦⑧⑨⑩'[i]}{c ? <> <MathText text={c} /></> : null}
               </button>
@@ -251,7 +251,7 @@ function SolveOne({ p, item, course, grade, onJudged, onNext, hoedok }: {
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <span className="text-xs text-ink2">정답이 여러 개인 문제예요 — 해당 번호를 모두 고른 뒤 제출해요</span>
             <button type="button" disabled={!sel} onClick={() => judge(sel)}
-              className="ml-auto rounded-lg bg-pine px-5 py-2 text-sm font-bold text-paper disabled:opacity-40">제출</button>
+              className="ml-auto min-h-[44px] rounded-lg bg-pine px-5 py-2 text-sm font-bold text-paper disabled:opacity-40">제출</button>
           </div>
         )}
       </div>
@@ -269,7 +269,7 @@ function SolveOne({ p, item, course, grade, onJudged, onNext, hoedok }: {
               </div>
             ))}
           </div>
-          <button type="submit" disabled={!joinedParts} className="rounded-lg bg-pine px-5 py-2.5 text-sm font-bold text-paper disabled:opacity-40">제출</button>
+          <button type="submit" disabled={!joinedParts} className="min-h-[44px] rounded-lg bg-pine px-5 py-2.5 text-sm font-bold text-paper disabled:opacity-40">제출</button>
         </form>
       )}
       {judged === null && !isChoice && !isSelfGraded(p) && nParts === 0 && (
@@ -278,27 +278,27 @@ function SolveOne({ p, item, course, grade, onJudged, onNext, hoedok }: {
             <MathAnswerField value={input} onChange={setInput} level={kp} width="w-44" defaultOpen hideUnits={!!unit}
               placeholder={unit ? '숫자만' : '답 입력'} onSubmit={() => { if (input.trim()) judge(input) }} />
             {unit && <span className="mt-2 text-sm font-bold text-ink">{unit.label}</span>}
-            <button type="submit" disabled={!input.trim()} className="mt-0.5 rounded-lg bg-pine px-5 py-2.5 text-sm font-bold text-paper disabled:opacity-40">제출</button>
+            <button type="submit" disabled={!input.trim()} className="mt-0.5 min-h-[44px] rounded-lg bg-pine px-5 py-2.5 text-sm font-bold text-paper disabled:opacity-40">제출</button>
           </div>
         </form>
       )}
       {judged === null && !isChoice && isSelfGraded(p) && (
         !revealed ? (
           <button type="button" onClick={() => setRevealed(true)}
-            className="mt-3 w-full rounded-lg border border-pine py-2.5 text-sm font-bold text-pine hover:bg-pine-soft">풀었습니다 — 정답 보기</button>
+            className="mt-3 min-h-[44px] w-full rounded-lg border border-pine py-2.5 text-sm font-bold text-pine hover:bg-pine-soft">풀었습니다 — 정답 보기</button>
         ) : (
           <div className="mt-3 rounded-xl border border-line bg-paper2/40 p-3">
             <p className="text-xs text-ink2">이 문항은 자동 채점이 안 됩니다. 정답과 대조해 직접 표시해 주세요.</p>
             <AnswerAndSolution p={p} />
             <div className="mt-3 flex gap-2">
-              <button type="button" onClick={() => judge('○')} className="flex-1 rounded-lg bg-pine py-2.5 text-sm font-bold text-paper">맞았어요</button>
-              <button type="button" onClick={() => judge('✕')} className="flex-1 rounded-lg border border-amber py-2.5 text-sm font-bold text-amber">틀렸어요</button>
+              <button type="button" onClick={() => judge('○')} className="min-h-[44px] flex-1 rounded-lg bg-pine py-2.5 text-sm font-bold text-paper">맞았어요</button>
+              <button type="button" onClick={() => judge('✕')} className="min-h-[44px] flex-1 rounded-lg border border-amber py-2.5 text-sm font-bold text-amber">틀렸어요</button>
             </div>
           </div>
         )
       )}
       {judged === null && (
-        <button type="button" onClick={giveUp} className="mt-3 text-xs text-ink2 underline hover:text-ink">
+        <button type="button" onClick={giveUp} className="mt-3 min-h-[44px] text-xs text-ink2 underline hover:text-ink">
           모르겠어요 — 정답과 해설 보기
         </button>
       )}
@@ -309,7 +309,7 @@ function SolveOne({ p, item, course, grade, onJudged, onNext, hoedok }: {
           {hoedok && (canSkip(hoedok.row)
             ? <p className="mt-1 text-sm font-bold text-pine-dark" data-hoedok-pass>✅ {HOEDOK_PASS}번 맞혔어요 — 이 문제는 넘어가도 됩니다.</p>
             : <p className="mt-1 text-xs text-ink2">회독 {hoedok.row?.ok ?? 0}/{hoedok.row?.n ?? 0} — {HOEDOK_PASS}번 맞히면 넘어가도 됩니다.</p>)}
-          <button type="button" onClick={onNext} className="mt-3 w-full rounded-lg bg-pine py-2.5 text-sm font-bold text-paper">다음 문제 →</button>
+          <button type="button" onClick={onNext} className="mt-3 min-h-[44px] w-full rounded-lg bg-pine py-2.5 text-sm font-bold text-paper">다음 문제 →</button>
         </div>
       )}
       {judged === false && (
@@ -319,7 +319,7 @@ function SolveOne({ p, item, course, grade, onJudged, onNext, hoedok }: {
           {hoedok
             ? <p className="mt-2 text-xs text-ink2">이 문제는 <b>«틀린 것만 다시 풀기»에 그대로 남아</b> 있어요(회독 {hoedok.row?.ok ?? 0}/{hoedok.row?.n ?? 0}). 모르는 곳은 선생님께 물어보세요.</p>
             : <p className="mt-2 text-xs text-ink2">이 문제는 <b>다음 수업에 한 번 더</b> 나와요. 모르는 곳은 선생님께 물어보세요.</p>}
-          <button type="button" onClick={onNext} className="mt-3 w-full rounded-lg bg-clay py-2.5 text-sm font-bold text-white">해설을 봤어요 — 다음 문제 →</button>
+          <button type="button" onClick={onNext} className="mt-3 min-h-[44px] w-full rounded-lg bg-clay py-2.5 text-sm font-bold text-white">해설을 봤어요 — 다음 문제 →</button>
         </div>
       )}
     </div>

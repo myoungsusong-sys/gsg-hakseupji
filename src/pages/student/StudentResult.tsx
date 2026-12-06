@@ -220,13 +220,13 @@ export default function StudentResult() {
               {hs < hq.length && (
                 <button type="button" data-hint-btn
                   onClick={() => { setHintStep(prev => ({ ...prev, [p.id]: hs + 1 })); if (!preview.on) saveHintTap(me.id, p.id) }}
-                  className="rounded-lg border border-pine px-2.5 py-1 text-xs font-bold text-pine hover:bg-pine-soft">
+                  className="min-h-[44px] min-w-[44px] rounded-lg border border-pine px-2.5 py-1 text-xs font-bold text-pine hover:bg-pine-soft">
                   💡 {hs === 0 ? '힌트 보기' : '다음 힌트'} ({hs}/{hq.length})
                 </button>
               )}
               {gated && anyOpen && (
                 <button type="button" data-reveal-btn onClick={() => setRevealed(prev => new Set(prev).add(p.id))}
-                  className="rounded-lg border border-line px-2.5 py-1 text-xs font-bold text-ink2 hover:bg-paper2">정답 보기</button>
+                  className="min-h-[44px] min-w-[44px] rounded-lg border border-line px-2.5 py-1 text-xs font-bold text-ink2 hover:bg-paper2">정답 보기</button>
               )}
               {gated && <span className="text-[11px] text-ink2">정답은 «정답 보기»를 눌러야 보여요. 힌트로 먼저 생각해 보세요.</span>}
             </div>
@@ -248,7 +248,7 @@ export default function StudentResult() {
             )}
             {cfg.showVideo && p.videoUrl && (
               <button onClick={() => setVideo({ src: p.videoUrl!, subtitle: p.subtitleUrl, title: `${no}번 풀이영상` })}
-                className="rounded-lg border border-pine px-2.5 py-1 text-xs font-bold text-pine hover:bg-pine-soft">
+                className="min-h-[44px] min-w-[44px] rounded-lg border border-pine px-2.5 py-1 text-xs font-bold text-pine hover:bg-pine-soft">
                 ▶ 풀이영상
               </button>
             )}

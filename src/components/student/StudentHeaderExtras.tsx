@@ -52,7 +52,7 @@ export default function StudentHeaderExtras({ me, preview = false, onLogout }: {
     setOpen('notif')
   }
 
-  const btn = 'rounded-lg border border-line px-2.5 py-1.5 text-sm font-semibold text-ink2 hover:bg-paper2'
+  const btn = 'min-h-[44px] min-w-[44px] rounded-lg border border-line px-2.5 py-1.5 text-sm font-semibold text-ink2 hover:bg-paper2'
 
   return (
     <>
@@ -61,7 +61,7 @@ export default function StudentHeaderExtras({ me, preview = false, onLogout }: {
         🔔{hasNew && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-clay" />}
       </button>
       <button onClick={() => setOpen('guide')} className={btn} title="사용가이드">❓</button>
-      <button onClick={() => setOpen('my')} className="text-sm font-bold hover:text-pine" title="마이페이지">
+      <button onClick={() => setOpen('my')} className="min-h-[44px] text-sm font-bold hover:text-pine" title="마이페이지">
         👤 {me.name}<span className="ml-1 font-normal text-ink2">학생</span>
       </button>
       {onLogout && (
