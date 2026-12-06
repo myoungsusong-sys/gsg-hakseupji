@@ -394,10 +394,24 @@ export default function MasteryPage({ studentId: studentIdProp = 'me' }: { stude
   // 🔗 오늘 단원 모드 — 그 단원 유형(문항 있는 것만)과 정복 수. 바뀔 때마다 관리앱에 알린다.
   const counts = useMemo(() => countByType(problems), [problems])
   const unitReady = !!unit && poolLoaded.has(unit.course.id)
-  const unitTypes = useMemo(
-    () => (unit ? unit.typeIds.filter((id) => (counts.get(id) ?? 0) > 0) : []),
-    [unit, counts],
-  )
+  // 🎯 시험범위(단원) 유형 순서 — 이 학생이 많이 틀린 유형부터 (2026-12-06 명수쌤 «시험범위 랜덤을 많이 틀리는 유형부터 시작하게»)
+  //    «많이 틀림» = 채점 기록(교재·학습지, 기간 제한 없음)의 오답 수 + 승강제 기록의 오답 수. 같으면(기록 없음 포함) 무작위 —
+  //    학생·날짜로 섞어서 하루 안에서는 순서가 흔들리지 않는다. 끝낸 유형은 nextUnitType 이 건너뛴다(종전 그대로).
+  const unitWrongRows = useWrongTypes(studentId, 3650, undefined, { skip: !unit })
+  const unitTypes = useMemo(() => {
+    if (!unit) return []
+    const ids = unit.typeIds.filter((id) => (counts.get(id) ?? 0) > 0)
+    const graded = new Map(unitWrongRows.map((r) => [r.typeId, r.wrong] as const))
+    const wrongOf = (id: string) => {
+      const st = masteries[`${studentId}|${id}`]
+      const ladder = Array.isArray(st?.log) ? st.log.filter((l) => l && !l.correct).length : 0
+      return (graded.get(id) ?? 0) + ladder
+    }
+    const seed = `${studentId}|${new Date().toISOString().slice(0, 10)}|`
+    const rnd = (id: string) => { let h = 2166136261; for (const ch of seed + id) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return h }
+    const w = new Map(ids.map((id) => [id, wrongOf(id)] as const))
+    return [...ids].sort((x, y) => (w.get(y)! - w.get(x)!) || (rnd(x) - rnd(y)))
+  }, [unit, counts, unitWrongRows, masteries, studentId])
   const unitDone = unitTypes.filter((id) => masteries[`${studentId}|${id}`]?.mastered).length
   const nextUnitType = (after: string | null) =>
     unitTypes.find((id) => id !== after && !masteries[`${studentId}|${id}`]?.mastered) ?? null
