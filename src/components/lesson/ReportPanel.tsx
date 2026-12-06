@@ -5,6 +5,7 @@ import { toBlob } from 'html-to-image'
 import type { Attitude, DailyNote, Grading, SavedReport, Student } from '../../types'
 import { ATTITUDE_TAGS } from '../../types'
 import { useStore } from '../../lib/store'
+import { helpReportLines, loadHelpSummary, type HelpSummary } from '../../lib/helpCall'
 import { brandFor, DEFAULT_ACADEMY } from '../../lib/brand'
 import { SUBJECTS, useSubject, subjectOfGrading, subjectOfWorkbook, type Subject } from '../../lib/subject'
 import { SUPABASE_ON, authHeaders, supabase } from '../../lib/supabase'
@@ -323,6 +324,17 @@ function DailyReport({ student, subject, initialDate }: { student: Student; subj
     })()
     return () => { alive = false }
   }, [student.mgmtId, date])
+
+  // 🚨 30분 도움 요청·설명 완료 (2026-12-06 명수쌤 «학부모한테 보낼 보고서에도 이 내용 반영») — lib/helpCall.ts
+  const [help, setHelp] = useState<HelpSummary | null>(null)
+  useEffect(() => {
+    setHelp(null)
+    if (!SUPABASE_ON) return
+    let alive = true
+    void loadHelpSummary(student.id, date, checkIn || undefined).then((h) => { if (alive) setHelp(h) })
+    return () => { alive = false }
+  }, [student.id, date, checkIn])
+  const helpLines = helpReportLines(help)
 
   // 보고서에 쓰는 등원/하원 — 수동 체크 우선, 없으면 관리앱 자동값
   const effCheckIn = checkIn || autoAttend?.checkIn || ''
@@ -694,6 +706,9 @@ function DailyReport({ student, subject, initialDate }: { student: Student; subj
       wrongTypes.length ? '🔁 오늘 약했던 유형' : null,
       wrongTypes.length ? `· ${wrongTypes.map(t => t.name).join(', ')}` : null,
       wrongTypes.length ? '→ 오답 유형 문제를 새로 만들어 다시 풀게 할 예정' : null,
+      helpLines ? '' : null,
+      helpLines ? helpLines.head : null,
+      helpLines?.detail ? `· ${helpLines.detail}` : null,
       effComment ? '' : null,
       effComment ? '📝 선생님 한마디' : null,
       effComment || null,
@@ -704,7 +719,7 @@ function DailyReport({ student, subject, initialDate }: { student: Student; subj
       '오늘도 열심히 했습니다. 감사합니다 😊',
     ]
     return lines.filter((l): l is string => l !== null).join('\n')
-  }, [brand, student.name, student.klass, dateKr, coveredUnits, bookRows, sheetRows, totalSolved, totalCorrect, totalUnknown, overall, weekAvg, weekDelta, streak, wrongTypes, drills.length, comment, templateComment, nextPlan, effCheckIn, effCheckOut, nextSession, todayPlanText, nextPlanText])
+  }, [brand, student.name, student.klass, dateKr, coveredUnits, bookRows, sheetRows, totalSolved, totalCorrect, totalUnknown, overall, weekAvg, weekDelta, streak, wrongTypes, drills.length, comment, templateComment, nextPlan, effCheckIn, effCheckOut, nextSession, todayPlanText, nextPlanText, help])
 
   // 이미지 카드 복사/저장
   const cardRef = useRef<HTMLDivElement>(null)
@@ -948,7 +963,7 @@ function DailyReport({ student, subject, initialDate }: { student: Student; subj
               totalSolved={totalSolved} totalCorrect={totalCorrect} totalUnknown={totalUnknown} overall={overall}
               weekAvg={weekAvg} weekDelta={weekDelta} streak={streak} wrongTypes={wrongTypes} ladders={ladders} pendingToday={pendingToday}
               covered={coveredUnits.units} hasDrill={drills.length > 0} comment={effComment} nextPlan={effNextPlan}
-              nextSession={nextSession} checkIn={effCheckIn} checkOut={effCheckOut}
+              nextSession={nextSession} checkIn={effCheckIn} checkOut={effCheckOut} help={helpLines}
               todayPlanText={todayPlanText} nextPlanText={nextPlanText} />
           </div>
         </div>
@@ -1037,6 +1052,12 @@ function DailyReport({ student, subject, initialDate }: { student: Student; subj
           )}
         </Section>
 
+        {helpLines && (
+          <Section title="🙋 선생님 1:1 설명">
+            <p className="text-sm font-semibold">{helpLines.head.replace(/^🙋 /, '')}</p>
+            {helpLines.detail && <p className="mt-1 text-sm text-ink2">{helpLines.detail}</p>}
+          </Section>
+        )}
         {effComment && <Section title="📝 선생님 한마디"><p className="whitespace-pre-wrap text-sm leading-relaxed">{effComment}</p></Section>}
         {effNextPlan && <Section title="📌 다음 학습 계획"><p className="whitespace-pre-wrap text-sm leading-relaxed">{effNextPlan}</p></Section>}
         {nextSession && <Section title={`📅 다음 수업${nextSession.isMakeup ? ' (보강)' : ''}`}><p className="text-sm font-semibold">{nextSession.label}{nextPlanText ? ` · ${nextPlanText}` : ''}</p></Section>}
@@ -1343,7 +1364,7 @@ const C = { blue: '#2b7de9', blueDark: '#1b5fc2', blueSoft: '#eef5fe', ink: '#1f
 
 function ReportCard({ student, brand, subject, dateKr, bookRows, sheetRows, totalSolved, totalCorrect, totalUnknown, overall,
   weekAvg, weekDelta, streak, wrongTypes, ladders, pendingToday, covered, comment, nextPlan, nextSession, checkIn, checkOut,
-  todayPlanText, nextPlanText }: {
+  todayPlanText, nextPlanText, help }: {
   student: Student; brand: string; subject: Subject; dateKr: string
   bookRows: { name: string; range: string; total: number; correct: number; unknown: number; score: number }[]
   sheetRows: { name: string; total: number; correct: number; unknown: number; score: number }[]
@@ -1355,6 +1376,7 @@ function ReportCard({ student, brand, subject, dateKr, bookRows, sheetRows, tota
   hasDrill: boolean; comment: string; nextPlan: string
   nextSession: { key: string; label: string; isMakeup: boolean } | null; checkIn: string; checkOut: string
   todayPlanText: string; nextPlanText: string
+  help?: { head: string; detail: string } | null
 }) {
   const rows = [
     ...bookRows.map(r => ({ ...r, icon: '📖', sub: r.range })),
@@ -1509,6 +1531,14 @@ function ReportCard({ student, brand, subject, dateKr, bookRows, sheetRows, tota
             <div style={{ fontSize: 11.5, color: C.ink2, marginTop: 5 }}>
               → 오답 유형 문제를 새로 만들어 다시 풀게 할 예정입니다.
             </div>
+          </div>
+        )}
+
+        {/* 🙋 선생님 도움 요청·설명 완료 (2026-12-06) */}
+        {help && (
+          <div style={{ ...boxStyle, background: C.amberSoft, marginTop: 12 }}>
+            <div style={{ fontWeight: 800, color: C.amber }}>{help.head}</div>
+            {help.detail && <div style={{ fontSize: 12, color: C.ink2, marginTop: 2 }}>{help.detail}</div>}
           </div>
         )}
 

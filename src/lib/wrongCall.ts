@@ -16,6 +16,9 @@ import { ding } from './qnaNotify'
 
 export interface WrongRow { studentId: string; name: string; mgmtId: string | null; day: string; entries: WrongEntry[] }
 export type CheckMap = Record<string, { at: string; by?: string }>
+/** 🚨 30분 도움 요청 «설명 완료» 기록 — 하루 한 행 wrong_help_<날짜> = { <알림id>: HelpDone } (lib/helpCall.ts) */
+export interface HelpDone { at: string; by?: string; studentId: string; from: string; to: string; keys: string[]; types: string[] }
+export type HelpDoneMap = Record<string, HelpDone>
 
 export const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 export const entryKey = (sid: string, e: WrongEntry) => `${sid}|${e.problemId}|${e.at}`
@@ -29,6 +32,7 @@ const SEEN_KEY = 'gsg-wrongcall-seen'
 // 화면 여럿(위 메뉴 숫자·틀린 문제 화면)이 한 번만 읽도록 모듈에 하나만 둔다
 const rows = new Map<string, WrongRow>()
 let checks: CheckMap = {}
+let helpDone: HelpDoneMap = {}
 let lastAt = ''
 let day = ''
 let started = false
@@ -74,7 +78,7 @@ async function announce(fresh: { row: WrongRow; e: WrongEntry }[]) {
 async function poll(first: boolean) {
   if (!supabase) return
   const d = today()
-  if (d !== day) { day = d; rows.clear(); checks = {}; lastAt = '' }
+  if (d !== day) { day = d; rows.clear(); checks = {}; helpDone = {}; lastAt = '' }
   try {
     let q = supabase.from('hj_settings').select('id,data,updated_at').like('id', `wrong_%_${d}`)
     if (lastAt) q = q.gt('updated_at', lastAt)
@@ -84,6 +88,7 @@ async function poll(first: boolean) {
     for (const r of (data ?? []) as { id: string; data?: { value?: unknown }; updated_at: string }[]) {
       if (r.updated_at > lastAt) lastAt = r.updated_at
       if (r.id === `wrong_chk_${d}`) { checks = (r.data?.value as CheckMap) ?? {}; continue }
+      if (r.id === `wrong_help_${d}`) { helpDone = (r.data?.value as HelpDoneMap) ?? {}; continue }
       const v = r.data?.value as WrongRow | undefined
       if (!v || !Array.isArray(v.entries)) continue
       rows.set(v.studentId, v)
@@ -117,7 +122,27 @@ export function useWrongCalls() {
   const list = [...rows.values()].sort((a, b) => (b.entries.at(-1)?.at ?? '').localeCompare(a.entries.at(-1)?.at ?? ''))
   let todo = 0
   for (const r of list) for (const e of r.entries) if (CALL_SUBJECTS.includes(subjectOf(e.course)) && !checks[entryKey(r.studentId, e)]) todo++
-  return { rows: list, checks, todo }
+  return { rows: list, checks, todo, helpDone }
+}
+
+/** 🚨 도움 요청 «설명 완료» — 알림 하나를 끝낸 것으로 남기고, 그 안의 문제들도 «설명함» 표에 같이 체크한다 */
+export function markHelpDone(id: string, done: Omit<HelpDone, 'at'>) {
+  const mark: HelpDone = { ...done, at: new Date().toISOString() }
+  helpDone = { ...helpDone, [id]: mark }
+  emit()
+  for (const k of done.keys) if (!checks[k]) setChecked(k, true, done.by)
+  writing = writing.then(async () => {
+    if (!supabase) return
+    const rid = `wrong_help_${today()}`
+    try {
+      const { data } = await supabase.from('hj_settings').select('data').eq('id', rid).maybeSingle()
+      const cur: HelpDoneMap = ((data as { data?: { value?: HelpDoneMap } } | null)?.data?.value) ?? {}
+      cur[id] = mark
+      helpDone = { ...cur }
+      await supabase.from('hj_settings').upsert({ id: rid, data: { __id: rid, value: cur }, updated_at: new Date().toISOString() })
+      emit()
+    } catch { /* 다음 읽기에서 맞춰진다 */ }
+  })
 }
 
 let writing: Promise<void> = Promise.resolve()

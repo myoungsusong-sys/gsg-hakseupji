@@ -226,3 +226,9 @@ html[data-theme="ollio"] [class*="ring-blue-"], html[data-theme="ollio"] [class*
 /* 2026-11-23 윤자혜 — 전폭 띠로 실린 긴 글 문항(2단 흘림): 그림 한 장이 단 높이를 다 차지하지 않게 높이를 묶는다
    (해냄 챌린지 «복합양식 자료 읽기» 02번의 치약 광고 그림 하나가 241mm 라 문항 전체가 반 이하로 줄던 것) */
 .zb-wide img { max-height: 62mm; width: auto !important; max-width: 100%; object-fit: contain; }
+
+/* 🚨 도움 필요 사이렌 — 빨간 경광등 깜빡임 (components/HelpSiren.tsx) */
+@keyframes siren-flash { 0%, 100% { background: #dc2626; box-shadow: 0 0 28px 10px rgba(220, 38, 38, .75) } 50% { background: #7f1d1d; box-shadow: 0 0 4px 1px rgba(220, 38, 38, .2) } }
+@keyframes siren-border { 0%, 100% { border-color: #dc2626 } 50% { border-color: #fecaca } }
+.siren-lamp { animation: siren-flash .6s ease-in-out infinite; }
+.siren-box { animation: siren-border .6s ease-in-out infinite; }

@@ -3,6 +3,9 @@ import MathText from '../components/MathText'
 import { isImgAnswer } from '../components/student/AnswerInput'
 import { CALL_SUBJECTS, askNotify, entryKey, setChecked, subjectOf, useWrongCalls } from '../lib/wrongCall'
 import type { WrongEntry } from '../lib/wrongFeed'
+import { alertKeys, alertTypes, helpMessage, hm as hm2, useHelpCalls } from '../lib/helpCall'
+import { markHelpDone } from '../lib/wrongCall'
+import { useAuth } from '../lib/auth'
 
 /**
  * 🆘 틀린 문제 — 학생 불러 설명하기 (2026-12-01 명수쌤 «박성우 선생님한테 학생별 틀린 문제와 해설이 알림으로»
@@ -17,7 +20,7 @@ function Rich({ text, small }: { text: string; small?: boolean }) {
   return <div className="whitespace-pre-wrap"><MathText text={text} /></div>
 }
 
-function Item({ sid, e, done, onToggle }: { sid: string; e: WrongEntry; done?: { at: string }; onToggle?: (on: boolean) => void }) {
+export function Item({ sid, e, done, onToggle }: { sid: string; e: WrongEntry; done?: { at: string }; onToggle?: (on: boolean) => void }) {
   const [open, setOpen] = useState(false)
   const [bad, setBad] = useState(false)
   return (
@@ -61,6 +64,8 @@ function Item({ sid, e, done, onToggle }: { sid: string; e: WrongEntry; done?: {
 
 export default function WrongCall() {
   const { rows, checks, todo } = useWrongCalls()
+  const help = useHelpCalls()
+  const { email } = useAuth()
   const [only, setOnly] = useState<'설명' | '전체'>('설명')
   const [hideDone, setHideDone] = useState(false)
   const [perm, setPerm] = useState(typeof Notification === 'undefined' ? 'unsupported' : Notification.permission)
@@ -89,6 +94,30 @@ export default function WrongCall() {
         )}
         {perm === 'granted' && <span className="text-xs text-pine-dark">🔔 이 기기 알림 켜짐</span>}
       </div>
+
+      {/* 🚨 30분마다 도움 요청 — 오늘 울린 것과 «설명 완료» 기록 (2026-12-06) */}
+      <section className="mt-4 rounded-2xl border border-red-200 bg-red-50/40 p-3">
+        <h2 className="text-base font-black text-red-700">🚨 도움 요청 — 30분마다 (오늘 {help.alerts.length}번 · 설명 완료 {help.alerts.length - help.open.length}번)</h2>
+        <p className="mt-0.5 text-xs text-ink2">등원 시각(없으면 처음 틀린 시각)부터 30분마다, 그 사이 수학·과학 틀린 문제가 있으면 사이렌과 음성으로 알립니다. 설명을 마치면 «설명 완료»를 눌러 주세요 — 학부모 보고서에 들어갑니다.</p>
+        {help.alerts.length === 0 ? <p className="mt-2 text-sm text-ink2">오늘은 아직 도움 요청이 없습니다.</p> : (
+          <ul className="mt-2 grid gap-1.5">
+            {help.alerts.map((a) => {
+              const d = help.helpDone[a.id]
+              return (
+                <li key={a.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-white px-3 py-2 text-sm">
+                  <b className={d ? 'text-ink2' : 'text-red-700'}>{d ? '✅' : '🚨'} {helpMessage(a.name || a.studentId, help.teacherName)}</b>
+                  <span className="text-xs text-ink2">{hm2(a.from)}~{hm2(a.to)} · 틀린 {a.entries.length}문제 · {alertTypes(a).slice(0, 3).join(', ')}</span>
+                  <div className="grow" />
+                  {d ? <span className="text-xs font-bold text-pine-dark">설명 완료 {hm2(d.at)}{d.by ? ` · ${d.by}` : ''}</span> : (
+                    <button type="button" onClick={() => markHelpDone(a.id, { by: help.teacherName || email || undefined, studentId: a.studentId, from: a.from, to: a.to, keys: alertKeys(a), types: alertTypes(a) })}
+                      className="rounded-lg bg-pine px-3 py-1 text-xs font-black text-paper">✅ 설명 완료</button>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </section>
 
       {rows.length === 0 && <p className="mt-6 text-sm text-ink2">오늘은 아직 틀린 문제가 없습니다.</p>}
       <div className="mt-4 grid gap-4">

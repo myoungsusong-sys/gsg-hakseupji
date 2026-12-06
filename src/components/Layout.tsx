@@ -15,6 +15,7 @@ import { qnaFeed, stuckMinutes, type QnaLite } from '../lib/qna'
 import { SUPABASE_ON } from '../lib/supabase'
 import { notifyKakao, shouldNotify } from '../lib/notify'
 import { useWrongCalls } from '../lib/wrongCall'
+import HelpSiren from './HelpSiren'
 
 // ── 알림센터: 최근 채점(학생 제출)·출제 이벤트를 알림으로 파생 ─────────
 interface Notif {
@@ -361,6 +362,7 @@ export default function Layout() {
       {/* «클로드에게 말하기»(AdminChat) 단추는 명수쌤 지시로 뺐다(2026-10-25). 다시 쓰려면 import AdminChat 과 <AdminChat /> 를 이 자리에 되살린다. */}
 
       <CrashGuard key={loc.pathname} where={loc.pathname}><Outlet /></CrashGuard>
+      <HelpSiren />
     </div>
   )
 }
