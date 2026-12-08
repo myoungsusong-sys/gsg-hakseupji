@@ -939,7 +939,7 @@ export default function StudentSolve() {
             <div className="grow" />
             {!isLast && (
               <button onClick={() => setIdx(i => i + 1)}
-                className="rounded-lg bg-pine px-8 py-2.5 text-sm font-bold text-paper hover:brightness-110">
+                className="min-h-[44px] rounded-lg bg-pine px-8 py-2.5 text-sm font-bold text-paper hover:brightness-110">
                 다음
               </button>
             )}

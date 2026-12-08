@@ -51,10 +51,10 @@ export function NoteLine({ studentId, problemId, disabled = false }: { studentId
         <input id={`note-${problemId}`} value={draft} maxLength={NOTE_MAX} disabled={disabled} data-note-input
           onChange={(e) => { setDraft(e.target.value); setTouched(true); setMsg('') }}
           placeholder="예: 부호 바뀌는 곳에 동그라미 치기"
-          className="min-w-0 grow rounded-lg border border-line bg-white px-2 py-1 text-xs" />
+          className="min-h-[44px] min-w-0 grow rounded-lg border border-line bg-white px-2 py-1 text-xs" />
         <button type="button" disabled={disabled || !dirty} data-note-save
           onClick={() => { saveStudyNote(studentId, problemId, draft); setMsg(cleanNote(draft) ? '저장했어요' : '지웠어요') }}
-          className="shrink-0 rounded-lg bg-amber px-2.5 py-1 text-xs font-bold text-white disabled:opacity-40">저장</button>
+          className="min-h-[44px] min-w-[44px] shrink-0 rounded-lg bg-amber px-2.5 py-1 text-xs font-bold text-white disabled:opacity-40">저장</button>
       </div>
       {(msg || (saved && !dirty)) && <span className="text-[10px] text-ink2" data-note-saved>{msg || '저장됨'} · «틀린 것만 다시 풀기» 때 문제 위에 보여 줘요</span>}
     </div>
