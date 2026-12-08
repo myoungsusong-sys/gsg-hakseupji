@@ -17,7 +17,15 @@
 "사용자는 곡이 만들어지기 전에 조성을 선택할 수 있다.",
 "사용자는 곡의 길이와 사용할 악기를 정할 수 있다.",
 "AI 프로그램은 장조와 단조 중 하나를 무작위로 고른다."
-]
+],
+"choiceReasons": [
+"이 보기는 사용자가 스타일을 정한다는 내용과 어긋난다.",
+"이 보기는 곡이 완성된 뒤(After the song is produced) 수정할 수 있다는 내용과 어긋난다.",
+"'They can decide on a musical style and choose a key, such as a major or minor key.'에서 사용자는 곡이 만들어지기 전에 조성을 선택할 수 있으므로 ③이 일치한다.",
+"이 보기의 곡 길이와 악기는 글에 나오지 않는다.",
+"이 보기는 사용자가 조성을 고른다는 내용과 어긋난다."
+],
+"keyTerm": "They can decide on a musical style and choose a key, such as a major or minor key."
 },
 {
 "id": "fill-4aa914ddc6",
@@ -177,7 +185,15 @@
 "기술이 결과물을 만들더라도 인간이 선택하거나 돕는 과정이 남아 있다.",
 "가상 음악가의 사실성은 인간 창작자의 외모를 그대로 본뜬 결과이다.",
 "AI 작곡 프로그램은 사용자가 결과물을 수정하는 것을 제한한다."
-]
+],
+"choiceReasons": [
+"이 보기는 가상 음악가에 대한 인간의 관여를 빠뜨렸다.",
+"이 보기는 글이 강조한 인간의 관여와 반대된다.",
+"가상 음악가 역시 CGI로 사실성을 얻지만 자연스러운 말과 동작에는 사람이 관여한다('a similar combination of technology and human involvement'). 따라서 ③이 가장 적절하다.",
+"④에서 사실성은 CGI 덕분이라고 했으므로 맞지 않다.",
+"이 보기는 수정 여부를 사용자가 선택한다는 내용과 어긋난다."
+],
+"keyTerm": "a similar combination of technology and human involvement"
 },
 {
 "id": "fill-c83a7f6544",
@@ -1203,6 +1219,13 @@
 "AI programs not only can compose songs but they also gives users choices.",
 "Not only can AI programs compose songs, but they can also give users choices.",
 "AI programs can compose not only songs but also users can choose their style."
+],
+"choiceReasons": [
+"Not only가 문두에 왔는데 도치가 일어나지 않았다(→ Not only can AI programs compose).",
+"조동사 can 뒤에는 동사원형이 와야 하고, but also 뒤의 give와 형태도 맞춰야 한다(composing → compose).",
+"주어 they는 복수이므로 gives가 아니라 give가 되어야 한다.",
+"이 보기는 Not only can AI programs compose ~, but they can also give ~로 도치와 상관 구조가 모두 바르다. 부정어구 Not only가 문장 맨 앞에 오면 '조동사＋주어'로 도치된다. 따라서 정답은 ④이다.",
+"not only A but also B에서 A와 B는 같은 문법 형태여야 하는데, 명사 songs와 절 users can choose ~가 병렬을 이루지 못한다."
 ]
 },
 {
@@ -1779,6 +1802,13 @@
 "Some AI programs can produce various forms of art.",
 "The image was won first place in the contest.",
 "The generator needs a few informations from users."
+],
+"choiceReasons": [
+"주어 AI programs가 복수이므로 analyzes를 analyze로 고쳐야 한다.",
+"allow는 '목적어+to부정사'를 취하므로 create를 to create로 고쳐야 한다.",
+"조동사 can 뒤에 동사원형 produce가 바르게 쓰였다.",
+"이미지가 1등을 '차지한' 능동의 의미이고 win first place는 목적어를 취하므로 was won을 won으로 고쳐야 한다.",
+"information은 셀 수 없는 명사라서 복수형이 없고 a few의 수식도 받지 않으므로 a few informations를 a little information으로 고쳐야 한다."
 ]
 },
 {
@@ -1859,6 +1889,13 @@
 "The styles of existing images can be mixed upon a user's request.",
 "The photograph has a few difference from Vermeer's painting.",
 "The instructions provided by the user was very simple."
+],
+"choiceReasons": [
+"주어는 현재분사구(corresponding to the images)의 수식을 받는 복수 명사 The descriptions이므로 helps를 help로 고쳐야 한다.",
+"'for+의미상 주어+to부정사' 구조가 되어야 하므로 create를 to create로 고쳐야 한다.",
+"주어 The styles가 '섞이는' 대상이므로 조동사 뒤에 수동태 be mixed를 쓴 can be mixed가 바르다.",
+"a few 뒤에는 셀 수 있는 명사의 복수형이 오므로 difference를 differences로 고쳐야 한다.",
+"주어는 과거분사구(provided by the user)의 수식을 받는 복수 명사 The instructions이므로 was를 were로 고쳐야 한다."
 ]
 },
 {
@@ -2681,6 +2718,13 @@
 "In Germany, an early birthday party is believed to bring good luck.",
 "Heeju says Germans never take off their shoes in others’ homes.",
 "Heeju found that the two cultures have nothing in common."
+],
+"choiceReasons": [
+"독일에서 교환학생 프로그램에 참여한 사람은 소년이 아니라 Heeju이다.",
+"Heeju는 독일에서 실제 생일보다 먼저 생일을 축하하면 불운을 가져온다고 여긴다는 것을 배웠다고 말한다. 따라서 ②가 대화의 내용과 일치한다.",
+"이른 생일 축하는 행운이 아니라 불운을 가져온다고 여겨진다.",
+"Heeju는 두 문화 모두에서 남의 집에 들어가기 전에 신발을 벗을 수 있다고 말했다.",
+"Heeju는 신발을 벗는 문화라는 공통점을 언급했다."
 ]
 },
 {
@@ -2721,6 +2765,13 @@
 "The tiger saves the person’s life first.",
 "The tiger helps the person become rich.",
 "The tiger is presented in a positive way."
+],
+"choiceReasons": [
+"한국 민담이다.",
+"사람이 호랑이를 구한다.",
+"호랑이가 먼저 사람의 목숨을 구했다는 ③은 구해 준 쪽과 구함을 받은 쪽을 바꾼 것이므로 글의 내용과 일치하지 않는다.",
+"호랑이가 사람이 부자가 되도록 돕는다.",
+"호랑이가 긍정적으로 그려진 민담의 예라고 했다."
 ]
 },
 {
@@ -2741,6 +2792,13 @@
 "지훈: Keller’s grandmother was inspired by When You Trap a Tiger.",
 "하린: A traditional story told by Keller’s grandmother influenced her book.",
 "유진: Keller wrote her book to reduce people’s interest in tigers."
+],
+"choiceReasons": [
+"Keller는 자신만의 이야기를 새로 만들었다(By creating her own story).",
+"Keller는 이 이야기를 책이 아니라 할머니에게서 들었다.",
+"영감을 받은 사람은 할머니가 아니라 Keller이다.",
+"Keller의 책 When You Trap a Tiger는 할머니가 들려준 옛이야기 「해와 달」에서 영감을 받았으므로, 이를 바르게 이해한 학생은 ④의 하린이다.",
+"Keller는 사람들의 관심을 다시 호랑이에게 돌리고 싶어 했다."
 ]
 },
 {
@@ -2761,6 +2819,13 @@
 "Tigers were portrayed as foolish because they really lacked courage.",
 "The tiger in the story ran away because a gotgam actually attacked it.",
 "Stories of foolish tigers were made to make people fear tigers more."
+],
+"choiceReasons": [
+"사람들은 여전히 호랑이의 힘과 용기를 존경했다.",
+"옛사람들은 호랑이의 힘과 용기를 높이 평가하면서도 호랑이에게 공격당할까 봐 두려워했다. 그래서(therefore) 일부 민담에서 호랑이를 어리석게 그렸다. 따라서 호랑이를 어리석게 묘사한 것은 두려움을 덜기 위한 방법이었을 것이라고 추론할 수 있다(②).",
+"호랑이를 어리석게 그린 이유는 호랑이가 용기가 없어서가 아니라 사람들의 두려움 때문이다.",
+"호랑이는 곶감을 무서운 존재로 잘못 믿었을 뿐(wrongly believed), 곶감이 실제로 공격한 것이 아니다.",
+"두려움을 키우려는 것이 아니라 오히려 덜기 위한 것으로 볼 수 있다."
 ]
 },
 {
@@ -2781,6 +2846,13 @@
 "Hodori was associated with courage.",
 "Soohorang was created for the Seoul Summer Olympics.",
 "Korea stopped using tigers as national symbols in modern times."
+],
+"choiceReasons": [
+"호랑이의 상징성이 약해진 것은 서울 올림픽 이후가 아니라 호랑이가 한국에서 사라진 이후이다.",
+"흰 호랑이는 수호랑뿐이고, 호돌이는 시베리아호랑이이다.",
+"Hodori는 용기를 상징하는 시베리아호랑이라고 했으므로 ③이 글의 내용과 일치한다.",
+"수호랑은 서울 하계 올림픽이 아니라 평창 동계 올림픽의 마스코트이다.",
+"현대에 들어 호랑이의 상징성은 다시 두드러졌다."
 ]
 },
 {
@@ -3233,6 +3305,13 @@
 "Why You Shouldn't Exercise Right After a Meal",
 "Lifting Weights or Jogging: Which Is Better for You?",
 "Why Blood Moves to Your Muscles During Exercise"
+],
+"choiceReasons": [
+"영양소 흡수는 소화 기관의 역할을 설명하는 세부 내용일 뿐이다.",
+"공복 운동은 이 글에서 다루지 않는다.",
+"식사를 하면 혈액이 소화 기관으로 몰리는데, 운동을 시작하면 혈액이 근육으로 이동해 혈액이 돌아올 때까지 소화가 멈춘다. 그래서 배가 부른 상태로는 근력 운동이든 조깅이든 하지 말라고 결론짓는다. 따라서 제목은 ③ '식사 직후에 운동하면 안 되는 이유'가 알맞다.",
+"근력 운동과 조깅은 예로 든 것이고 둘을 비교하지 않는다.",
+"혈액이 근육으로 이동하는 것은 소화가 멈추는 원인을 설명하는 과정일 뿐 글의 중심이 아니다."
 ]
 },
 {

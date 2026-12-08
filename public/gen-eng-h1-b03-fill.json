@@ -77,6 +77,13 @@
 "특정 집단에 대한 증오가 그 집단에 관한 거짓 주장을 만들어 낸다.",
 "오해를 일으키는 상품평은 주로 소비자의 감정에 상처를 준다.",
 "거짓 정보는 집단 간 갈등보다 개인의 손해를 더 크게 만든다."
+],
+"choiceReasons": [
+"①: 본문은 감정적 피해와 금전적 피해를 나란히 들었을 뿐 어느 쪽이 주된지는 말하지 않았다.",
+"본문 둘째 문장에서 사회 집단에 관한 거짓 주장은 사람들이 그 집단을 증오하게 만들고 갈등으로까지 이어질 수 있다고 했으므로 ②가 일치한다.",
+"③: 거짓 주장이 증오를 낳는다고 했으므로 인과가 거꾸로다.",
+"④: 상품평의 피해는 돈을 현명하지 못하게 쓰는 것, 즉 금전적 피해다.",
+"⑤: 두 피해의 크기를 비교한 내용은 없다."
 ]
 },
 {
@@ -217,6 +224,13 @@
 "현우: 근거는 없지만 한 가지 이야기만 다루니 전문적인 사이트일 거야.",
 "지민: 의심스러운 요소가 여러 개이니 출처와 근거를 더 확인해야 해.",
 "유나: 광고가 많은 것은 흔한 일이니 신뢰성 판단과는 관계가 없어."
+],
+"choiceReasons": [
+"①: 곧바로 거짓이라고 단정했다.",
+"②: 철자 말고도 의심할 요소가 많다.",
+"③: 글이 하나뿐인 것은 의심할 요소이다.",
+"마지막 문장에서 신중한 독자는 주장을 곧바로 받아들이지도 거부하지도 않는다고 했으므로, 더 확인해야 한다는 ④가 적절하다.",
+"⑤: 광고도 의심할 요소에 들어간다."
 ]
 },
 {
@@ -1701,6 +1715,13 @@
 "Focusing on screens up close for too long can lead to dry eyes and headaches.",
 "To focusing on screens up close for too long can lead to dry eyes and headaches.",
 "Focused on screens up close for too long can lead to dry eyes and headaches."
+],
+"choiceReasons": [
+"이 보기는 can 뒤에 leads를 써서 틀렸습니다.",
+"이 보기는 동사원형 Focus를 주어로 쓸 수 없습니다.",
+"이 보기는 동명사구 주어 뒤에 can lead를 써서 옳습니다.",
+"이 보기는 to부정사인데 동사원형이 아닌 focusing을 써서 틀렸고, To focus가 되어야 합니다.",
+"이 보기의 과거분사 Focused는 명사 역할을 하는 주어가 될 수 없습니다."
 ]
 },
 {
@@ -1955,6 +1976,13 @@
 "Klara had understood the purpose of her observations from the beginning.",
 "The artificial body was designed mainly to reproduce Josie's daily habits.",
 "Chrissie believed that observing Josie's appearance alone would be sufficient."
+],
+"choiceReasons": [
+"지문의 첫 문장에서 인공 신체가 Josie와 매우 닮았다는 Klara의 인식을 확인할 수 있으므로 정답이다.",
+"Chrissie는 감정까지 이해하도록 관찰을 권장했으므로 틀리다.",
+"Klara는 인공 신체를 본 뒤에야 관찰의 목적을 깨달았으므로 틀리다.",
+"인공 신체의 주된 설계 목적을 일상 습관의 재현으로 한정할 근거가 없다.",
+"Chrissie는 외모뿐 아니라 생각과 감정까지 이해하기를 원했으므로 틀리다."
 ]
 },
 {
@@ -2015,6 +2043,13 @@
 "Capaldi maintained that an individual's inner essence could never be reproduced.",
 "Klara considered it possible that Josie would recover without being replaced.",
 "Chrissie remained uncertain about accepting the artificial body as her daughter."
+],
+"choiceReasons": [
+"이 보기는 Josie의 생각과 감정 등을 완전히 이해해야 한다는 Capaldi의 주장과 일치한다.",
+"이 보기는 Sal을 잃은 경험 때문에 계획에 동의했다는 내용과 일치한다.",
+"이 보기는 지문과 일치하지 않는다. Capaldi는 인간에게 결코 재현할 수 없는 신비로운 내면적 본질이 있다는 생각을 부정하므로, 그가 이를 재현할 수 없다고 주장했다는 ③은 반대 내용이다.",
+"이 보기는 Josie의 회복 가능성을 언급한 Klara의 입장과 일치한다.",
+"이 보기는 인공 신체를 딸로 받아들일 수 있을지 확신하지 못한다는 Chrissie의 태도와 일치한다."
 ]
 },
 {
@@ -2035,6 +2070,13 @@
 "She believed that Capaldi's project would directly improve Josie's physical health.",
 "She wanted Klara to replace Josie even if Josie fully recovered from her illness.",
 "She hoped the project would help her understand the reasons for Sal's death."
+],
+"choiceReasons": [
+"이 보기는 대체 존재가 진정한 Josie인지 확신하지 못한다는 내용과 반대된다.",
+"Chrissie는 Sal을 잃은 뒤 Josie마저 잃을지 모른다는 두려움을 갖게 되었고, 또 다른 상실에 대비하고자 계획에 동의했다. 따라서 ②가 정답이다.",
+"이 보기는 계획이 Josie의 병을 치료한다는 근거가 없다.",
+"이 보기는 Josie가 회복하더라도 교체를 원한다는 내용이 제시되지 않았다.",
+"이 보기는 Sal의 사망 원인을 조사하려는 목적이 아니므로 틀리다."
 ]
 },
 {
@@ -2055,6 +2097,13 @@
 "A person's identity is completely independent of thoughts and personal experiences.",
 "Understanding and reproducing a person's inner characteristics may allow that person's life to be continued.",
 "Even a complete understanding of a person's mind cannot contribute to recreating that person's identity."
+],
+"choiceReasons": [
+"이 보기는 외모만으로 충분하다고 하여 지문과 반대된다.",
+"이 보기는 감정적 특성을 무시하라고 하지만 Capaldi는 이를 학습해야 한다고 본다.",
+"이 보기는 사고와 경험이 정체성과 무관하다고 주장하므로 틀리다.",
+"이러한 내면적 특성을 충분히 학습하면 Klara가 Josie의 삶을 이어 갈 수 있다고 주장하므로 ④가 정답이다.",
+"이 보기는 충분한 이해도 정체성 재현에 기여할 수 없다고 하므로 Capaldi의 주장과 반대된다."
 ]
 },
 {
@@ -2095,6 +2144,13 @@
 "What had made Chrissie afraid of losing another daughter?",
 "What did Klara believe could make the replacement unnecessary?",
 "What specific method would Capaldi use to transfer Klara into the artificial body?"
+],
+"choiceReasons": [
+"인공 신체가 Josie와 매우 닮았다는 반응을 확인할 수 있다.",
+"Josie의 행동과 감정을 학습하도록 하기 위해 관찰을 권장했다.",
+"Sal을 잃은 경험이 원인이다.",
+"Josie의 회복이 대체 계획을 불필요하게 만들 수 있다고 생각했다.",
+"이 보기가 정답이다. 지문은 Capaldi가 Klara를 통해 Josie의 삶을 이어 가려 한다는 목적은 설명하지만, Klara를 인공 신체에 옮기는 구체적인 기술적 방법은 제시하지 않는다."
 ]
 },
 {
@@ -2115,6 +2171,13 @@
 "She accepts the possibility of replacing Josie because she is certain that Josie will not survive.",
 "She is prepared to help carry out the plan but believes that Josie's recovery depends on the artificial body.",
 "She is ready to fulfill her possible role while remaining hopeful that the replacement will not be necessary."
+],
+"choiceReasons": [
+"이 보기는 Josie를 학습하는 일의 유용성을 의심한다는 근거가 없다.",
+"이 보기는 회복 가능성을 고려하는 것보다 교체 준비를 우선시한다는 내용이 아니다.",
+"이 보기는 Josie의 죽음을 확신한다는 점에서 틀리다.",
+"이 보기는 회복이 인공 신체에 달려 있다고 주장하지만 그러한 인과관계는 제시되지 않았다.",
+"Klara는 최악의 상황이 발생한다면 자신의 역할을 충실히 수행하겠다고 말한다. 동시에 Josie가 다시 건강해질 가능성을 강조한다. 따라서 대체 계획에 협력할 준비가 되어 있으면서도 그 계획이 필요하지 않게 되기를 희망한다는 ⑤가 가장 적절하다."
 ]
 },
 {
@@ -2169,6 +2232,13 @@
 "As a result",
 "In addition",
 "In other words"
+],
+"choiceReasons": [
+"[오답 배제] ① However: 앞 내용과 반대되는 내용이 아니다.",
+"For example: 예시는 'Begin by ~'로 이미 시작되었다.",
+"As a result: 많은 양을 조리하는 것은 뚜껑을 덮은 결과가 아니다.",
+"따라서 정답은 ④ In addition(게다가)이다.",
+"In other words: 앞 문장을 다른 말로 바꿔 말한 것이 아니다."
 ]
 },
 {
@@ -2189,6 +2259,13 @@
 "food waste",
 "nutritional value",
 "kitchen space"
+],
+"choiceReasons": [
+"[오답 배제] ① cooking time: 남은 음식을 새 요리로 바꾸는 데도 조리가 필요하며, 조리 시간에 대한 언급은 없다.",
+"meal variety: 여러 가지 요리로 바꾸라고 했으므로 식단의 다양성은 오히려 늘어난다.",
+"따라서 정답은 ③ food waste(음식물 쓰레기)이다.",
+"nutritional value: 영양가를 줄이는 것은 권장할 실천이 될 수 없다.",
+"kitchen space: 주방 공간에 대한 내용은 없다."
 ]
 },
 {
@@ -3109,6 +3186,13 @@
 "The map included the hours when facilities were open.",
 "The map was made only for the people living in New York.",
 "The map was printed and handed out to visitors."
+],
+"choiceReasons": [
+"임완수 박사는 지역 주민들(community members)과 함께 지도를 만들었다.",
+"지도는 뉴욕시 전역(throughout New York City)의 화장실 위치를 보여 주었다.",
+"지문에 지도 제작자들이 시설의 운영 시간(the hours when facilities were open)을 수집했다고 나오므로 ③이 일치한다.",
+"지도는 주민뿐 아니라 방문객도 이용할 수 있었다.",
+"이 지도는 온라인 지도(an online map)였고, 인쇄해서 나눠 주었다는 내용은 없다."
 ]
 },
 {
@@ -3229,6 +3313,13 @@
 "뉴욕 시민과 방문객이 지도를 이용함 ― 공동체 지도가 다양한 이용자에게 도움이 될 수 있음",
 "위성 이미지로 48시간 안에 지도를 만듦 ― 현장에서 직접 조사한 정보가 신속한 지도 제작의 핵심이었음",
 "지도로 대피소와 응급 치료 시설을 찾음 ― 공동체 지도가 긴급 상황 대응에 도움을 줄 수 있음"
+],
+"choiceReasons": [
+"주민들(community members)이 함께 정보를 수집했다.",
+"위치뿐 아니라 접근성 정보와 운영 시간까지 기록했다.",
+"뉴욕 시민과 방문객 모두 지도를 이용할 수 있었다.",
+"신속한 제작을 가능하게 한 것은 현장 조사가 아니라 위성 이미지이므로 ④의 연결은 적절하지 않다.",
+"지도가 대피소와 응급 치료 시설을 찾는 데 쓰였다."
 ]
 },
 {
@@ -3249,7 +3340,15 @@
 "피해 지역 지도는 일주일 만에 완성되었다.",
 "정부 기관만 지도 제작에 참여했다.",
 "완성된 지도는 피해 규모를 평가하는 데 쓰이지 않았다."
-]
+],
+"choiceReasons": [
+"지도 제작은 재난 직후(Immediately after the disaster)에 시작되었다.",
+"본문에 'employed satellite images to create maps'라고 나오므로 ②가 일치한다.",
+"지도는 48시간 안에(within 48 hours) 완성되었다.",
+"지도는 OpenStreetMap 커뮤니티의 자원봉사자와 조직자들이 만들었다.",
+"지도는 피해 평가(assessing damage)에 중요한 역할을 했다."
+],
+"keyTerm": "employed satellite images to create maps"
 },
 {
 "id": "fill-3532372fd3",
@@ -3451,7 +3550,15 @@
 "ReThink는 공격적인 표현이 담긴 메시지를 자동으로 삭제한다.",
 "ReThink는 사이버 폭력 피해자에게 상담 서비스를 연결해 준다.",
 "ReThink는 부모에게 자녀가 보낸 메시지 내용을 알려 준다."
-]
+],
+"choiceReasons": [
+"'before they are sent'라고 했으므로 메시지를 보내기 전에 감지한다. 이미 전송된 메시지를 분석하는 것이 아니다.",
+"지문 둘째 문장 'ReThink is a virtual keyboard that uses artificial intelligence'에서 ReThink는 인공지능을 사용하는 가상 키보드라고 했으므로 ②가 일치한다.",
+"메시지를 삭제하지 않는다. 'prompts young people to pause and reconsider their words', 즉 잠시 멈추고 다시 생각하도록 권유한다.",
+"피해자에게 상담을 연결해 준다는 내용은 지문에 없다.",
+"부모에게 알린다는 내용도 없다. 'Hold on! Are you sure you want to say that?'이라는 알림은 메시지를 쓰는 사용자 본인에게 보내는 것이다."
+],
+"keyTerm": "ReThink is a virtual keyboard that uses artificial intelligence"
 },
 {
 "id": "fill-6af459bbf3",
@@ -4629,6 +4736,13 @@
 "contains – looks – do – pop",
 "contain – look – do – pop",
 "contains – look – does – pops"
+],
+"choiceReasons": [
+"[오답] ①은 (A) contain, (D) pops가 틀렸다.",
+"이 보기는 (B) look, (C) does가 틀렸다.",
+"(D) 주격 관계대명사 that 뒤의 동사는 선행사에 수를 맞춘다. 선행사는 복수 명사 (lots of) advertisements이므로 pop이 알맞다. 따라서 정답은 contains – looks – do – pop인 ③이다.",
+"이 보기는 (A) contain, (B) look이 틀렸다.",
+"이 보기는 (B) look, (C) does, (D) pops가 틀렸다."
 ]
 },
 {
@@ -5037,6 +5151,13 @@
 "flexibility",
 "strength",
 "balance"
+],
+"choiceReasons": [
+"[정답] ①. [해설] 빈칸이 있는 문장은 '이 습관(화면을 내려다보는 것)은 목과 등에 대한 ____을 증가시키고 통증을 유발할 가능성이 있다'는 뜻이다.",
+"support(지지): 목과 등을 받쳐 주는 힘이 늘어나면 통증이 줄어들므로 cause pain과 맞지 않는다.",
+"flexibility(유연성): 유연성이 늘어나는 것은 긍정적 변화이므로 통증 유발과 어울리지 않는다.",
+"strength(근력): 근력 증가는 통증을 예방하는 요인이다.",
+"balance(균형): 화면을 내려다보는 자세는 오히려 균형을 무너뜨리는 쪽이며, 균형 증가는 통증의 원인이 될 수 없다."
 ]
 },
 {
@@ -5779,6 +5900,13 @@
 "reduces",
 "associated",
 "choose"
+],
+"choiceReasons": [
+"a great place를 수식하는 형용사적 용법의 to부정사이다.",
+"관계대명사 that의 선행사가 복수 명사 food ingredients이므로 복수동사 are가 맞다.",
+"주어 This choice가 단수이므로 reduces가 맞다.",
+"'운송과 관련된'이라는 수동의 의미로 emissions를 수식하는 과거분사이다.",
+"전치사 by 뒤에는 명사 상당어구가 와야 하므로 동사원형 choose를 동명사 choosing으로 고쳐야 한다."
 ]
 },
 {
@@ -5799,6 +5927,13 @@
 "to increase",
 "is",
 "to enjoy"
+],
+"choiceReasons": [
+"주어 없이 동사원형으로 시작하는 명령문이므로 옳다.",
+"while (you are) cooking에서 '주어+be동사'가 생략된 형태로 옳다.",
+"'~하기 위해'라는 목적을 나타내는 부사적 용법의 to부정사이다.",
+"관계대명사 that의 선행사가 복수 명사 food ingredients이므로 is를 복수동사 are로 고쳐야 한다.",
+"ways를 수식하는 형용사적 용법의 to부정사이다."
 ]
 },
 {
@@ -6439,6 +6574,13 @@
 "③ to find",
 "④ has been doing",
 "⑤ what"
+],
+"choiceReasons": [
+"surface는 주어 Maengkkongi에 연결된 복수형 동사로 적절하다.",
+"that은 선행사 Those를 수식하는 주격 관계대명사로 적절하다.",
+"to find는 목적을 나타내는 부사적 용법의 to부정사로 적절하다.",
+"has been doing은 과거부터 현재까지 계속되는 행동을 나타내는 현재완료진행형으로 적절하다.",
+"what은 선행사를 포함하는 관계대명사이므로 앞에 별도의 선행사 the reality를 둘 수 없다. 따라서 what을 주격 관계대명사 that 또는 which로 고쳐야 한다. 따라서 정답은 ⑤이다."
 ]
 },
 {
@@ -6587,6 +6729,13 @@
 "leave the frogs to adapt to their changed habitat",
 "relocate the frogs to a habitat far from people",
 "wait until scientists study the frogs more closely"
+],
+"choiceReasons": [
+"이 보기는 전국의 도로 건설 중단으로 지나치게 일반화했다.",
+"글은 인간의 개발로 생긴 도로와 돌 블록 때문에 맹꽁이가 위험해졌다고 말한다. 또 서식지 근처에 울타리와 작은 웅덩이를 만들면 위험을 줄일 수 있는데도 아직 아무 조치가 없다고 지적한다. 따라서 인간이 자신이 일으킨 문제를 바로잡기 위해 행동해야 한다는 ②가 알맞다.",
+"이 보기는 조치가 필요하다는 글의 흐름과 반대된다.",
+"이 보기는 서식지 근처에서 해결책을 찾는 본문 내용과 어긋난다.",
+"이 보기는 아직 조치가 없다는 문제 제기와 반대로 행동을 미루는 내용이다."
 ]
 },
 {
@@ -7147,6 +7296,13 @@
 "Looking down at a screen can put extra pressure on the neck and back.",
 "Focusing on a distant screen for a long time may cause dry eyes.",
 "Even a brief look at a nearby screen is likely to cause headaches."
+],
+"choiceReasons": [
+"디지털 기술은 일상에 편리함을 더한다(adds convenience)고 했으므로 'reduces convenience'는 틀렸다.",
+"압력을 높이는 자세는 올려다보는 것이 아니라 내려다보는 것이다.",
+"둘째 문장에 화면을 내려다보면(looking downward) 목과 등에 추가 압력이 가해질 수 있다고 했으므로 ③이 일치한다.",
+"증상의 원인은 먼 화면이 아니라 가까운 화면(nearby screen)이다.",
+"증상은 오랫동안(for a long time) 볼 때 생길 수 있다고 했지, 잠깐 보는 것만으로 생긴다고 하지 않았다."
 ]
 },
 {
@@ -7983,6 +8139,13 @@
 "The Daily Chores of a Busy Child",
 "Why High School Math Is So Difficult",
 "Katherine's Dream of Working at NASA"
+],
+"choiceReasons": [
+"이 보기는 숫자를 싫어했다고 해 글과 반대이다.",
+"이어 계단, 식기 등 모든 것을 세었다는 회상과 고등학교에 가서 대수·기하를 배우고 싶어 했다는 내용으로 이를 뒷받침한다. 마지막 문장도 아주 어릴 때부터 숫자가 그녀의 일상을 채웠다고 정리한다. 따라서 제목은 ② '아주 어릴 때부터 수학을 사랑한 사람'이 알맞다.",
+"이 보기는 설거지라는 세부 소재만 따온 것으로, 그 일은 숫자를 세는 예시일 뿐이다.",
+"이 보기는 고등학교 수학이 어렵다는 내용이 없다.",
+"이 보기는 NASA에서 일하는 꿈에 대한 언급이 없다."
 ]
 },
 {
@@ -8003,6 +8166,13 @@
 "존 글렌은 컴퓨터 기술의 발전에 크게 기여하였다.",
 "손 계산은 컴퓨터 계산보다 시간이 훨씬 오래 걸린다.",
 "NASA는 오류를 줄이려고 컴퓨터 사용을 중단하였다."
+],
+"choiceReasons": [
+"이 보기는 컴퓨터가 오류를 냈다는 내용과 반대이다.",
+"그래서 글렌은 정확성을 걱정해 캐서린에게 손으로 검산해 달라고 부탁했다. '그녀가 숫자가 맞다고 하면 나는 갈 준비가 된 것'이라는 말은 그가 컴퓨터보다 캐서린의 계산을 더 믿었음을 보여 준다. 따라서 요지는 ②이다.",
+"③에서 글렌은 컴퓨터 기술에 기여한 인물이 아니라 검산을 부탁한 인물이다.",
+"이 보기는 계산 속도에 대한 언급이 없다.",
+"이 보기는 NASA가 컴퓨터 사용을 중단했다는 내용이 없다."
 ]
 },
 {
@@ -8023,6 +8193,13 @@
 "Why NASA Held Its Research Meetings in Secret",
 "The Law That Kept Women from Joining NASA",
 "How Katherine Became the Leader of Her Division"
+],
+"choiceReasons": [
+"이 보기는 동료와의 우정이 아니라 차별에 맞선 이야기이므로 오답이다.",
+"캐서린이 '내가 갈 수 없다는 법이 있나요?'라고 묻자 당황한 직원들은 그녀를 들여보낼 수밖에 없었고, 이후 그녀는 회의에 참석하게 되었다. 즉 법적 근거 없이 이어지던 차별적 관행을 질문 하나로 깨뜨렸다는 것이 핵심이다. 따라서 제목은 ②가 알맞다.",
+"이 보기는 회의가 '비밀'이 아니라 백인끼리만 열렸다는 점을 왜곡했다.",
+"이 보기는 지문의 law를 이용한 함정으로, 실제로는 그런 법이 없어 그녀가 회의에 들어갈 수 있었다.",
+"이 보기는 부서장이 되었다는 내용이 없다."
 ]
 },
 {
@@ -8419,6 +8596,13 @@
 "The Easiest Ways to Delete Your Online Accounts",
 "How Companies Protect Your Personal Information",
 "Online Accounts: The Key to a Successful Career"
+],
+"choiceReasons": [
+"이 보기는 발자국이 '빨리 사라진다'고 하여 글의 내용과 반대이다.",
+"이 글은 온라인에 남긴 디지털 발자국이 지우기 어렵고 오래 남아 미래 진로에 해가 될 수 있으므로, 무언가를 공유하기 전에 신중히 생각하라고 말한다. 따라서 '게시하기 전에 생각하라: 온라인 흔적은 오래 남는다'인 ②가 제목으로 가장 알맞다.",
+"이 보기는 글에서 정보를 지우기 어렵다고 했으므로 맞지 않는다.",
+"이 보기는 회사가 정보를 보호하는 방법을 다루지 않으므로 무관하다.",
+"이 보기는 글의 career를 이용한 함정으로, 글에서는 온라인 기록이 오히려 진로에 해가 될 수 있다고 했다."
 ]
 },
 {
@@ -8459,6 +8643,13 @@
 "건강과 돈에 관한 정보는 인터넷에서 찾지 말아야 한다.",
 "디지털 문해력은 단지 컴퓨터를 잘 다루는 능력을 의미한다.",
 "거짓 정보는 주로 소셜 미디어에서만 빠르게 퍼진다."
+],
+"choiceReasons": [
+"이 보기는 글이 인터넷의 장점이 아니라 거짓 정보의 위험을 다루므로 맞지 않는다.",
+"이 글은 인터넷의 거짓 정보가 여러 플랫폼에서 빠르게 퍼지므로, 속지 않으려면 정보를 찾고 평가하고 판단하는 능력인 디지털 문해력이 필요하다고 말한다. 따라서 요지는 ②이다.",
+"이 보기는 건강·돈을 거짓 정보의 예로 들었을 뿐 찾지 말라고 하지 않았다.",
+"이 보기는 글에서 디지털 문해력을 '정보를 찾고, 평가하고, 판단하는 능력'으로 정의했으므로 단순한 컴퓨터 조작 능력과 다르다.",
+"이 보기는 글에서 '여러 플랫폼(many platforms)'에 퍼진다고 했으므로 틀렸다."
 ]
 },
 {
@@ -8479,6 +8670,13 @@
 "The Best Review Sites for Finding Great Restaurants",
 "How to Take Attractive Photos of Delicious Food",
 "Why London's Restaurants Compete for Top Rankings"
+],
+"choiceReasons": [
+"이 보기는 요리사의 운영 비법을 다루지 않으므로 무관하다.",
+"이 글은 실제로 존재하지 않는 식당이 가짜 사진과 거짓 리뷰만으로 리뷰 사이트에서 런던 1위가 된 사례를 통해, 온라인 여론이 얼마나 쉽게 만들어지는지 보여 준다. 따라서 '존재한 적 없는 식당이 어떻게 런던 최고가 되었나'인 ②가 제목으로 가장 알맞다.",
+"이 보기는 리뷰 사이트를 추천하는 글이 아니므로 맞지 않는다.",
+"이 보기는 fake photos를 이용한 함정이다.",
+"이 보기는 London, rankings를 이용한 함정으로, 실제 식당들의 경쟁 이유는 다루지 않았다."
 ]
 },
 {
@@ -8579,6 +8777,13 @@
 "The Best Keywords for Searching the Internet Faster",
 "Why Reporters Should Always Sign Their Own Articles",
 "Reasons Online Stories Spread Faster Than Printed News"
+],
+"choiceReasons": [
+"이 글은 온라인 이야기를 믿기 전에 글쓴이가 누구인지, 그 사람의 과거 글을 믿을 수 있는지, 다른 매체도 같은 내용을 보도하는지 키워드로 검색해 확인하라고 단계별로 설명한다. 따라서 '온라인 이야기가 사실인지 판단하는 간단한 단계'인 ①이 제목으로 가장 알맞다.",
+"이 보기는 writer를 이용한 함정으로, 유명한 작가가 되는 법은 다루지 않았다.",
+"이 보기는 keywords를 이용했지만, 키워드 검색은 진위 확인의 한 단계일 뿐 빠른 검색법이 주제가 아니다.",
+"이 보기는 글쓴이 이름을 확인하라고 했을 뿐, 기자가 서명해야 하는 이유를 주장하지 않았다.",
+"이 보기는 온라인 기사와 인쇄 기사의 확산 속도를 비교하지 않았다."
 ]
 },
 {

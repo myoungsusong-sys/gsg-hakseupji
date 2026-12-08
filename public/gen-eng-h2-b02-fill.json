@@ -669,6 +669,13 @@
 "Stretchable materials make it possible people to move comfortably.",
 "Clothing designed for people of different abilities helps them dress independently.",
 "Using inclusive words reduce potential barriers."
+],
+"choiceReasons": [
+"형용사 easier 뒤에는 to부정사가 와야 하므로 to wearing을 to wear로 고친다.",
+"allow는 목적격 보어로 to부정사를 쓰므로 move를 to move로 고친다.",
+"가목적어 it 뒤의 to부정사에는 의미상 주어를 for로 나타내야 하므로 people을 for people로 고친다.",
+"주어 Clothing은 단수(불가산)이므로 helps가 맞다. designed for ~는 Clothing을 뒤에서 꾸미는 과거분사구이다. help는 목적격 보어로 동사원형을 쓸 수 있으므로 helps them dress는 옳다.",
+"동명사구 주어 Using inclusive words는 단수이므로 reduce를 reduces로 고친다."
 ]
 },
 {
@@ -743,6 +750,13 @@
 "③",
 "④",
 "⑤"
+],
+"choiceReasons": [
+"주어 Universal design clothing이 단수이므로 uses가 맞다.",
+"주어 Magnets and Velcro가 복수이므로 make가 맞고, 'make＋목적어＋형용사' 구조이다.",
+"allow는 목적격 보어로 to부정사를 쓴다.",
+"experiencing은 those(~한 사람들)를 뒤에서 꾸미는 현재분사로, those가 부상을 '겪는' 능동 관계이다.",
+"조동사 can 뒤에는 동사원형이 와야 하므로 enjoys를 enjoy로 고쳐야 한다."
 ]
 },
 {
@@ -1201,6 +1215,13 @@
 "③",
 "④",
 "⑤"
+],
+"choiceReasons": [
+"[오답 풀이] ① mission이 주어인 능동태 과거형이므로 옳다.",
+"선행사 the solar batteries가 '사용되는' 대상이므로 관계대명사 that 뒤의 수동태가 옳다.",
+"airlock이 외부와 '연결된' 것이므로 과거분사 connected가 옳다.",
+"이 문장에는 주절의 동사 hovered가 이미 있다. 접속사 없이 looked라는 동사를 하나 더 쓸 수 없으므로, Earth의 모습을 덧붙여 설명하는 분사구문 looking으로 고쳐야 한다.",
+"manage는 to부정사를 목적어로 취하므로 옳다."
 ]
 },
 {
@@ -2039,6 +2060,13 @@
 "대학 시절 일부 캠퍼스 시설을 이용하기 어려웠다.",
 "universal design이라는 용어를 다른 건축가에게서 빌려 왔다.",
 "특정 연령과 국적의 사람들만을 위한 디자인을 추구했다."
+],
+"choiceReasons": [
+"아홉 살에 소아마비에 걸린 뒤부터 휠체어를 사용했다.",
+"그의 전공은 건축(architecture)이었다.",
+"글에 따르면 Mace는 대학에서 건축을 공부할 때 접근하기 어려운 건물 설계 때문에 일부 캠퍼스 시설을 이용하는 데 어려움을 겪었다(he struggled to access some campus facilities). 따라서 ③이 일치한다.",
+"universal design이라는 용어는 그가 직접 만들었다(invent the term).",
+"그는 나이·체격·장애·국적·언어와 관계없이 모든 사람을 위한 디자인을 추구했다."
 ]
 },
 {
@@ -2139,6 +2167,13 @@
 "Stretchy waistbands and adjustable sleeves help people with disabilities dress on their own.",
 "Universal design clothing is designed only for people with permanent disabilities.",
 "The writer believes enough has already been done to accommodate everyone."
+],
+"choiceReasons": [
+"패션은 건축·교통보다 나중에 적용된 분야(a newer application)이다.",
+"단추 대신 자석과 벨크로를 사용한다(in place of buttons).",
+"늘어나는 허리 밴드와 조절 가능한 소매가 장애가 있는 사람들이 혼자 옷을 입을 수 있게 해 준다(to allow individuals with disabilities to dress independently)고 했으므로 ③이 일치한다.",
+"임산부, 노인, 일시적 부상자에게도 도움이 된다.",
+"필자는 아직 충분한 노력이 이루어지지 않았다(enough has not been done)고 말한다."
 ]
 },
 {
@@ -2319,6 +2354,13 @@
 "스위핑에서는 속도보다 압력에 집중하는 것이 더 효과적이다.",
 "올림픽에 처음 출전한 경험은 선수들의 기술 향상에 큰 도움이 된다.",
 "스위핑을 빠르게 할수록 스톤을 목표 지점에 정확히 보낼 수 있다."
+],
+"choiceReasons": [
+"얼음이 너무 많이 녹으면 스톤이 목표를 지나친다고 했으므로 글과 반대이다.",
+"녹는 양은 스위핑의 속도와 압력에 따라 달라진다. 압력이 지나치면 속도가 떨어지고, 속도에만 집중하면 힘이 충분히 전달되지 않는다. 그래서 마지막 문장처럼 속도와 압력의 균형을 찾는 것이 중요하다는 것이 요지이며, 답은 ②이다.",
+"압력이 지나치면 속도가 떨어진다고 했으므로, 한쪽에 집중하라는 것은 글과 맞지 않는다.",
+"2014년 첫 출전은 글의 도입 배경일 뿐 요지가 아니다.",
+"속도에만 집중하면 힘이 충분히 전달되지 않는다고 했으므로 글과 맞지 않는다."
 ]
 },
 {
@@ -2479,6 +2521,13 @@
 "the family-centered purpose of King Jeongjo's procession",
 "the way memorial services for kings were held in Joseon",
 "the route King Jeongjo took to travel to Hwaseong"
+],
+"choiceReasons": [
+"행궁은 아버지의 묘가 가까이 있는 장소로만 언급되고, 행궁을 지은 이유는 다루지 않는다.",
+"회갑이 조선에서 특별한 의미였다는 것은 배경 설명 한 구절일 뿐이고, 그 의미를 풀어 설명하지 않는다.",
+"이어서 그 목적으로 어머니의 회갑과 돌아가신 아버지를 위한 제사를 든다. 마지막 문장은 두 행사를 함께 치러 가족이 얼마나 소중한지 보여 주었다고 정리한다. 따라서 주제는 '가족을 중심에 둔 정조 행차의 목적'인 ③이다.",
+"제사를 계획했다는 말만 있고, 왕실 제사의 방식은 나오지 않는다.",
+"행차 경로는 언급되지 않는다."
 ]
 },
 {
@@ -2519,6 +2568,13 @@
 "King Jeongjo's Habit of Keeping a Diary",
 "Records That Brought a Fortress Back to Life",
 "UNESCO's Doubts About a Restored Fortress"
+],
+"choiceReasons": [
+"전쟁으로 훼손되었다는 말은 배경일 뿐이고, 전쟁이 문화유산을 파괴하는 이유는 다루지 않는다.",
+"'번역된 문서'라는 표현만 따온 오답이다. 번역을 한 주체나 방법은 나오지 않는다.",
+"정조가 남긴 것은 행차와 공사의 공식 기록이지 개인 일기가 아니다.",
+"글의 중심은 '기록 덕분에 되살아난 화성'이므로 제목은 ④가 알맞다.",
+"UNESCO의 의심은 결국 인정으로 바뀌었으므로 글의 일부만 다룬다."
 ]
 },
 {
@@ -2539,6 +2595,13 @@
 "the reasons many people in Joseon could not read or write",
 "the king's plan to reduce the number of government officials",
 "the reason the king held a procession every three years"
+],
+"choiceReasons": [
+"시험이 3년마다 열렸다는 사실만 있을 뿐, 합격이 어려웠다는 내용은 없다.",
+"두 내용은 모두 '행차를 통해 왕과 정부가 백성에게 더 가까워졌다'로 묶이므로 주제는 ②이다.",
+"글을 모르는 백성이 언급되지만, 그 이유는 다루지 않는다.",
+"특별 시험으로 관직의 기회를 넓혔으므로 관리 수를 줄이려 했다는 것은 글의 흐름과 반대이다.",
+"3년마다 열린 것은 관리 선발 시험이지 행차가 아니다. 낱말을 섞어 만든 오답이다."
 ]
 },
 {
@@ -2579,6 +2642,13 @@
 "Why Suwon Hwaseong Was Built on a Mountain Slope",
 "Suwon Hwaseong: The Best of Two Fortress Styles",
 "How Eupseong Became the Center of Daily Life"
+],
+"choiceReasons": [
+"산성이 방어에 유리하다는 것은 글의 일부이고, 산성의 생활상 단점도 함께 지적하므로 산성이 더 낫다는 글이 아니다.",
+"두 성의 단점은 화성의 장점을 끌어내기 위한 과정일 뿐 중심 내용이 아니다.",
+"팔달산 비탈에 지었다는 것은 화성을 설명하는 세부 사항이고, 그 이유를 다루는 글이 아니다.",
+"글은 산성(방어에 유리하지만 생활이 불편함)과 읍성(생활의 중심이지만 전쟁 때 피란해야 함)의 장단점을 차례로 설명한다. 그런 뒤 수원 화성이 두 양식의 장점을 합쳐 방어와 생활을 모두 해냈다는 결론으로 끝난다. 따라서 제목은 ④이다.",
+"읍성이 생활의 중심이었다는 것은 한 문장의 세부 정보이다."
 ]
 },
 {
@@ -2759,6 +2829,13 @@
 "the correct way to wear a spacesuit in an airlock",
 "the long training astronauts need before missions",
 "the scientific causes of panic inside a vacuum"
+],
+"choiceReasons": [
+"이 보기는 태양 전지 설치의 기술적 절차를 말하지만, 글은 설치 과정을 설명하지 않는다.",
+"글쓴이는 위험한 우주 유영 임무 중에 끝없는 어둠 앞에서 공포를 느낀다. 그래도 집중해서 임무를 마치고, 어둠 속에 빛나는 푸른 지구의 아름다움에 감탄한다. 따라서 '위험한 우주 유영과 지구에 대한 글쓴이의 경외감'인 ②가 주제다.",
+"이 보기는 에어록에서 우주복을 입었다는 언급만 있을 뿐 '올바른 착용법'은 다루지 않는다.",
+"임무 전 훈련은 글에 나오지 않는다.",
+"이 보기는 공포를 느꼈다는 내용만 있을 뿐 그 과학적 원인은 다루지 않는다."
 ]
 },
 {
@@ -2799,6 +2876,13 @@
 "A Space Station Built on Human Cooperation",
 "A Brief History of Humanity's Space Stations",
 "Why Building a Station in Space Is So Difficult"
+],
+"choiceReasons": [
+"이 보기는 도입부의 세부 정보일 뿐이다.",
+"이 보기는 글의 '협력'을 '경쟁'으로 바꿔 틀렸다.",
+"15개국의 수천 명이 서로 다른 언어와 공학 기준을 넘어 함께 만들고 운영했다는 점이다. 그리고 ISS가 사람들이 힘을 합칠 때 무엇을 이룰 수 있는지 보여 주는 증거로 남을 것이라고 맺는다. 따라서 '인류의 협력으로 세워진 우주 정거장'인 ③이 제목으로 가장 적절하다.",
+"이 보기는 ISS가 아홉 번째 정거장이라는 언급만 있을 뿐 우주 정거장의 역사를 다루지 않는다.",
+"이 보기는 우주에서 조립하는 일의 어려움을 이유로 설명하는 글이 아니다."
 ]
 },
 {
@@ -2879,6 +2963,13 @@
 "Why Stock Prices Always Reflect a Company's True Value",
 "How Investors Select Companies with Stable Profits",
 "Why Economic Growth Depends on Stock Market Investment"
+],
+"choiceReasons": [
+"신제품을 통한 투자자 유치는 다루지 않는다.",
+"정답. 지문은 경제 상황에 따라 투자자들의 심리가 달라지고, 이러한 심리 변화가 주식의 매수와 매도를 통해 주가에 영향을 준다는 내용을 설명한다. 경제가 강하고 미래에 대한 기대가 높으면 주식 매수 수요가 증가하여 가격이 상승하는 경향이 있다. 반대로 경제가 약해지고 투자 심리가 위축되면 매도하려는 사람이 늘어 주가가 하락할 수 있다. 따라서 투자자의 신뢰가 주가에 미치는 영향을 나타낸 ②가 가장 적절하다.",
+"주가가 기업의 실제 가치를 항상 정확히 반영한다는 내용은 없다.",
+"안정적인 이익을 내는 기업을 선택하는 방법은 설명하지 않는다.",
+"경제 성장에 주식 시장 투자가 필수적이라는 주장을 제시하지 않는다."
 ]
 },
 {
@@ -2959,6 +3050,13 @@
 "Beyond Sales: The Factors That Influence Stock Prices",
 "Why Responsible Business Practices Matter More Than Earnings",
 "How Changes in Production Costs Affect Consumer Demand"
+],
+"choiceReasons": [
+"판매량과 이익의 관계는 지문의 일부이지만 주가에 영향을 주는 다양한 요인을 포괄하지 못한다.",
+"생산 기술은 여러 요인 중 하나일 뿐이며 기업의 성공을 단독으로 결정한다는 내용도 아니다.",
+"정답. 1단계: 도입부의 문제 제기를 파악한다. 4단계: 결론을 확인한다. 마지막 문장은 주가 변동을 이해하려면 판매량이라는 하나의 지표를 넘어 다양한 요인을 살펴보아야 한다고 강조한다. 따라서 '판매 실적을 넘어 주가에 영향을 미치는 요인들'이라는 의미의 ③이 가장 적절하다.",
+"책임 있는 기업 경영의 중요성은 언급되지만 그것이 수익보다 더 중요하다고 비교하거나 단정하지 않는다.",
+"생산 비용의 변화는 설명되지만 소비자 수요에 미치는 영향이 글의 핵심은 아니다."
 ]
 }
 ]

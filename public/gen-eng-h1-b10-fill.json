@@ -157,6 +157,13 @@
 "The rubber soles are hit the bottom of people’s feet as they walk.",
 "The rubber soles hit the bottom of people’s shoes as they walk.",
 "The rubber soles hits the bottom of people’s feet as they walk."
+],
+"choiceReasons": [
+"'~할 때'는 접속사 as로, '발바닥에 부딪히다'는 hit the bottom of people’s feet로 나타낸다. 따라서 정답은 ①이다.",
+"이 보기는 before(~하기 전에)를 써서 시점이 다르다.",
+"이 보기는 목적어가 있는데 수동태(are hit)를 써서 어법상 틀렸다.",
+"이 보기는 발바닥이 아니라 신발 바닥(shoes)이라서 뜻이 다르다.",
+"이 보기는 주어가 복수(The rubber soles)이므로 hits가 아니라 hit여야 한다."
 ]
 },
 {
@@ -177,6 +184,13 @@
 "Merchants from Genoa sold their cloth throughout Europe.",
 "Merchants from Genoa were traded their goods throughout Europe.",
 "The sound which the shoes make it gave them their name."
+],
+"choiceReasons": [
+"이 보기는 바지가 천으로 '만들어진' 것이므로 수동태 were made가 되어야 한다.",
+"이 보기는 프랑스어가 '사용된' 것이므로 spoken이 되어야 한다.",
+"이 보기는 주어(Merchants from Genoa)와 동사(sold), 목적어(their cloth)의 구조가 올바르다.",
+"이 보기는 상인이 물건을 '거래한' 것이므로 능동태 traded가 되어야 한다.",
+"이 보기는 관계대명사 which가 이미 make의 목적어 역할을 하는데 it을 또 써서 틀렸다."
 ]
 },
 {
@@ -1291,6 +1305,13 @@
 "The cartridges did not need to replace frequently.",
 "The technique had been developed for decades before it marketed for homes.",
 "After harmful bacteria had been removed, wastewater could be reused."
+],
+"choiceReasons": [
+"주어의 핵심은 단수인 a sufficient amount이므로 were를 was로 고쳐야 한다.",
+"realized 뒤에 목적어 역할을 하는 절이 필요하므로 realized (that) it was impossible to load ~로 고쳐야 한다.",
+"카트리지는 '교체되는' 대상이므로 need to be replaced(또는 need replacing)로 고쳐야 한다.",
+"기술은 '판매되는' 대상이므로 before it was marketed로 고쳐야 한다.",
+"박테리아는 '제거되는' 대상이고, 제거가 재사용보다 먼저 일어났으므로 과거완료 수동태 had been removed가 알맞다. 주절의 could be reused도 폐수가 '재사용되는' 것이므로 수동태가 옳다."
 ]
 },
 {
@@ -2709,6 +2730,13 @@
 "Scientists needed an effective system to keep crops fresh.",
 "Scientists needed an effective system kept crops fresh.",
 "Scientists needed an effective system keep crops freshly."
+],
+"choiceReasons": [
+"keep의 목적격보어 자리에 부사 freshly는 올 수 없으므로 fresh로 고쳐야 한다.",
+"to부정사는 'to + 동사원형'이므로 to keep으로 고쳐야 한다.",
+"to keep은 an effective system을 뒤에서 꾸미는 형용사적 용법의 to부정사로, '농작물을 신선하게 유지할 시스템'이라는 뜻이다.",
+"문장에 이미 동사 needed가 있고, kept를 수동의 과거분사로 보면 뒤의 목적어 crops와 맞지 않으므로 to keep으로 고쳐야 한다.",
+"keep은 이미 동사 needed가 있는 문장에 접속사 없이 또 쓰인 동사이므로 to keep으로 고쳐야 하고, freshly도 fresh로 고쳐야 한다."
 ]
 },
 {
@@ -3947,6 +3975,13 @@
 "What did Yubin do instead of studying science?",
 "How long did Yubin study for her science quiz?",
 "How did Yubin feel about her behavior?"
+],
+"choiceReasons": [
+"유빈이 가장 어려워한 과목은 과학이다(Science was the subject that she struggled with the most).",
+"좋은 성적을 받으려고 꼼꼼한 학습 계획을 세웠다(she made a thorough study plan).",
+"공부 대신 책상을 치우거나 친구에게 문자를 보냈다(she cleaned her desk or texted her friends).",
+"유빈이 과학 퀴즈를 위해 얼마나 오래 공부했는지는 글에 나오지 않는다. 따라서 답할 수 없는 질문은 ④이다.",
+"과제 수행에 도움이 안 되는 행동을 계속한 것에 좌절했다(She was frustrated)."
 ]
 },
 {
@@ -3967,6 +4002,13 @@
 "Robert Zajonc carried out the experiment with his colleagues.",
 "In the experiment, every picture was shown to the students the same number of times.",
 "The experiment suggests that frequent exposure leads people to view something more positively."
+],
+"choiceReasons": [
+"철로 만든 에펠탑은 주로 돌로 지어진 파리의 다른 건축물과 매우 달랐다(very different from all the other architecture in Paris). 일치한다.",
+"처음에 탑을 싫어하던 주민들이 노출로 익숙해지면서 점점 좋아하게 되었다(became more and more fond of it). 일치한다.",
+"실험은 Zajonc와 그의 동료들이 했다(Robert Zajonc and his colleagues). 일치한다.",
+"어떤 사진은 25번, 어떤 사진은 한두 번만 보여 주었다(Some pictures were shown 25 times while others were shown only once or twice). 모든 사진을 같은 횟수만큼 보여 주었다는 진술은 일치하지 않는다. 따라서 정답은 ④이다.",
+"많이 노출될수록 더 호의적으로 본다(the more we are exposed to something, the more favorably we view it). 일치한다."
 ]
 },
 {
@@ -4245,6 +4287,13 @@
 "Which country was the first to designate Marine Gardening Day?",
 "How many organizations plant marine plants on Marine Gardening Day?",
 "What do groups of people do along the coast on Marine Gardening Day?"
+],
+"choiceReasons": [
+"해양 식물(marine plants)로 형성된다.",
+"무분별한 인간 활동과 기후 변화(uncontrolled human actions and climate change)가 위협해 왔다.",
+"한국(the Korean government ~ the first in the world)이다.",
+"글에는 많은 단체(many organizations)가 해양 식물을 심는다고만 나와 있고 단체가 몇 개인지는 나오지 않으므로, ④에는 답할 수 없다.",
+"해안을 따라 쓰레기를 줍는다(pick up trash along the coast)."
 ]
 },
 {
@@ -4525,6 +4574,13 @@
 "the attractions of Shilin Night Market",
 "the popular drinks of Taiwanese markets",
 "tips for cooking Taiwanese street food"
+],
+"choiceReasons": [
+"[오답 분석] ① 저렴한 가격은 매력 중 하나일 뿐이고, 대만에서 가장 싼 음식을 다룬 글도 아니다.",
+"야시장의 역사는 언급되지 않았다.",
+"이 내용을 모두 포괄하는 주제는 '스린 야시장의 매력'인 ③이다.",
+"음료(파파야 밀크 주스)는 예시 하나에 불과하다.",
+"조리법은 다루지 않았다."
 ]
 },
 {
@@ -4545,6 +4601,13 @@
 "Fireworks: The Highlight of Thai Holidays",
 "Folk Dances of Sukhothai",
 "Thailand's Colorful Night Markets"
+],
+"choiceReasons": [
+"축제의 핵심인 '빛'과 '소원'을 담은 ①이 제목으로 가장 알맞다.",
+"[오답 분석] ② 크라통 만드는 법은 나오지 않는다.",
+"불꽃놀이는 수코타이에서 즐길 수 있는 행사 중 하나일 뿐이다.",
+"민속춤도 세부 행사 중 하나다.",
+"야시장은 언급되지 않았다."
 ]
 },
 {
@@ -4565,6 +4628,13 @@
 "Datanla Waterfall offers exciting canyoning in nature.",
 "Zip-lining is the most popular activity in Dalat.",
 "Water parks are more fun than natural waterfalls."
+],
+"choiceReasons": [
+"[오답 분석] ① 안전성이나 연령은 언급되지 않았다.",
+"바라보기만 하라는 것은 글의 취지와 반대다.",
+"집라인, 자연 물 미끄럼틀, 폭포 하강은 그곳에서 해 볼 수 있는 활동의 예시다. 마지막 문장도 이 활동들이 아름다운 자연 속에서 짜릿한 경험을 준다고 정리한다. 따라서 요지는 ③이다.",
+"집라인은 예시 하나이고, 가장 인기 있다는 말도 없다.",
+"워터파크와 비교하는 내용은 없다."
 ]
 },
 {
@@ -4585,6 +4655,13 @@
 "the history of famous foods in Taiwanese markets",
 "the best way to cook crispy fried chicken",
 "the reasons sweet drinks are popular in Taiwan"
+],
+"choiceReasons": [
+"[오답 분석] ① 그 시간에 시장이 활기차다는 말은 방문 시간을 권하는 근거일 뿐이고, 붐비는 이유를 설명하는 글이 아니다.",
+"이 내용은 모두 '스린 야시장 방문을 즐기는 요령'이므로 ②가 주제다.",
+"음식의 역사는 다루지 않았다.",
+"지파이는 추천 음식일 뿐 조리법은 나오지 않는다.",
+"파파야 밀크 주스는 추천 음식 하나이고, 단 음료가 인기 있는 이유는 언급되지 않았다."
 ]
 },
 {
@@ -4605,6 +4682,13 @@
 "Sukhothai: The Best Place to Enjoy Loi Krathong",
 "Fireworks Shows: The Highlight of Thai Festivals",
 "Loi Krathong: A Festival Held Only in Sukhothai"
+],
+"choiceReasons": [
+"[오답 분석] ① 날짜가 해마다 바뀐다는 사실은 언급되지만 그 이유는 설명하지 않았고, 이는 마지막 조언에 불과하다.",
+"등불을 띄운다고만 했을 뿐 만드는 법은 없다.",
+"이어 축제의 발상지라는 점, 약 5일간 열리는 태국 최대 규모의 축제라는 점, 등불 띄우기·불꽃놀이·빛과 소리 공연 같은 다양한 행사를 근거로 든다. 마지막 문장은 날짜를 확인하라는 방문 조언이다. 따라서 ③이 제목으로 가장 알맞다.",
+"불꽃놀이는 여러 행사 중 하나다.",
+"수코타이 축제가 '태국에서 가장 크다'고 했으므로 다른 곳에서도 열린다."
 ]
 },
 {
@@ -4665,6 +4749,13 @@
 "Datanla Waterfall lets adventurers experience nature actively.",
 "Zip-lining is the most exciting activity at Datanla Waterfall.",
 "Natural places are more beautiful than artificial attractions."
+],
+"choiceReasons": [
+"[오답 분석] ① 글쓴이가 However로 반박한 통념(경치 감상)을 그대로 옮긴 함정이다.",
+"사전 훈련이 필요하다는 내용은 없다.",
+"케이블 타고 내려가기(집라인), 자연 암벽 물 미끄럼틀, 밧줄을 이용한 폭포 하강은 근거가 되는 예시다. 이 활동들이 자연을 짜릿하고 능동적으로 경험하게 해 주며, 모험을 좋아하는 사람에게 가 볼 만한 곳이라는 결론으로 이어진다. 따라서 요지는 ③이다.",
+"집라인은 세 활동 중 하나이고, 가장 신난다는 비교도 없다.",
+"인공 명소와 비교하는 내용은 없다."
 ]
 },
 {
@@ -4705,7 +4796,15 @@
 "③ Rockwell depicted the gentleman from the front so that viewers could recognize his facial expression.",
 "④ Rockwell adopted a technique used by modernist artists after critics had devalued his realistic style.",
 "⑤ Rockwell combined different artistic styles and allowed viewers to interpret the gentleman's reaction."
-]
+],
+"choiceReasons": [
+"작품은 1962년에 제작되었으며 추상화를 바라보는 신사가 등장한다.",
+"신사는 사실적으로 묘사되었지만 추상화에는 다양한 색채의 물감 자국이 사용되었다.",
+"본문에는 'we can see the man only from the rear'라고 명시되어 있다. 따라서 신사의 얼굴 표정을 알아볼 수 있도록 정면에서 그렸다는 ③은 일치하지 않는다.",
+"록웰은 자신의 사실주의 화풍이 비평가들에게 평가절하된 후 당시 현대미술 작가들이 사용하던 드립 기법을 활용했다.",
+"서로 다른 화풍을 결합했고 신사의 반응에 대한 해석은 관람객에게 맡겼다."
+],
+"keyTerm": "we can see the man only from the rear"
 },
 {
 "id": "fill-8f0aecacf5",
@@ -4765,6 +4864,13 @@
 "③ The doctor, dressed in a black suit, has his medical bag placed beneath a chair.",
 "④ The doctor focuses on examining the little girl rather than pretending to check the doll's heart.",
 "⑤ The interaction between the girl and the doctor gives viewers a sense of warmth and tenderness."
+],
+"choiceReasons": [
+"작품은 일상생활의 따뜻한 장면을 담고 있다.",
+"소녀는 네다섯 살 정도로 보이며 인형을 들고 있고 인형의 옷은 팔 아래에 끼워 두었다.",
+"의사는 검은 양복을 입고 있으며 의사 가방은 의자 아래에 놓여 있다.",
+"본문에는 소녀가 인형을 진찰받고 싶어 하며 의사는 그 바람에 맞춰 인형의 심장 소리를 듣는 척한다고 설명되어 있다. 따라서 인형의 심장 소리를 확인하는 척하는 대신 소녀를 진찰하는 데 집중한다는 ④는 일치하지 않는다.",
+"소녀의 귀여움과 의사의 친절함은 관람객에게 따뜻한 감정을 불러일으킨다."
 ]
 },
 {
@@ -4785,6 +4891,14 @@
 "③ The bright red color of a smashed tomato draws attention to an object in the scene.",
 "④ The artwork was inspired by Ruby Bridges, who entered an elementary school for white children in New Orleans.",
 "⑤ The painting addresses racial segregation and became an important symbol of the Civil Rights Movement."
-]
+],
+"choiceReasons": [
+"그림은 1964년에 제작되었으며 흰 드레스를 입고 거리를 걷는 아프리카계 미국인 소녀를 묘사한다.",
+"본문에는 소녀가 'guarded by people wearing armbands'라고 제시되어 있으므로 완장을 찬 사람들은 소녀를 보호하고 있다. 반면 소녀의 입학에 항의한 사람들은 첫 등교일에 마주친 성난 군중이다. 따라서 완장을 찬 사람들이 소녀를 보호하는 대신 입학에 항의하고 있다는 ②는 본문과 일치하지 않는다.",
+"바닥에 으깨진 토마토의 붉은색은 관람객의 시선을 사로잡는다.",
+"작품은 뉴올리언스에서 백인 아동을 위한 초등학교에 입학한 루비 브리지스의 역사적 등교에서 영감을 받았다.",
+"작품은 미국의 인종 분리와 인종차별을 다루며 민권 운동의 중요한 상징이 되었다."
+],
+"keyTerm": "guarded by people wearing armbands"
 }
 ]

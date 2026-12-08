@@ -749,6 +749,13 @@
 "ⓒ take → to take",
 "ⓓ How → What",
 "ⓔ exciting → excited"
+],
+"choiceReasons": [
+"make의 목적격 보어 자리에는 부사가 아니라 형용사가 와야 하므로 dirty로 고치는 것이 옳다.",
+"동명사구(removing plastic waste from beaches)가 주어이므로 단수 동사 is가 옳다.",
+"enjoy는 동명사를 목적어로 취한다. 따라서 to take가 아니라 taking으로 고쳐야 하므로 이 수정안은 옳지 않다.",
+"「What + a + 형용사 + 명사 + 주어 + 동사!」 형태의 감탄문이므로 What이 옳다.",
+"Inho가 느끼는 감정을 나타내므로 과거분사형 형용사 excited가 옳다."
 ]
 },
 {
@@ -1133,6 +1140,13 @@
 "두 발명 모두 발명가 자신이 일하면서 겪던 불편을 해결하려는 데서 시작되었다.",
 "연구원들이 찍은 주전자 사진은 네트워크를 통해 다른 건물에서도 볼 수 있었다.",
 "두 발명 모두 문제가 생기는 것 자체를 미리 막는 방식으로 불편을 해결했다."
+],
+"choiceReasons": [
+"Graham은 화가들이 실수를 덮는 모습을 보았을(watched) 뿐, 그들에게 배웠다는 내용은 없다.",
+"사람들은 고친 부분을 알아채지 못했고(did not notice), 곧 모든 직원이 그 발명품을 썼다.",
+"두 발명 모두 발명가가 일하면서 직접 겪은 불편에서 출발했으므로 ③이 적절하다.",
+"사진은 '그 건물의' 모든 연구원(all the researchers in the building)이 볼 수 있었다.",
+"물감은 이미 생긴 실수를 덮었고 카메라는 주전자 상태를 확인하게 했을 뿐, 실수나 커피가 떨어지는 일 자체를 막은 것은 아니다."
 ]
 },
 {
@@ -1193,6 +1207,13 @@
 "how limited-time sales make shoppers buy in a hurry",
 "how to find good sneakers at a low price",
 "how stores decide how long a sale will last"
+],
+"choiceReasons": [
+"준호가 말한 ‘더 비싼 가격(higher price)’을 이용한 함정이다. 세일이 끝난 뒤 가격을 올리는 이유는 다루지 않는다.",
+"글쓴이는 세일에 휘둘려 서두르지 말라고 할 뿐, 세일 상품을 절대 사지 말라고 하지는 않는다. 지나친 일반화다.",
+"글쓴이는 이것이 헝거 마케팅 전략에 넘어간 것이라고 말한다. 한정된 시간에만 살 수 있으면 사람들이 그 제품을 ‘갈망’하게 되고, 곧 비슷한 세일이 또 있으니 서두를 필요가 없다는 것이다. 따라서 주제는 ③ ‘한정 기간 세일이 어떻게 소비자를 서둘러 사게 만드는가’이다.",
+"싸게 사는 방법은 글에 없다.",
+"세일 기간을 정하는 방식은 글에 없다."
 ]
 },
 {
@@ -1213,6 +1234,13 @@
 "Buy a popular product when you shop for others.",
 "Compare several products before you buy one.",
 "Trust the salesperson’s advice when you choose a gift."
+],
+"choiceReasons": [
+"소미에게 이미 예산(30달러)이 있었다. 글쓴이가 문제 삼는 것은 예산을 세우지 않은 것이 아니라 처음 본 가격에 휘둘린 것이다.",
+"처음 받은 정보가 ‘닻’이 되어 구매 결정에 영향을 주는 앵커링 효과다. 글쓴이는 마지막 문장에서 처음 주어진 정보에만 의존하지 말라고 조언한다. 따라서 요지는 ② ‘처음 본 가격이 결정을 좌우하게 하지 마라’이다.",
+"판매원의 말(This is also popular.)을 이용한 함정이다.",
+"소미는 이미 두 제품을 비교했고, 그 비교 때문에 오히려 판단이 흐려졌다. 글의 조언과 다르다.",
+"글쓴이는 판매원의 제시 방식에 넘어가지 말라고 하므로 오히려 반대되는 내용이다."
 ]
 },
 {
@@ -1333,6 +1361,13 @@
 "Halla and Olle had lived in an aquarium for about ten years before they went back to the sea. (F)",
 "Inho taught Halla and Olle the skills they need to survive in the wild. (F)",
 "Not all the members of Dolphin Lovers attended the ceremony for Halla and Olle. (F)"
+],
+"choiceReasons": [
+"이 보기는 JAN 5의 'I searched the Internet and found an NGO, Dolphin Lovers.'와 일치하므로 T가 맞다.",
+"이 보기는 JAN 20에서 청소가 쉽지 않았지만 즐거웠다고 했으므로 내용이 반대이고, F가 맞다.",
+"이 보기는 본문과 일치하므로 T로 표시해야 하는데 F로 되어 있어 알맞지 않다.",
+"이 보기는 FEB 14에서 인호가 수업 중에 심부름만 했다(I just ran some errands)고 했으므로 F가 맞다.",
+"이 보기는 APR 22에서 모든 회원이 참석했다(all the members of Dolphin Lovers were there)고 했으므로 F가 맞다."
 ]
 },
 {

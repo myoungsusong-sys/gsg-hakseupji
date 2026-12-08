@@ -475,6 +475,13 @@
 "keep",
 "slowly",
 "strongly"
+],
+"choiceReasons": [
+"전치사 from의 목적어이므로 동명사 looking이 옳다.",
+"명사 stretches를 뒤에서 꾸미는 to부정사이므로 옳다.",
+"명령문이므로 동사원형 keep이 옳다.",
+"동사 Move를 꾸미는 부사이므로 slowly가 옳다.",
+"부사 strongly는 목적격 보어로 쓸 수 없다. 따라서 정답은 ⑤이다."
 ]
 },
 {
@@ -919,6 +926,13 @@
 "A guinea pig needs a friend that can play with it.",
 "Swiss law say that one guinea pig is not enough.",
 "A person who keep a dog must walk it every day."
+],
+"choiceReasons": [
+"주격 관계대명사 who의 선행사 a friend가 단수이므로 talk → talks.",
+"선행사 People이 복수이므로 has → have.",
+"관계대명사 that의 선행사는 a friend이고, 관계절의 동사는 조동사 can 뒤에 동사원형 play가 왔으므로 올바르다. 주절 주어 A guinea pig도 3인칭 단수라 needs가 맞다.",
+"주어 Swiss law가 3인칭 단수이므로 say → says.",
+"선행사 A person이 단수이므로 keep → keeps."
 ]
 },
 {
@@ -939,6 +953,13 @@
 "ⓒ need know how act → need to know what to act",
 "ⓓ Here is → Here are",
 "ⓔ help → helps"
+],
+"choiceReasons": [
+"주어 Every country는 단수이므로 has.",
+"주격 관계대명사 that의 선행사 rules가 복수이므로 don't allow.",
+"need 뒤에는 to부정사가 오므로 need to know로 고친 것은 맞다. 하지만 '어떻게 행동해야 할지'는 how to act로 써야 한다. act는 목적어를 취하지 않는 자동사여서 목적어 역할을 하는 의문사 what과 함께 what to act로 쓸 수 없다.",
+"Here is/are 뒤의 주어 several interesting rules가 복수이므로 Here are.",
+"동명사구 주어 Understanding these rules는 단수 취급하므로 helps."
 ]
 },
 {

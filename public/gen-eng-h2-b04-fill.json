@@ -447,6 +447,13 @@
 "Rothenburg is named for its position overlooked the Tauber River.",
 "Visitors can immerse themselves in Rothenburg's atmosphere by strolling among its colorful houses.",
 "The town boasts medieval architecture that make its atmosphere romantic."
+],
+"choiceReasons": [
+"도로는 건설되는 대상이므로 수동태 was built가 되어야 한다(build → built).",
+"주절의 주어 the road는 파괴된 대상이므로 완료 분사구문도 수동형인 Having been destroyed가 되어야 한다.",
+"position이 강을 '내려다보는' 능동 관계이므로 현재분사 overlooking이 되어야 한다.",
+"「immerse oneself in」의 형태가 바르고, 주어 Visitors에 맞게 themselves를 썼으며, 전치사 by 뒤에 동명사 strolling이 왔다. 따라서 정답은 ④이다.",
+"관계대명사 that의 선행사 medieval architecture는 단수이므로 make → makes가 되어야 한다."
 ]
 },
 {
@@ -467,6 +474,13 @@
 "Rothenburg, which overlooks the Tauber River, boasts medieval architecture.",
 "The ornaments which is sold at the Christmas market are adorable.",
 "Visitors whom want to experience Rothenburg can stroll among its colorful houses."
+],
+"choiceReasons": [
+"관계대명사 that은 계속적 용법(콤마 뒤)에 쓸 수 없으므로 which로 고쳐야 한다.",
+"도로는 사용되는 대상이므로 관계사절에 수동태가 필요하다(which was originally used).",
+"which가 Rothenburg를 선행사로 하는 계속적 용법의 주격 관계대명사로 바르게 쓰였고, 선행사가 단수이므로 overlooks도 맞다. 따라서 정답은 ③이다.",
+"선행사 The ornaments가 복수이므로 is → are가 되어야 한다.",
+"관계사절에서 주어 역할을 하므로 목적격 whom이 아니라 주격 who가 되어야 한다."
 ]
 },
 {
@@ -2009,7 +2023,15 @@
 "③ which lay",
 "④ whom Shackleton had placed",
 "⑤ hoped for his safe return"
-]
+],
+"choiceReasons": [
+"be unlikely to부정사 뒤에서 발견되는 수동 관계를 표현하므로 to be found가 옳다.",
+"도움을 구하려는 목적을 나타내므로 to look for help가 적절하다.",
+"쉼표 뒤에서 South Georgia Island를 부연 설명하는 계속적 용법의 주격 관계대명사 which가 옳다.",
+"Frank Wild를 선행사로 하고 placed의 목적어 역할을 하는 관계대명사 whom도 적절하다.",
+"keep은 'keep + 목적어 + 현재분사'의 구조로 사용되어 목적어가 어떤 동작이나 상태를 지속하도록 한다. 따라서 kept the men hoped를 kept the men hoping으로 고쳐야 한다. 따라서 정답은 ⑤이다."
+],
+"keyTerm": "keep + 목적어 + 현재분사"
 },
 {
 "id": "fill-f934c310e8",
@@ -2617,7 +2639,15 @@
 "Turing developed the imitation game before introducing the idea of computer memory.",
 "Turing's research paper focused on whether humans could imitate machines.",
 "Turing's imitation game was later replaced by a separate test bearing his name."
-]
+],
+"choiceReasons": [
+"논문은 1956년이 아니라 1950년에 발표되었다.",
+"첫 문장의 'Often considered the father of modern computer science'에서 튜링이 현대 컴퓨터 과학의 선구자로 널리 평가받음을 알 수 있으므로 정답은 ②이다.",
+"컴퓨터 메모리 개념과 모방 게임의 개발 순서를 반대로 서술하였다.",
+"논문에서 제기한 질문은 인간이 기계를 모방할 수 있는지가 아니라 기계가 생각할 수 있는지였다.",
+"모방 게임은 튜링 테스트라는 이름으로도 알려졌으므로 별개의 테스트로 대체되었다는 설명은 틀리다."
+],
+"keyTerm": "Often considered the father of modern computer science"
 },
 {
 "id": "fill-b5015ecc61",
@@ -2637,6 +2667,13 @@
 "ELIZA generated responses through pre-programmed patterns.",
 "ELIZA was considered by its developer to have a genuine understanding of human language.",
 "ELIZA gave some users the impression that it understood their messages."
+],
+"choiceReasons": [
+"개발자는 MIT 교수 Joseph Weizenbaum이며 개발 시기는 1964~1967년이다.",
+"ELIZA는 심리 치료사의 역할을 수행하였다.",
+"패턴 매칭 기술을 활용해 미리 프로그램된 응답을 제공하였다.",
+"Weizenbaum은 ELIZA가 인간의 언어를 진정으로 이해하지 못하고 미리 작성된 패턴을 따를 뿐이라고 주장하였다. 따라서 개발자가 ELIZA의 진정한 언어 이해 능력을 인정했다는 ④는 본문과 일치하지 않는다.",
+"사용자들은 ELIZA가 자신의 말을 이해하는 상대인 것처럼 느꼈다."
 ]
 },
 {
@@ -2657,7 +2694,15 @@
 "The images supplied to the network were collected from online videos.",
 "The engineers provided the network with instructions for classifying the images.",
 "The network detected several visual categories after three days of processing."
-]
+],
+"choiceReasons": [
+"연구팀은 2011년에 설립되어 대규모 신경망을 개발하였다.",
+"신경망에는 16,000개의 프로세서가 연결되었다.",
+"입력 이미지는 온라인 동영상에서 수집되었다.",
+"본문의 'The engineers did not instruct the network to classify the images'에서 연구진이 이미지 분류 방법을 직접 지시하지 않았음을 알 수 있다. 따라서 지시를 제공했다고 서술한 ④가 일치하지 않는다.",
+"3일간의 데이터 처리 후 사람의 얼굴, 사람의 몸, 고양이를 탐지할 수 있었다."
+],
+"keyTerm": "The engineers did not instruct the network to classify the images"
 },
 {
 "id": "fill-c79b9b42ba",
@@ -2677,6 +2722,13 @@
 "Search engines evaluate the factual accuracy of information before learning from user clicks.",
 "A video unrelated to a search topic may still be treated as relevant if many users click on it.",
 "The apparent credibility of online information does not necessarily guarantee its validity."
+],
+"choiceReasons": [
+"정보가 신뢰할 수 없더라도 눈길을 끄는 검색 결과가 선택될 수 있다.",
+"이용자의 클릭 행동은 검색 엔진의 관련성 판단에 영향을 미친다.",
+"이 글의 핵심은 검색 엔진과 소셜 미디어 플랫폼이 정보의 사실적 정확성보다 이용자의 과거 클릭 행동을 바탕으로 학습한다는 것이다. 따라서 검색 엔진이 클릭 행동으로부터 학습하기 전에 정보의 사실적 정확성을 평가한다고 서술한 ③은 본문의 설명과 일치하지 않는다.",
+"피아노 조율과 무관한 고양이 영상도 많은 클릭을 받으면 관련 있는 결과로 학습될 수 있다.",
+"온라인 정보가 타당해 보인다는 사실만으로 실제 타당성이 보장되지는 않는다."
 ]
 },
 {
@@ -2697,7 +2749,15 @@
 "What condition had to be met for the computer to pass the imitation game?",
 "What specific criteria were used to determine the duration of each imitation game?",
 "What kinds of respondents participated in the imitation game?"
-]
+],
+"choiceReasons": [
+"참가자는 어느 응답이 컴퓨터에서 나왔고 어느 응답이 인간에게서 나왔는지를 판별해야 했다.",
+"의사소통은 타이핑을 통해 이루어졌다.",
+"참가자가 컴퓨터와 인간의 응답을 구별하지 못하면 컴퓨터가 시험을 통과한 것으로 간주되었다.",
+"본문에서는 참가자가 두 응답자와 'a set period of time' 동안 타이핑으로 상호작용한다고 설명하지만, 그 시간을 어떤 구체적 기준으로 결정하는지는 밝히지 않았다. 따라서 ④는 답할 수 없는 질문이다.",
+"두 응답자는 컴퓨터와 인간이었다."
+],
+"keyTerm": "a set period of time"
 },
 {
 "id": "fill-3a31890ef1",

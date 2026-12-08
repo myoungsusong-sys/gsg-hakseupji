@@ -1499,6 +1499,13 @@
 "The writer could not choose a seat when going alone.",
 "The writer chose a movie that had interested the writer for a while.",
 "The writer watched a science fiction movie alone for the first time."
+],
+"choiceReasons": [
+"글쓴이는 평소 친구나 가족과 함께 영화관에 갔고, 혼자 간 것은 이번이 처음이다.",
+"친구나 가족이 좋아한 장르는 액션과 공상 과학 영화이다.",
+"혼자 갔을 때는 영화와 좌석을 모두 자유롭게 고를 수 있었다.",
+"글쓴이는 오래전부터 흥미롭게 여기던 역사 드라마를 골랐다(a historical drama that had seemed interesting for some time). 따라서 ④가 일치한다.",
+"혼자 처음 보러 간 영화는 역사 드라마이다."
 ]
 },
 {
@@ -1539,6 +1546,13 @@
 "The cousin agreed to take the beginner course with the writer.",
 "The writer hoped to overcome the fear by going into deep water.",
 "The writer wanted to become popular online like the cousin."
+],
+"choiceReasons": [
+"사촌에게 무언가를 증명하려 했다는 내용은 없다.",
+"물에 대한 두려움과 얕은 물이라는 환경이 이렇게 연결되므로 ②가 가장 적절하다.",
+"사촌이 함께 수업을 듣기로 했다는 내용은 없다.",
+"글쓴이가 끌린 것은 깊은 물이 아니라 얕은 물이었다.",
+"온라인에서 인기를 얻고 싶었다는 내용은 없다."
 ]
 },
 {
@@ -1579,6 +1593,13 @@
 "How many countries' foods did one student try?",
 "What did the class learn from trying unfamiliar things?",
 "What did the students discuss doing in the future?"
+],
+"choiceReasons": [
+"각자 한 일을 공유했다(shared what they had done).",
+"창작 글쓰기 동아리(a creative writing club)에 가입했다.",
+"본문에는 한 학생이 '여러 나라(several countries)'의 음식을 먹어 보았다는 내용만 있고, 정확히 몇 개 나라인지는 나오지 않는다. 따라서 답을 알 수 없는 질문은 ③이다.",
+"삶을 바라보는 새로운 시각(new ways of looking at life)을 얻을 수 있음을 배웠다.",
+"앞으로 더 많은 도전을 하는 것(taking on additional challenges)을 논의했다."
 ]
 },
 {
@@ -1805,6 +1826,13 @@
 "ⓒ",
 "ⓓ",
 "ⓔ"
+],
+"choiceReasons": [
+"밀레니엄 가뭄(drought) 시기를 말하므로 적절하다.",
+"가뭄 때문에 나무의 40%가 건강이 '나빠지는(declining)' 상태였으므로 적절하다.",
+"많은 나무가 죽어 가고 있었으므로 나무의 전체 수는 '증가하는(increasing)' 것이 아니라 '감소하는(decreasing)' 것이 맞다. 그래서 적절하지 않다. 따라서 정답은 ③이다.",
+"나무의 건강이 나빠지고 수가 줄어든 결과(As a result) 도시의 수관 피복(canopy cover)이 '줄어든(decreased)' 것이므로 적절하다.",
+"나무가 드리우던 그늘이 줄어 도시의 기온이 '올라간(raised)' 것이므로 적절하다."
 ]
 },
 {
@@ -2429,6 +2457,13 @@
 "Screen readers can detect this alt text and reads it aloud.",
 "Captions are text versions of the audio what appear in a video.",
 "They may provide captions that can help users accessing this information."
+],
+"choiceReasons": [
+"이 보기는 주어가 복수 systems이므로 is→are.",
+"이 보기는 단수 주어 Alt text에 is가 호응하고 어법상 오류가 없다.",
+"이 보기는 조동사 can에 detect와 병렬이므로 reads→read.",
+"이 보기는 선행사 the audio가 있으므로 관계대명사 what→that.",
+"이 보기는 help+목적어 뒤에 동사원형(또는 to부정사)이 와야 하므로 accessing→access(to access)."
 ]
 },
 {
@@ -2707,6 +2742,13 @@
 "The polluted soil was completely removed before construction began.",
 "The architects adapted their design to the difficult condition of the land.",
 "The wooden walkways were built to prevent visitors from entering the boats."
+],
+"choiceReasons": [
+"기초를 놓지 못하자 배를 활용하는 방식(Instead)으로 프로젝트를 이어 갔으므로 포기한 것이 아닙니다.",
+"배는 작업실, 회의 공간, 문화 시설, 카페로 개조되었습니다.",
+"특수 식물을 길러 흙을 정화하도록 했으므로, 흙을 미리 완전히 걷어 낸 것이 아닙니다.",
+"땅의 제약에 맞추어 설계 방식을 바꾼 것이므로 ④를 추론할 수 있습니다. 오염된 진흙땅에는 일반적인 기초를 놓을 수 없었기 때문에(could not place ordinary foundations), 건축가들은 쓰지 않는 배를 사서 작업실·회의 공간·문화 시설·카페로 바꾸었습니다. 따라서 정답은 ④입니다.",
+"나무 보도는 배와 배 사이에 놓였을 뿐이며, 출입을 막으려는 목적이라는 근거가 없습니다."
 ]
 },
 {
@@ -2747,6 +2789,13 @@
 "Both projects turned practical limitations into opportunities by reusing what already existed.",
 "Wallisblok reflected the residents’ ideas, while De Ceuvel ignored the condition of its ground.",
 "De Ceuvel introduced eco-friendly systems, while Wallisblok was replaced with a new structure."
+],
+"choiceReasons": [
+"Wallisblok은 정부가 아니라 구매자가 직접 수리해야 했고, De Ceuvel에서 정부가 비용을 댔다는 내용은 없습니다.",
+"Wallisblok 주민은 집을 샀지만, De Ceuvel은 제한된 기간(for a limited period)만 사용 허가를 받았으므로 두 사례 모두에 해당하지 않습니다.",
+"두 사례 모두 현실적 제약을 기존 자원의 창의적 재활용으로 극복했으므로 ③이 가장 적절합니다. De Ceuvel에서는 오염된 지반에 일반 기초를 놓을 수 없자 낡은 배를 작업·문화 공간으로 재활용했습니다. 따라서 정답은 ③입니다.",
+"앞부분(Wallisblok에 주민들의 아이디어가 반영됨)은 맞지만, De Ceuvel은 지반 상태 때문에 배를 활용했으므로 지반 상태를 무시한 것이 아닙니다.",
+"앞부분(De Ceuvel의 친환경 시스템 도입)은 맞지만, Wallisblok은 새 건물로 대체되지 않고 기존 건물이 개조되었습니다."
 ]
 },
 {
@@ -3335,6 +3384,13 @@
 "③",
 "④",
 "⑤"
+],
+"choiceReasons": [
+"접속사 while 뒤에서 주어와 be동사가 생략된 형태로, 현재분사 doing이 알맞다.",
+"'try+to부정사'는 '~하려고 노력하다'라는 뜻으로, 두려움을 극복하려고 애쓴다는 문맥에 맞다.",
+"현재분사 surfing이 뒤에서 my cousin을 꾸며 '실내 수영장에서 서핑하는 사촌'이라는 뜻을 나타낸다.",
+"that은 the fact의 내용을 설명하는 동격의 접속사로, 뒤에 완전한 절이 온다.",
+"manage는 to부정사를 목적어로 취해 '간신히 ~해내다'라는 뜻을 나타내므로 ⑤ surfing은 to surf로 고쳐야 한다."
 ]
 },
 {
@@ -3543,6 +3599,13 @@
 "The Urban Forest Visual shows only the trees in the city's parks.",
 "The Urban Forest Visual uses colors to show each tree's health condition.",
 "The Urban Forest Visual shows the location of only the oldest trees."
+],
+"choiceReasons": [
+"'20년 동안 총 3,000그루'가 아니라 '매년 3,000그루 이상'이다.",
+"본문에서 이 계획은 앞으로 20년 동안 '매년(every year)' 3,000그루 '이상(more than)'을 심는 것을 목표로 했다. 따라서 over 3,000 trees a year for two decades로 바꿔 쓴 ②가 일치한다.",
+"지도는 공원뿐 아니라 도로변(along its roads)의 나무 위치도 보여 준다.",
+"색과 기호로 나타내는 것은 나무의 나이(age)와 속(genus)이고, 건강 상태는 나타내지 않는다.",
+"지도는 가장 오래된 나무만이 아니라 모든 나무(every single tree)의 위치를 보여 준다."
 ]
 },
 {
@@ -3563,6 +3626,13 @@
 "Why is the loss of canopy cover a major threat to urban environments?",
 "How many trees did Melbourne plant to replace the ones it had lost?",
 "What risk can higher temperatures in cities increase for residents?"
+],
+"choiceReasons": [
+"가뭄은 1990년대 후반부터 2010년까지 이어졌으므로 2010년에 끝났다.",
+"가뭄이 끝났을 때 멜버른의 나무 77,000그루 중 40퍼센트가 건강이 나빠지는 상태였다.",
+"수관(canopy) 손실은 기온을 높이기 때문에 도시 환경에 큰 위협이 된다.",
+"잃은 나무를 대신하려고 몇 그루를 심었는지는 이 글에 나오지 않는다(식재 목표는 이 글 뒤에 이어지는 부분에 나온다). 따라서 답할 수 없는 질문은 ④이다.",
+"도시의 높은 기온은 주민들의 열탈진(heat exhaustion) 위험을 높인다."
 ]
 },
 {
@@ -3583,6 +3653,13 @@
 "The writer noticed some birds still looking for a place to nest in the tree.",
 "The writer wishes more people knew how important trees are to nature.",
 "Trees in Melbourne often receive emails similar to this one."
+],
+"choiceReasons": [
+"나무 옆을 지나갈 때마다 아름다운 잎이 글쓴이를 미소 짓게 한다.",
+"글쓴이는 나무가 만드는 산소에 고마워한다(appreciate the oxygen).",
+"새들이 아직 둥지 틀 곳을 찾고 있다는 ③은 글의 내용과 일치하지 않는다.",
+"글쓴이는 더 많은 사람이 나무가 환경에 얼마나 중요한지 깨닫기를 바란다.",
+"멜버른의 나무들은 이런 이메일을 늘(all the time) 받는다."
 ]
 },
 {
@@ -3943,6 +4020,13 @@
 "시 공무원들이 버려진 조선소의 오염된 땅을 직접 정화한 방법",
 "버려진 조선소를 창의적 작업 공간으로 바꾼 건축가들의 설계",
 "지속 가능한 개발이 도시의 산업 구조 변화에 미친 영향"
+],
+"choiceReasons": [
+"첫 단락의 배경 설명만 키운 오답이다.",
+"조선소와 공장이 사라진 뒤 지역이 버려지고 오염되자, 시는 이 지역을 개선하려고 De Ceuvel을 사들였다. 그러나 활용 방법을 몰라 시민들에게 (1) 땅을 정화해 지속 가능한 개발지로 만들고 (2) 창의적 작업 공간으로 바꾸는 계획을 요청했다. 따라서 주제는 ②이다.",
+"시 공무원들은 활용 방법을 몰라 시민들에게 도움을 청했다(turned to the public for help). 직접 정화했다는 말은 본문과 맞지 않는다.",
+"계획이 갖춰야 할 조건만 제시되었을 뿐, 실제 설계와 변화는 이 글에 나오지 않는다.",
+"지속 가능한 개발은 계획의 조건 중 하나로만 언급되고, 산업 구조에 미친 영향은 다루지 않는다."
 ]
 },
 {
@@ -4303,6 +4387,13 @@
 "How have the grandmothers gained the trust of local people?",
 "What personal qualities help the grandmothers support others?",
 "How has the number of trained grandmothers changed over time?"
+],
+"choiceReasons": [
+"이 보기는 할머니들이 자원봉사 상담자로 활동한다는 내용에서 답할 수 있다.",
+"이 보기는 지역 주민과의 강한 유대 관계, 경청 능력, 공감 능력 등에서 답을 찾을 수 있다.",
+"반면 ③은 할머니들이 지역 주민의 신뢰를 얻은 구체적인 과정이나 방법을 묻는다. 지문에는 사람들이 할머니들에게 의지할 수 있다는 사실만 제시되어 있고, 신뢰를 형성한 과정은 설명되어 있지 않다. 따라서 정답은 ③이다.",
+"이 보기는 경청 능력과 타인의 감정을 이해하는 능력 등으로 답할 수 있다.",
+"이 보기는 훈련받은 여성의 수가 크게 증가했다는 내용에서 확인할 수 있다."
 ]
 },
 {
@@ -4343,6 +4434,13 @@
 "The advice explains that people may mistake thirst for hunger.",
 "The advice recommends skipping meals during the day to reduce snacking.",
 "The boy expresses his intention to follow the advice he has found."
+],
+"choiceReasons": [
+"이 보기는 셔츠가 꽉 끼게 된 원인을 간식 습관에서 찾는 소년의 생각과 일치한다.",
+"이 보기는 소년과 소녀가 온라인에서 조언을 검색했다는 내용에 해당한다.",
+"이 보기는 갈증을 배고픔으로 착각할 수 있다는 설명과 일치한다.",
+"지문은 낮 동안 식사를 거르면 밤에 배고픔이 더 심해질 수 있다고 설명한다. 따라서 낮 식사를 거르는 것을 간식 섭취를 줄이는 방법으로 권장한다는 ④는 지문의 내용과 일치하지 않는다.",
+"이 보기는 소년이 조언을 실천하겠다고 말한 내용과 일치한다."
 ]
 },
 {

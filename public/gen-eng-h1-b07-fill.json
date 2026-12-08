@@ -97,6 +97,13 @@
 "③ 검은 머리의 남성이 방문하면 불운이 찾아온다.",
 "④ 하늘의 문은 이 기간에 완전히 닫힌다.",
 "⑤ 죽은 사람과 관련된 물건은 모두 버려야 한다."
+],
+"choiceReasons": [
+"멕시코 사람들은 이 기간에 하늘의 문이 열려 죽은 사람의 영혼이 산 사람들의 세계로 돌아올 수 있다고 믿는다. 따라서 ①이 정답이다.",
+"이동 방향이 반대이다.",
+"검은 머리 남성 방문객과 관련된 믿음은 Hogmanay의 것이고, 그나마도 행운을 가져온다는 내용이다.",
+"문은 닫히는 것이 아니라 열린다.",
+"사람들은 고인의 사진 등 물건을 오히려 놓아 둔다."
 ]
 },
 {
@@ -217,7 +224,15 @@
 "③ 서연: Naadam은 전통적인 운동 경기를, Hogmanay는 이웃 방문 풍습을 포함해.",
 "④ 지우: Día de los Muertos에서는 고인을 잊기 위해 사진을 치워.",
 "⑤ 현우: Hogmanay의 기원은 북유럽이라고 확실하게 밝혀졌어."
-]
+],
+"choiceReasons": [
+"운동 경기가 중심인 축제는 Naadam뿐이다.",
+"새해맞이 축제는 Hogmanay뿐이고, Día de los Muertos는 고인을 기리는 축제이다.",
+"Naadam에서는 예로부터 이어진 운동 경기가 열리고, Hogmanay에는 이웃을 방문하는 'first footing' 풍습이 있으므로 ③이 적절하다.",
+"사람들은 고인을 기억하기 위해 사진을 놓아 둔다.",
+"북유럽 기원설은 일부 사람들의 믿음일 뿐이며, 기원은 분명하지 않다."
+],
+"keyTerm": "first footing"
 },
 {
 "id": "fill-c3dd35b361",
@@ -365,7 +380,15 @@
 "Naengmyeon was a summer dish that enjoyed in the royal court by the kings.",
 "While enjoying the moon, King Sunjo ordered his soldiers to buy naengmyeon.",
 "Naengmyeon appears to have gaining popularity among noblemen at that time."
-]
+],
+"choiceReasons": [
+"어법상 옳지만, 황윤석은 혼자(by himself)가 아니라 동료들과 함께(with his colleagues) 주문했으므로 내용이 틀리다.",
+"어법상 옳지만, 과거 시험 '다음 날(after)'에 주문했으므로 before는 내용이 틀리다.",
+"냉면은 궁중에서 '즐겨진' 음식이므로 관계절은 수동태 that was enjoyed가 되어야 한다. 능동형 that enjoyed는 어법상 틀리다.",
+"이유원의 책에 따르면 순조는 달구경을 하다가 군사들에게 냉면을 사 오라고 명령했으므로 내용이 일치한다. 'order+목적어+to부정사' 구문과, 주절의 주어(King Sunjo)가 같아 'While (he was) enjoying'으로 줄여 쓴 형태도 어법상 옳다.",
+"'~했던 것으로 보인다'는 appear 뒤에 완료부정사 to have p.p.를 써서 appears to have gained로 나타내야 한다. to have gaining은 어법상 틀리다."
+],
+"keyTerm": "order+목적어+to부정사"
 },
 {
 "id": "fill-886f90c760",
@@ -1849,6 +1872,13 @@
 "③",
 "④",
 "⑤"
+],
+"choiceReasons": [
+"사진은 '찍히는' 대상이므로 photos를 뒤에서 꾸미는 과거분사 taken은 알맞다.",
+"선행사 a picture of the black bear를 받고, 관계절에서 post의 목적어 역할을 하는 목적격 관계대명사 that은 알맞다.",
+"felt는 감각동사이므로 뒤에 주어의 상태를 나타내는 형용사 보어가 와야 한다. 부사 fortunately를 형용사 fortunate로 고쳐야 한다. 따라서 정답은 ③이다.",
+"obstacles를 꾸미는 형용사적 용법의 to부정사 to overcome은 알맞다.",
+"주어의 중심 명사는 단수 the courage이고 she carried with her는 이를 꾸미는 관계절이므로, 단수 동사 was는 알맞다."
 ]
 },
 {
@@ -2139,6 +2169,13 @@
 "The two sides of Korean bills have no connection.",
 "Yi I’s mother appears on the front of the bill.",
 "The man explains who painted the artwork on the back."
+],
+"choiceReasons": [
+"뒷면 그림은 이이가 아니라 그의 어머니가 그렸다.",
+"여자는 지폐에 그려진 집이 이이가 어린 시절을 보낸 곳이라고 말하므로 ②가 일치한다.",
+"남자는 지폐 양면의 이미지가 서로 연결되어 있다고 했다.",
+"앞면에 나오는 인물은 이이이다.",
+"뒷면 그림을 누가 그렸는지 설명한 사람은 남자가 아니라 여자이다."
 ]
 },
 {
@@ -2159,6 +2196,13 @@
 "What can the dots in his work remind viewers of?",
 "Whom did he think about while painting the dots?",
 "In which year did he move to New York?"
+],
+"choiceReasons": [
+"고향 신안을 떠올렸다.",
+"여러 색조의 파란색을 사용했다.",
+"점들은 하늘이나 바다를 연상시킨다.",
+"고향에 있는 사랑하는 사람들을 떠올리며 점을 그렸다.",
+"글에는 그가 파리와 뉴욕에 살았다는 사실만 나오고, 뉴욕으로 이주한 연도는 나오지 않는다. 따라서 ⑤에는 답할 수 없다."
 ]
 },
 {
@@ -2179,6 +2223,13 @@
 "The Sunflowers series contains widely recognized works.",
 "A medical explanation has been suggested for his preference for yellow.",
 "The other colors in his paintings weaken the feeling of joy."
+],
+"choiceReasons": [
+"아를은 밝은 햇빛으로 가득했다.",
+"반 고흐는 그곳에서 느낀 에너지와 행복을 선명한 노란색으로 표현했다.",
+"「해바라기」 연작에는 잘 알려진 작품들이 있다.",
+"노란색에 대한 그의 강한 선호를 질병과 연관 짓는 사람들이 있다.",
+"마지막 문장에 따르면 파란색, 주황색 등 다른 색들의 조합은 기쁨의 느낌을 '강화한다(strengthen)'. 따라서 기쁨을 약화한다는 ⑤는 글의 내용과 일치하지 않는다."
 ]
 },
 {
@@ -3057,7 +3108,15 @@
 "Your map decides which gap you must fill next, so the choice is not yours.",
 "Even though each path differs, filling any gap still moves you toward your goal.",
 "Because you designed the map yourself, each dot and filled gap \"levels you up.\""
-]
+],
+"choiceReasons": [
+"필요한 기술, 훈련(교육), 성격 유형을 조사해 경로를 계획한다.",
+"성공한 사람과 이야기하거나 그들을 따라다니며 관찰(shadowing)하면 직업에 대해 배울 수 있다.",
+"글은 \"Deciding which gap to fill is up to you\"라고 했다. 즉 어느 빈틈을 채울지는 스스로 정한다. 따라서 지도가 정하고 선택권이 없다는 ③은 글과 반대된다. 따라서 답은 ③이다.",
+"경로마다 다르지만(\"Each path is unique\") 무엇을 선택하든 목표로 나아간다.",
+"스스로 지도를 만들었기 때문에 채우는 빈틈과 찍는 점 하나하나가 자신을 성장시킨다."
+],
+"keyTerm": "Deciding which gap to fill is up to you"
 },
 {
 "id": "fill-a00082c88a",
@@ -3077,6 +3136,13 @@
 "What should one study to become a veterinarian?",
 "How many years has the mother worked as a veterinarian?",
 "For what purpose is the son writing about a job?"
+],
+"choiceReasons": [
+"주로 개와 고양이를 치료하고 가끔 토끼도 치료한다.",
+"많은 주인이 그때 반려동물을 데려오기 때문에 보통 주말이 가장 바쁘다.",
+"생물학을 열심히 공부하고 수의학 학위를 받아야 한다.",
+"어머니가 수의사로 몇 년 동안 일했는지는 대화에 언급되지 않았다. 따라서 ④는 답할 수 없다. 따라서 답은 ④이다.",
+"학교 숙제(\"I have to write about a job for homework\")를 하기 위해서이다."
 ]
 },
 {
@@ -3331,6 +3397,13 @@
 "Water is expensive to transport it into space because of its weight and volume.",
 "Robots will be programmed to explore the surface and identify materials, and will be equipped for tasks such as drilling and collecting samples.",
 "No one knows for sure what will asteroid mining look like in the future."
+],
+"choiceReasons": [
+"틀림. neither A nor B는 'A도 B도 아닌'이라는 의미의 상관접속사 구문이다. 따라서 or를 nor로 고쳐야 한다.",
+"틀림. 소행성에 포함된 물은 간과된 대상이므로 완료부정사의 수동태가 필요하다. to have overlooked를 to have been overlooked로 고쳐야 한다.",
+"틀림. Water is expensive to transport into space에서 Water는 의미상 transport의 목적어에 해당한다. 따라서 transport 뒤의 it은 불필요하므로 삭제해야 한다. 이는 '주어 + be동사 + 형용사 + to부정사' 구조이다.",
+"옳음. will be programmed와 will be equipped가 and로 연결된 병렬 구조이다. to explore와 (to) identify 역시 병렬을 이루며, such as 뒤에는 drilling과 collecting이라는 동명사구가 연결되어 있다. 따라서 정답은 ④이다.",
+"틀림. what이 이끄는 간접의문문에서는 의문사 뒤에 평서문 어순이 와야 한다. what will asteroid mining look like를 what asteroid mining will look like로 고쳐야 한다."
 ]
 },
 {

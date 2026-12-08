@@ -1121,6 +1121,13 @@
 "ⓒ use → used",
 "ⓓ believe → believed",
 "ⓔ taking → to take"
+],
+"choiceReasons": [
+"ⓐ: 주어 Rebecca가 신이 난 감정을 느끼는 것이므로 과거분사 excited가 알맞다.",
+"ⓑ: 전치사 after 뒤에는 동명사가 오므로 watching이 알맞다.",
+"ⓒ: 전기는 '사용되는' 대상이므로 수동태 is used가 되도록 used로 고친다.",
+"ⓓ: 주어가 과거의 사람들이고 종속절도 과거형(kept)이므로 시제를 맞춰 believed로 고친다.",
+"Let's 뒤에는 동사원형이 오므로 ⓔ의 taking은 to take가 아니라 take로 고쳐야 한다. 따라서 적절하지 않은 수정은 ⑤이다."
 ]
 },
 {
@@ -1251,7 +1258,15 @@
 "Two men are trying to [bring each other to the ground]. (서로를 땅에 넘어뜨리다)",
 "People believed that changpo [kept bad luck away]. (불운을 가까이 간직했다)",
 "Interesting events are [taking place] here. (열리고 있다)"
-]
+],
+"choiceReasons": [
+"be powered by: ~에 의해 동력을 얻다(~로 움직이다)",
+"You can say that again.: 정말 그래, 전적으로 동의해.",
+"bring ~ to the ground: ~을 땅에 넘어뜨리다.",
+"keep A away는 'A가 가까이 오지 못하게 하다, A를 물리치다'라는 뜻이다. 따라서 ④의 kept bad luck away는 '불운을 물리쳤다'로 해석해야 한다.",
+"take place: 열리다, 개최되다."
+],
+"keyTerm": "A가 가까이 오지 못하게 하다, A를 물리치다"
 },
 {
 "id": "fill-5cbd96409b",
@@ -1271,7 +1286,15 @@
 "창포물은 우리의 머리카락을 윤기 나게 할 것이다.－Changpo water will make our hair shiny.",
 "사람들은 벼를 심은 후에 풍년을 기원했다.－People wished for a good harvest before they planted rice.",
 "흥미로운 행사들이 이곳에서 열리고 있다.－Interesting events will take place here."
-]
+],
+"choiceReasons": [
+"'~을 따라'는 along이다. across는 '~을 가로질러'라는 뜻이다.",
+"spicy는 '매운'이라는 뜻이다. '쫄깃하고 맛있다'는 chewy and delicious이다.",
+"'make＋목적어＋형용사'는 '목적어를 …하게 만들다'라는 뜻이므로 두 문장의 의미가 일치한다.",
+"'심은 후에'는 after they planted이다. before는 '~ 전에'라는 뜻이다.",
+"'열리고 있다'는 진행형 are taking place이다. will take place는 '열릴 것이다'라는 뜻이다."
+],
+"keyTerm": "make＋목적어＋형용사"
 },
 {
 "id": "fill-b6f1b18567",
@@ -1291,6 +1314,13 @@
 "I'm excited to try sundubu ice cream.＝I can't wait to try sundubu ice cream.",
 "Interesting events are taking place here.＝Interesting events are happening here.",
 "The rail runs along the beach.＝The rail runs across the beach."
+],
+"choiceReasons": [
+"수동태와 능동태의 전환으로 의미가 같다.",
+"You can say that again.은 '네 말에 전적으로 동의해'라는 뜻이다. '다시 말해 달라'는 뜻이 아니다.",
+"be excited to와 can't wait to는 모두 '~하기를 몹시 기대하다'라는 뜻이다.",
+"take place와 happen은 모두 '일어나다, 열리다'라는 뜻이다.",
+"along은 '~을 따라', across는 '~을 가로질러'라는 뜻이므로 두 문장의 의미가 다르다."
 ]
 },
 {

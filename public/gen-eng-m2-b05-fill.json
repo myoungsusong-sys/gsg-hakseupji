@@ -119,6 +119,13 @@
 "Here is some tips to have a good conversation.",
 "Actively listen and make eye contact with the speaker.",
 "Small talk can lead to another fun topics."
+],
+"choiceReasons": [
+"have trouble 뒤에는 동명사가 오므로 to start를 starting으로 고쳐야 한다.",
+"동명사 주어는 단수 취급하므로 are를 is로 고쳐야 한다.",
+"뒤의 주어 some tips가 복수이므로 is를 are로 고쳐야 한다.",
+"부사 Actively가 동사 listen을 꾸미고, 동사원형으로 시작하는 명령문이므로 어법상 옳다.",
+"another는 단수 명사 앞에만 쓰므로 복수 명사 topics 앞에서는 other로 고쳐야 한다."
 ]
 },
 {
@@ -469,7 +476,15 @@
 "His favorite activity is Funny Socks Day.",
 "He does not like wearing animal socks.",
 "He thinks there are too few class activities."
-]
+],
+"choiceReasons": [
+"학급 달력은 Ms. Kwon의 것이다.",
+"Jake는 ‘Manito’가 새 학급 친구들과 더 가까워지는 데 도움이 될 수 있어서 가장 기대된다고 말하므로 ②가 알맞다.",
+"Funny Socks Day를 가장 좋아하는 사람은 Hana이다.",
+"Jake가 먼저 그날 귀여운 동물 양말을 함께 신자고 제안한다.",
+"활동이 많다는 Hana의 말에 Jake는 “Yes.”라고 동의한다."
+],
+"keyTerm": "Manito"
 },
 {
 "id": "fill-07c7965cb0",
@@ -489,6 +504,13 @@
 "Heeju wants to develop her coding skills.",
 "The Future Coders Club meets on Fridays.",
 "Heeju is worried about the first club meeting."
+],
+"choiceReasons": [
+"채소 기르기는 자신과 맞지 않는다(not for me)고 했다.",
+"컴퓨터를 잘 다룬다(good with computers)고 했다.",
+"Heeju는 코딩 실력을 향상하고 싶다(I’d like to improve my coding skills)고 말하므로 ③이 일치한다.",
+"동아리는 매주 수요일에 모인다.",
+"첫 모임을 몹시 기대하고 있다(looking forward to)."
 ]
 },
 {
@@ -509,6 +531,13 @@
 "How can we show that we are listening?",
 "What short responses can a listener use?",
 "Why is the weather the best subject to talk about?"
+],
+"choiceReasons": [
+"날씨나 취미로 대화를 시작할 수 있다.",
+"대화가 자연스럽게 다른 즐거운 주제로 옮겨 갈 수 있다.",
+"상대방을 바라보고 가끔 고개를 끄덕이며 짧게 반응한다.",
+"“Right”, “I see.” 같은 말을 쓸 수 있다.",
+"날씨는 대화 소재의 예로만 나올 뿐, 날씨가 가장 좋은 소재인 이유는 나오지 않는다. 따라서 답할 수 없는 질문은 ⑤이다."
 ]
 },
 {
@@ -549,6 +578,13 @@
 "내가 먼저 마음을 열면 상대방도 자기 이야기를 꺼낼 수 있다.",
 "개인적인 경험을 말하면 상대방은 반드시 자기 경험을 말하게 된다.",
 "의미 있는 대화를 하려면 자신의 약점은 말하지 않는 것이 좋다."
+],
+"choiceReasons": [
+"먼저 이야기해야 하는 사람은 상대방이 아니라 ‘나’이다.",
+"어린 시절 경험과 최근 경험을 비교하는 내용은 없다.",
+"내가 먼저 마음을 열면(If you open up first) 상대방도 개인적인 경험을 나누기 시작할 수 있다고 했으므로 ③이 적절하다.",
+"may(~할 수도 있다)로 표현했으므로 ‘반드시’라고 단정할 수 없다.",
+"달리기를 잘하지 못했던 경험처럼 자신의 부족한 점도 나눠 보라고 했으므로 반대되는 내용이다."
 ]
 },
 {
@@ -695,6 +731,13 @@
 "He didn't tell me to speak loudly.",
 "He told me don't speak loudly.",
 "He told me not speaking loudly."
+],
+"choiceReasons": [
+"이 보기는 '큰 소리로 말하라고 말했다'로 뜻이 반대이다.",
+"to부정사를 부정할 때는 to 앞에 not을 붙여 「not to + 동사원형」으로 쓰므로 '말하지 말라고 말했다'는 told me not to speak가 되어 ②가 정답이다.",
+"이 보기는 '큰 소리로 말하라고 말하지 않았다'로 부정하는 대상이 다르다.",
+"이 보기는 목적어 뒤에 명령문 형태(don't speak)를 쓸 수 없다.",
+"이 보기는 to부정사 대신 동명사를 써서 틀렸다."
 ]
 },
 {
@@ -715,6 +758,13 @@
 "I have gone to London before.",
 "I was been to London before.",
 "I have been London before."
+],
+"choiceReasons": [
+"이 보기의 현재완료는 「have + 과거분사」이므로 went가 아니라 gone이나 been을 써야 한다.",
+"'~에 가 본 적이 있다'는 경험을 나타내므로 현재완료 「have been to + 장소」를 쓴다. 따라서 ②가 정답이다.",
+"have gone to는 '~에 가 버려서 지금 여기 없다'는 결과를 나타내므로 말하는 사람인 I와 함께 쓰면 어색하다.",
+"이 보기는 be동사 과거형 was 뒤에 been을 쓸 수 없다.",
+"이 보기는 장소 앞의 전치사 to가 빠졌다."
 ]
 },
 {
@@ -865,6 +915,13 @@
 "Easy Questions: The Key to Starting a Conversation",
 "Listen to Personal Stories Without Sharing Your Own",
 "Find a Shared Hobby Before You Start Talking"
+],
+"choiceReasons": [
+"글 전체의 제목은 이 두 단계를 모두 담아야 하므로 '간단한 시작에서 더 깊은 대화로'인 ①이 알맞다.",
+"이 보기의 어린 시절 이야기는 개인적 경험의 한 가지 예일 뿐이다.",
+"이 보기는 앞부분만 반영한 제목이다.",
+"이 보기는 자신의 이야기도 나누라는 내용과 반대된다.",
+"이 보기의 '공통 취미 찾기'는 글에 나오지 않는다."
 ]
 },
 {

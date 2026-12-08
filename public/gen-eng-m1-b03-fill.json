@@ -1083,6 +1083,13 @@
 "What did Vashti give the boy when he wanted to draw?",
 "What happened to the boy’s pencil while he was drawing?",
 "What did Vashti ask the boy to do after seeing his line?"
+],
+"choiceReasons": [
+"소년은 Vashti가 훌륭한 화가라고 생각했다.",
+"반면 ②의 경우 소년이 곧은 선조차 그리기 어렵다고 말했다는 사실만 제시되어 있을 뿐, 소년이 그림 그리기를 어렵게 생각하는 구체적인 이유는 설명되어 있지 않다. 이 네 질문의 답은 본문에서 확인할 수 있다. 따라서 정답은 ②이다.",
+"Vashti는 소년에게 종이를 주었다.",
+"소년이 그림을 그리는 동안 연필이 흔들렸다.",
+"Vashti는 소년의 선을 살펴본 뒤 작품에 이름을 쓰라고 했다."
 ]
 },
 {
@@ -1103,6 +1110,13 @@
 "Vashti decided not to make any more dots after seeing the framed picture. → F",
 "Vashti used a larger brush and larger paper when making larger dots. → T",
 "Vashti made a white dot by painting inside a round area of the paper. → T"
+],
+"choiceReasons": [
+"Vashti는 수업이 끝난 뒤에도 종이에 아무것도 그리지 못한 상태였으므로 T가 옳다.",
+"교사는 Vashti의 점을 살펴본 뒤 이름을 쓰라고 했으므로 T가 옳다.",
+"Vashti는 액자에 걸린 자신의 그림을 본 뒤 더 나은 점을 만들려고 했으므로 진술은 거짓이고 F 표시가 옳다.",
+"Vashti는 큰 점을 만들기 위해 더 큰 붓과 더 큰 종이를 모두 사용했으므로 T가 옳다.",
+"Vashti는 종이의 둥근 부분 안쪽을 칠한 것이 아니라 그 부분을 비워 두고 주변을 칠해 흰 점을 만들었다. 따라서 ⑤의 진술은 거짓이므로 F로 표시해야 한다."
 ]
 },
 {
@@ -1391,6 +1405,13 @@
 "③ More Than Just Looks ― Unusual fruits and vegetables can still be valuable.",
 "④ Small Fruits, Big Taste ― People should choose small fruits for better taste.",
 "⑤ The Value of Every Shape ― Farmers should grow more unusual fruits and vegetables."
+],
+"choiceReasons": [
+"이 보기는 제목은 적절하지만 요지의 always healthier가 근거 없는 일반화이다.",
+"이 보기는 특별한 시장이라는 배경과 관련이 있으나 모든 슈퍼마켓이 특이한 채소를 판매해야 한다는 주장은 본문에 없다.",
+"이 보기의 제목 More Than Just Looks는 겉모습 이상의 가치가 있다는 뜻으로 글 전체를 포괄하며, 요지 역시 외모가 특이한 과일과 채소도 가치가 있을 수 있다는 내용이므로 적절하다. 따라서 제목과 요지가 모두 적절한 것은 ③이다.",
+"이 보기는 키위의 특징만 강조하고 있으며, 작은 과일이 더 맛있다는 비교도 제시되지 않았다.",
+"이 보기는 제목은 적절하지만 농부들이 특이한 농산물을 더 많이 재배해야 한다는 내용이 없다."
 ]
 },
 {
@@ -1451,6 +1472,13 @@
 "③ ⓒ gives advice me → gives me advice",
 "④ ⓓ to chat → chat",
 "⑤ ⓔ spending → to spend"
+],
+"choiceReasons": [
+"올바른 수정이다.",
+"올바른 수정이다.",
+"올바른 수정이다.",
+"잘못된 수정이다. want는 목적어로 to부정사를 취하므로 spending을 to spend로 고쳐야 한다. 따라서 바르게 고치지 못한 것은 ④이다.",
+"올바른 수정이다."
 ]
 },
 {

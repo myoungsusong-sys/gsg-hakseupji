@@ -351,6 +351,13 @@
 "Getting enough sleep is important for your health.",
 "Imagine to keep every experience in your memory.",
 "Reading messages on your phone keep your brain active."
+],
+"choiceReasons": [
+"Let’s 뒤에는 동사원형이 오므로 talks를 talk로 고친다.",
+"homework는 셀 수 없는 명사이므로 many를 much로 고친다(so much homework that ~).",
+"동명사구 Getting enough sleep이 주어이고, 동명사구 주어는 단수로 취급하므로 단수 동사 is가 알맞다.",
+"imagine은 동명사를 목적어로 취하므로 to keep을 keeping으로 고친다.",
+"동명사구 주어 Reading messages on your phone은 단수이므로 keep을 keeps로 고친다."
 ]
 },
 {
@@ -419,7 +426,15 @@
 "Getting enough sleep help the body stay healthy. Imagine to keep every detail in your memory.",
 "A regular sleep schedule may prevents health problems. Trying to sleep more on weekends sometimes help.",
 "Here are a useful tip for deep sleep. You may have trouble to fall asleep after watching videos."
-]
+],
+"choiceReasons": [
+"'so+형용사+that' 구문이 올바르고, 주어 memories가 복수이며 지워지는 대상이므로 수동태 are cleared가 알맞다.",
+"such 뒤에는 '(a/an)+형용사+명사'가 오므로 형용사만 올 때는 so important로 고친다. 접속사 while 뒤 절에는 동사가 필요하므로 while we are sleeping으로 고친다.",
+"동명사구 주어는 단수이므로 help를 helps로, imagine은 동명사를 목적어로 취하므로 to keep을 keeping으로 고친다.",
+"조동사 뒤에는 동사원형이 오므로 may prevent로, 동명사구 주어는 단수이므로 help를 helps로 고친다.",
+"실제 주어 a useful tip이 단수이므로 Here is로, have trouble 뒤에는 동명사가 오므로 falling으로 고친다."
+],
+"keyTerm": "so+형용사+that"
 },
 {
 "id": "fill-e36d9042c5",
@@ -603,6 +618,13 @@
 "helping people learn to use kiosks",
 "various problems with digital kiosks",
 "different services at the community center"
+],
+"choiceReasons": [
+"글쓴이들은 키오스크 사용을 어려워하는 사람들을 돕기 위해(To help them) 주민센터에서 디지털 안내자로 봉사했다. [오답] ① 주문 단계는 봉사 활동을 설명하는 세부 내용일 뿐 글 전체의 주제가 아니다.",
+"주문 시작, 메뉴 선택, 결제까지 모든 단계를 설명했고, 사람들은 키오스크가 더 편해졌다고 말했다. 키오스크가 인기를 얻는 이유는 나오지 않는다.",
+"따라서 글의 주제는 '사람들이 키오스크 사용법을 배우도록 돕기'인 ③이다.",
+"일부 사람들이 사용에 어려움을 겪는다는 내용만 있고, 키오스크 자체의 여러 문제점은 다루지 않는다.",
+"주민센터는 봉사한 장소일 뿐이다."
 ]
 },
 {
