@@ -155,7 +155,10 @@ const SAME_ANSWER = `[같은 답으로 본다 — 학생은 휴대폰 자판으�
 - 값이 같으면 꼴이 달라도 같다: 39/2 = 19.5 = 19과 1/2, 120/11 = 10과 10/11, 0.5 = 1/2.
   답 앞뒤에 붙인 말도 상관없다: 정답 «6시 120/11분» 에 학생 «6시10과10/11분» → 맞음.
   **값이 같은데 꼴(대분수·가분수·소수·붙인 말)을 이유로 틀리게 하지 마라.** 문제가 «기약분수로·소수로»처럼 꼴을 정한 경우에만 꼴을 본다.
-- 문제가 단위를 정해 줬으면 단위를 빼거나 붙여도 같다(19.5 = 19.5cm).
+- 문제가 단위를 정해 줬으면 단위를 빼거나 붙여도 같다(19.5 = 19.5cm). 단, 다른 단위를 붙이면 틀림(정답 20cm 에 «20m»).
+- 전각 숫자·기호(１９.５·／)는 반각과 같다(１９.５ = 19.5).
+- 공백만 쓴 답·빈 답은 답이 없는 것이다 → 틀림.
+- 문제가 시각을 물었는데 «시»를 빼고 분만 쓴 것처럼 답에 꼭 들어가야 할 조건이 빠지면 틀림(정답 «6시 10과 10/11분» 에 «10과 10/11분»·«120/11» → 틀림).
 - x=68, y=90 = x:68, y:90 = (68, 90)(문제가 x, y 순서로 물을 때). O/X = ○/×. 보기 번호 4 = ④.
 - 순서 없이 여러 개를 묻는 답은 순서가 달라도 같다.
 - 단, 뜻이 바뀌는 차이는 다른 답이다: 부호, 다른 값, 다른 낱말(«밑각» ≠ «두 내각»).
@@ -365,6 +368,129 @@ async function signedIn(req: any): Promise<string | null> {
   }
 }
 
+// ══ AI 호출 상한 (2026-12-02 · 유튜브 조사 반영 «써밋온 빈칸 채우기·교재») ═══════════════════════
+// 한 번 실행(요청 하나)당 최대 호출 수와 하루 호출 상한. 닿으면 그 자리에서 멈추고(429) «어디까지 처리했는지»를
+// hj_settings `aicap_<한국 날짜>` 한 줄에 남긴다(같은 줄에 하루 쓴 수도 센다). 이후 AI 채점 대기 144건 처리
+// (검수 봇 review-list/review-apply)도 같은 줄로 센다 — 한 번에 REVIEW_PER_RUN 건, 하루 REVIEW_PER_DAY 건.
+//  · 숫자를 바꿀 때는 이 상수만 고친다. Vercel 환경변수 AI_DAILY_CALL_CAP·AI_REVIEW_DAILY_CAP 이 있으면 그 값이 하루 상한.
+//  · 서비스 키가 없거나 DB 가 안 되면 이 서버 인스턴스 메모리로 센다(학생 제출을 막지 않으려고 — 그래도 인스턴스마다 상한은 걸림).
+//  · 상한에 닿은 채점은 학생 화면에서 «AI 실패 — 직접 채점»으로 선생님 승인 대기에 남는다(제출은 사라지지 않는다).
+export const AI_CALLS_PER_RUN = 3        // 채점 1건 = 기준표 1 + 채점 1(+여유 1)
+export const AI_CALLS_PER_DAY = 400      // 하루 Claude 호출(채점·기준표·확인문제 합)
+export const REVIEW_PER_RUN = 30         // 검수 봇 한 번에 받아 가는 건수(review-list)
+export const REVIEW_PER_DAY = 150        // 검수 봇 하루 확정·보류 건수(review-apply) — 144건이 하루 안에, 30건씩 나뉘어 돈다
+const CAP_PREFIX = 'aicap_'              // src/lib/backend.ts 가 설정 불러오기에서 뺀다
+export type CapKind = 'grade' | 'review'
+export type CapStop = { at: string; kind: CapKind; cap: 'run' | 'day'; used: number; limit: number; where: Record<string, unknown> }
+export type CapRow = { day: string; rev: number; grade: number; review: number; last?: Partial<Record<CapKind, Record<string, unknown>>>; stops: CapStop[]; shapeFails?: ShapeFail[] }
+
+/** 한국 날짜(YYYY-MM-DD) — 하루 상한은 한국 자정에 새로 센다 */
+export function kstDay(ms = Date.now()): string { return new Date(ms + 9 * 3600e3).toISOString().slice(0, 10) }
+export function dayLimit(kind: CapKind): number {
+  const env = Number(kind === 'grade' ? process.env.AI_DAILY_CALL_CAP : process.env.AI_REVIEW_DAILY_CAP)
+  return env > 0 ? Math.floor(env) : kind === 'grade' ? AI_CALLS_PER_DAY : REVIEW_PER_DAY
+}
+/** 순수 계산: 한 번 더 써도 되면 센 줄을, 아니면 ok:false */
+export function capNext(row: CapRow | null, day: string, kind: CapKind, limit: number, last?: Record<string, unknown>): { ok: boolean; used: number; row: CapRow } {
+  const cur: CapRow = row && row.day === day ? row : { day, rev: 0, grade: 0, review: 0, stops: [] }
+  const used = Number(cur[kind]) || 0
+  if (used >= limit) return { ok: false, used, row: cur }
+  return { ok: true, used: used + 1, row: { ...cur, rev: (Number(cur.rev) || 0) + 1, [kind]: used + 1, last: last ? { ...(cur.last ?? {}), [kind]: last } : cur.last } }
+}
+export function capWithStop(row: CapRow, stop: CapStop): CapRow {
+  return { ...row, rev: (Number(row.rev) || 0) + 1, stops: [...(row.stops ?? []), stop].slice(-20) }
+}
+export class AiCapError extends Error {
+  constructor(public cap: 'run' | 'day', public used: number, public limit: number) {
+    super(cap === 'run' ? `한 번 실행 상한(${limit}번)에 닿아 멈췄습니다.` : `오늘 AI 호출 상한(${limit}번)에 닿아 멈췄습니다.`)
+  }
+}
+const memCap = new Map<string, CapRow>()
+let capClient: { key: string; sb: any } | null = null   // 서버 인스턴스 안에서 한 번만 만든다
+function capDb(): any | null {
+  const sk = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!sk) return null
+  if (capClient?.key !== sk) capClient = { key: sk, sb: createClient(process.env.SUPABASE_URL || 'https://rttqkpquyzfrdxqhgqvi.supabase.co', sk, { auth: { persistSession: false } }) }
+  return capClient.sb
+}
+/** 한 줄 바꾸기(rev 로 겨루기 — 동시에 둘이 세도 한 번씩만 오른다). 못 하면 메모리로 */
+async function capUpdate(day: string, fn: (row: CapRow | null) => CapRow | null): Promise<void> {
+  const id = CAP_PREFIX + day
+  const sb = capDb()
+  if (sb) {
+    try {
+      for (let i = 0; i < 4; i++) {
+        const { data, error } = await sb.from('hj_settings').select('data').eq('id', id).maybeSingle()
+        if (error) throw error
+        const prev: CapRow | null = (data?.data as CapRow) ?? null
+        const next = fn(prev)
+        if (!next) return
+        const at = new Date().toISOString()
+        if (!prev) {
+          const { error: ie } = await sb.from('hj_settings').insert({ id, data: next, updated_at: at })
+          if (!ie) return
+        } else {
+          const { data: up, error: ue } = await sb.from('hj_settings').update({ data: next, updated_at: at })
+            .eq('id', id).eq('data->>rev', String(prev.rev ?? 0)).select('id')
+          if (!ue && Array.isArray(up) && up.length === 1) return
+        }
+      }
+    } catch { /* DB 안 됨 → 아래 메모리 */ }
+  }
+  const next = fn(memCap.get(id) ?? null)
+  if (next) memCap.set(id, next)
+}
+/** 하루 상한 하나 쓰기 — 넘으면 AiCapError('day') */
+export async function capTake(kind: CapKind, last?: Record<string, unknown>): Promise<number> {
+  const day = kstDay(), limit = dayLimit(kind)
+  let res = { ok: true, used: 0 }
+  await capUpdate(day, (row) => { const r = capNext(row, day, kind, limit, last); res = r; return r.ok ? r.row : null })
+  if (!res.ok) throw new AiCapError('day', res.used, limit)
+  return res.used
+}
+/** 멈춘 자리 남기기 — «어디까지 처리했는지» */
+export async function capStop(kind: CapKind, e: AiCapError, where: Record<string, unknown>): Promise<void> {
+  const day = kstDay()
+  const stop: CapStop = { at: new Date().toISOString(), kind, cap: e.cap, used: e.used, limit: e.limit, where }
+  await capUpdate(day, (row) => capWithStop(row && row.day === day ? row : { day, rev: 0, grade: 0, review: 0, stops: [] }, stop))
+}
+// ══ AI 채점 응답 틀 검사 (2026-12-04 · 유튜브 조사 반영 «써밋온 빈칸 채우기·교재») ════════════════
+// 저장하기 전에 AI 답이 고정 틀에 맞는지 본다. 하나라도 어긋나면 점수를 돌려주지 않고(=저장 안 됨)
+// hold:'checking' 으로 돌려 선생님 «확인 중» 대기에 남긴다. 어긋난 이유는 aicap_<날짜> 줄의 shapeFails 에 남는다.
+//  ① verdict 는 true(맞힘)·false(틀림)·null(판단 불가) 셋 중 하나 — 빠졌거나 "yes"·1 같은 값이면 위반
+//  ② reason(«왜 이렇게 채점했는지»)은 빈칸이 아닌 글 한 줄 이상
+//  ③ 배점 기준표로 채점할 때 score 는 숫자(유한·정수)이고 0~만점 안 — 문자 "4"·7/6점·-1·NaN 은 위반(예전엔 조용히 잘라 넣었다)
+export const SHAPE_FAIL_KEEP = 50        // 하루 기록 줄에 남기는 틀 위반 수(최근 것부터)
+export type ShapeFail = { at: string; why: string[]; where: Record<string, unknown> }
+export function checkGradeShape(j: any, maxScore: number | null): string[] {
+  const why: string[] = []
+  if (!j || typeof j !== 'object' || Array.isArray(j)) return ['응답이 JSON 객체가 아님']
+  if (!('verdict' in j) || !(j.verdict === true || j.verdict === false || j.verdict === null))
+    why.push(`판정 값이 맞힘·틀림·판단 불가 셋 중 하나가 아님(${JSON.stringify(j.verdict) ?? '없음'})`)
+  if (typeof j.reason !== 'string' || !j.reason.trim()) why.push('채점 이유 한 줄이 없음')
+  if (maxScore != null) {
+    const sc = j.score
+    if (typeof sc !== 'number' || !Number.isFinite(sc)) why.push(`점수가 숫자가 아님(${JSON.stringify(sc) ?? '없음'})`)
+    else if (!Number.isInteger(sc)) why.push(`점수가 정수가 아님(${sc})`)
+    else if (sc < 0 || sc > maxScore) why.push(`점수가 배점 범위 0~${maxScore} 밖(${sc})`)
+  }
+  return why
+}
+export function withShapeFail(row: CapRow | null, day: string, f: ShapeFail): CapRow {
+  const cur: CapRow = row && row.day === day ? row : { day, rev: 0, grade: 0, review: 0, stops: [] }
+  return { ...cur, rev: (Number(cur.rev) || 0) + 1, shapeFails: [...(cur.shapeFails ?? []), f].slice(-SHAPE_FAIL_KEEP) }
+}
+export async function shapeLog(why: string[], where: Record<string, unknown>): Promise<void> {
+  const day = kstDay()
+  try { await capUpdate(day, (row) => withShapeFail(row, day, { at: new Date().toISOString(), why, where })) } catch { /* 기록 실패가 채점을 막지 않는다 */ }
+}
+export async function capRead(): Promise<CapRow | null> {
+  const day = kstDay(), id = CAP_PREFIX + day
+  const sb = capDb()
+  if (sb) { try { const { data } = await sb.from('hj_settings').select('data').eq('id', id).maybeSingle(); if (data?.data) return data.data as CapRow } catch { /* 메모리 */ } }
+  return memCap.get(id) ?? null
+}
+
 export default async function handler(req: any, res: any) {
   if (req.method !== 'POST') { res.status(405).json({ error: 'POST only' }); return }
   // 🔴 클로드 2차 검수(봇)는 Anthropic 키가 없어도 돈다 — 먼저 가른다
@@ -393,12 +519,13 @@ export default async function handler(req: any, res: any) {
   const useModel = MODEL_OK.includes(String(reqModel)) ? String(reqModel) : 'claude-haiku-4-5'
   const testRun = (typeof reqModel === 'string' && reqModel.length > 0) || typeof reqRules === 'string'
   const usage = { input: 0, output: 0, calls: 0 }
+  let stage: 'rubric' | 'grade' | 'quiz' = 'grade'   // 상한에 닿으면 «어디까지 처리했는지»에 적는 단계
   const t0 = Date.now()
 
   const quiz = mode === 'quiz'
   if (quiz) {
     if (!problemText && !isHttp(problemImageUrl)) { res.status(400).json({ error: '문제가 필요합니다.' }); return }
-  } else if (!studentAnswer && !workImageBase64) {
+  } else if (!String(studentAnswer ?? '').trim() && !workImageBase64) {   // 공백·전각 공백·줄바꿈만 친 답도 빈 답(12/06 표기 변형 시험 B2~B4 — AI 호출 막음)
     res.status(400).json({ error: '학생 답 또는 풀이 이미지가 필요합니다.' }); return
   }
 
@@ -453,6 +580,9 @@ export default async function handler(req: any, res: any) {
   try {
     const client = new Anthropic({ apiKey: key })
     const ask = async (sys: string, cont: any[], maxTok: number) => {
+      // 🛑 호출 상한 — 한 번 실행당 AI_CALLS_PER_RUN, 하루 AI_CALLS_PER_DAY(부르기 전에 센다)
+      if (usage.calls >= AI_CALLS_PER_RUN) throw new AiCapError('run', usage.calls, AI_CALLS_PER_RUN)
+      await capTake('grade', { stage, mode: quiz ? 'quiz' : 'grade', at: new Date().toISOString() })
       const params: any = {
         // 🔴 Haiku 4.5 는 output_config.effort 를 지원하지 않는다 — 넣으면 400
         //    ("This model does not support the effort parameter." 2026-08-06 라이브 실측)
@@ -489,6 +619,7 @@ export default async function handler(req: any, res: any) {
         answer: typeof rubric.answer === 'string' ? rubric.answer.slice(0, 100) : undefined }
     } else if (!quiz && wantRubric) {
       try {
+        stage = 'rubric'
         const { text: rt } = await ask(v2 ? SYSTEM_RUBRIC_V2 : SYSTEM_RUBRIC, buildContent(false), 700)
         const j = parseJsonLoose(rt)
         if (j) {
@@ -509,7 +640,10 @@ export default async function handler(req: any, res: any) {
             }
           }
         }
-      } catch { /* 루브릭 실패 = 점수 없이 예전 verdict 채점으로 폴백. 제출을 막지 않는다 */ }
+      } catch (e) {
+        if (e instanceof AiCapError) throw e   // 상한은 폴백하지 않고 그 자리에서 멈춘다
+        /* 루브릭 실패 = 점수 없이 예전 verdict 채점으로 폴백. 제출을 막지 않는다 */
+      }
     }
 
     const useR = !!rb
@@ -517,6 +651,7 @@ export default async function handler(req: any, res: any) {
       ? `${v2 ? SYSTEM_GRADE_R_V2 : SYSTEM_GRADE_R}\n\n[배점 기준표 — 만점 ${rb!.maxScore}점]\n${rb!.criteria.map((c, i) => `${i + 1}. (${c.weight}점) ${c.text}`).join('\n')}`
         + (v2 && rb!.answer ? `\n\n[기준표를 만들 때 정답 자료에서 읽은 최종 답] ${rb!.answer}\n(정답 이미지와 다르면 정답 이미지를 따른다)` : '')
       : v2 ? SYSTEM_V2 : SYSTEM
+    stage = quiz ? 'quiz' : 'grade'
     const { text, truncated } = await ask(
       quiz ? SYSTEM_QUIZ : gradeSys,
       buildContent(true),
@@ -555,6 +690,18 @@ export default async function handler(req: any, res: any) {
     let out: any = null
     let seen: { key?: string; student?: string } = {}
     const j0 = parseJsonLoose(text)
+    // 🧱 틀 검사 — 어긋나면 점수 없이 «확인 중»으로 돌린다(저장 전에 거른다)
+    if (j0) {
+      const why = checkGradeShape(j0, useR ? rb!.maxScore : null)
+      if (why.length) {
+        const where = { stage, calls: usage.calls, rubric: useR ? rb!.maxScore : null, problem: String(problemText ?? problemImageUrl ?? '').slice(0, 60), raw: text.slice(0, 200) }
+        await shapeLog(why, where)
+        res.status(200).json({ hold: 'checking', verdict: null, confidence: 'low',
+          reason: 'AI 답이 채점 틀에 맞지 않아 점수를 넣지 않았습니다 — 선생님 확인 중: ' + why.join(' · '), shapeFail: why,
+          ...(testRun ? { _raw: text.slice(0, 800) } : {}) })
+        return
+      }
+    }
     if (j0) {
       try {
         const j = j0
@@ -566,7 +713,7 @@ export default async function handler(req: any, res: any) {
         }
         if (useR) {
           const max = rb!.maxScore
-          let score = Math.max(0, Math.min(max, Math.round(Number(j.score) || 0)))
+          let score = j.score as number   // 틀 검사를 통과했으니 0~max 정수
           const got: number[] = Array.isArray(j.got) ? j.got.map((n: any) => Math.round(Number(n) || 0)) : []
           // got 이 기준과 길이가 다르거나 합이 score 와 안 맞으면 got 만 버린다(어느 쪽이 틀렸는지 모른다)
           const okGot = got.length === rb!.criteria.length
@@ -593,6 +740,15 @@ export default async function handler(req: any, res: any) {
     if (testRun) out._test = { model: useModel, think: useModel === 'claude-haiku-5-5' && reqThink === 'low' ? 'low' : 'off', rules: v2 ? 'v2' : 'v1', ...seen, usage, ms: Date.now() - t0 }
     res.status(200).json(out)
   } catch (e: any) {
+    if (e instanceof AiCapError) {
+      // 🛑 상한 — 그 자리에서 멈추고 어디까지 했는지 남긴다(기준표를 만들었으면 돌려줘서 다음에 다시 안 만들게)
+      const where = { stage, calls: usage.calls, mode: quiz ? 'quiz' : 'grade', problem: String(problemText ?? problemImageUrl ?? '').slice(0, 60) }
+      await capStop('grade', e, where)
+      res.status(429).json({ error: e.cap === 'day'
+        ? `오늘 AI 채점 한도(${e.limit}번)에 닿아 멈췄어요. 선생님이 직접 채점해 주시기 바랍니다.`
+        : `한 번에 부를 수 있는 AI 횟수(${e.limit}번)를 넘어 멈췄어요.`, cap: e.cap, limit: e.limit, progress: where })
+      return
+    }
     // Anthropic 크레딧 소진은 원문이 영문 JSON이라 화면에 그대로 뜨면 알아보기 어렵다 → 한글 안내로 바꾼다
     const msg = String(e?.message ?? e)
     if (/credit balance is too low/i.test(msg)) {
@@ -640,7 +796,12 @@ async function reviewHandler(req: any, res: any) {
         }
         if (!data || data.length < 200) break
       }
-      res.status(200).json({ items: out.slice(0, 60), total: out.length }); return
+      // 🛑 한 번에 REVIEW_PER_RUN 건, 오늘 남은 수만큼만 내준다(남은 0 이면 빈 목록 + stop)
+      const cap = await capRead()
+      const usedToday = cap?.review ?? 0, limit = dayLimit('review')
+      const room = Math.max(0, Math.min(REVIEW_PER_RUN, limit - usedToday))
+      res.status(200).json({ items: out.slice(0, room), total: out.length,
+        aiCap: { day: kstDay(), used: usedToday, limit, perRun: REVIEW_PER_RUN, last: cap?.last?.review ?? null, stop: room === 0 } }); return
     }
     if (body.mode === 'review-apply') {
       const { gId, rIdx, action } = body
@@ -655,6 +816,12 @@ async function reviewHandler(req: any, res: any) {
       const next: any = { ...r, claudeReview: { at, action, note, ...(r.score != null ? { prevScore: r.score } : {}) } }
       if (action !== 'teacher') {
         if (action === 'fix') {
+          // 🧱 검수 봇 고침도 같은 틀로 — 점수는 숫자·배점 안, 고친 이유 한 줄. 어긋나면 확정하지 않고 «확인 중» 그대로
+          const why = checkGradeShape({ verdict: null, reason: note, ...(r.maxScore != null && body.score != null ? { score: body.score } : {}) }, r.maxScore ?? null)
+          if (why.length) {
+            await shapeLog(why, { stage: 'review-fix', gId: String(gId), rIdx: Number(rIdx) })
+            res.status(422).json({ error: '검수 고침이 틀에 맞지 않아 확정하지 않았습니다(확인 중 그대로): ' + why.join(' · '), hold: 'checking', shapeFail: why }); return
+          }
           if (r.maxScore != null && body.score != null) next.score = Math.max(0, Math.min(r.maxScore, Math.round(Number(body.score))))
           if (body.feedback) { next.feedback = String(body.feedback).slice(0, 1200); next.feedbackBy = 'claude' }
           if (Array.isArray(body.got) && Array.isArray(r.criteria) && body.got.length === r.criteria.length)
@@ -667,6 +834,12 @@ async function reviewHandler(req: any, res: any) {
         delete next.unknown; delete next.pending
       }
       const results = g.results.map((x: any, k: number) => k === Number(rIdx) ? next : x)
+      // 🛑 하루 검수 상한 — 확정·보류 직전에 센다. 닿으면 멈추고 «어디까지 처리했는지» 남김
+      try { await capTake('review', { gId: String(gId), rIdx: Number(rIdx), action, at }) } catch (e) {
+        if (!(e instanceof AiCapError)) throw e
+        await capStop('review', e, { gId: String(gId), rIdx: Number(rIdx), action })
+        res.status(429).json({ error: `오늘 검수 상한(${e.limit}건)에 닿아 멈췄습니다. 남은 것은 내일 이어서 합니다.`, cap: e.cap, limit: e.limit, done: e.used }); return
+      }
       const { error: uerr } = await sb.from('hj_gradings').upsert({ id: row.id, data: { ...g, results }, updated_at: at })
       if (uerr) { res.status(502).json({ error: uerr.message }); return }
       res.status(200).json({ ok: true, correct: next.correct, score: next.score ?? null }); return

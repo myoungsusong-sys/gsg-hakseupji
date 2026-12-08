@@ -131,6 +131,8 @@ export default function MakeWizard() {
   })
   const cur = curriculumFor(gradeId)
   useEffect(() => { store.ensureCourse(gradeId) }, [gradeId])   // 과정 문제 풀 지연 로드
+  // 🔴 정밀점검 T20(12/06): 문제은행을 받는 동안 «0개»로 보이고 «다음 단계»가 눌려 빈 학습지로 넘어갔다 → 받는 동안은 «불러오는 중…»·단추 잠금
+  const poolLoading = !store.poolLoaded.has(gradeId)
   const [gSubject, setGSubject] = useSubject()   // 전역 과목 (헤더 [수학|과학] 스위처)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [count, setCount] = useState(50)
@@ -299,6 +301,7 @@ export default function MakeWizard() {
   }, [cur, treeTarget])
 
   function goStep2() {
+    if (poolLoading) return
     let picked = pickProblems(effectivePool, count, diffFocus, kind, selectedOrder, diffMatrix)
     if (evenTypes && selectedOrder.length > 0) {
       // 유형별 균등 배분: 유형별 최대 = ceil(문제 수 / 선택 유형 수) 상한 적용
@@ -1562,10 +1565,10 @@ export default function MakeWizard() {
         <div className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 backdrop-blur">
           <div className="mx-auto flex w-full flex-wrap items-center gap-x-4 gap-y-1 px-6 py-3">
             <div className="text-sm">
-              학습지 문제 수 <b className="text-pine-dark">{step === 1 ? Math.min(count, availableCount) : items.length}</b> 개
+              학습지 문제 수 <b className="text-pine-dark">{step === 1 ? (poolLoading ? '불러오는 중…' : Math.min(count, availableCount)) : items.length}</b>{step === 1 && poolLoading ? '' : ' 개'}
               {' | '}유형 <b>{step === 1 ? selected.size : new Set(items.map(p => p.typeId)).size}</b>개
             </div>
-            {step === 1 && availableCount < count && selected.size > 0 && (
+            {step === 1 && !poolLoading && availableCount < count && selected.size > 0 && (
               <span className="text-xs text-clay">범위 내 문제가 {availableCount}개뿐이라 그만큼만 담깁니다.</span>
             )}
             <div className="grow" />
@@ -1580,7 +1583,7 @@ export default function MakeWizard() {
                 className="rounded-lg border border-line px-5 py-2.5 text-sm font-semibold hover:bg-paper2">← 이전</button>
             )}
             {step === 1 && (
-              <button disabled={selected.size === 0} onClick={goStep2}
+              <button disabled={selected.size === 0 || poolLoading} onClick={goStep2} title={poolLoading ? '문제은행을 불러오는 중입니다' : undefined}
                 className="rounded-lg bg-pine px-6 py-2.5 text-sm font-bold text-paper transition enabled:hover:bg-pine-dark disabled:opacity-40">
                 다음 단계 →
               </button>

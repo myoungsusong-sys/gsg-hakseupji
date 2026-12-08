@@ -1,13 +1,14 @@
-import { useMemo, useState } from 'react'
-import type { Grading, GradeResult, Problem, Student, Worksheet } from '../../types'
+import { useMemo, useRef, useState } from 'react'
+import type { Grading, Problem, Student, Worksheet } from '../../types'
 import { DEFAULT_SHEET_OPTIONS, DIFF_LABEL } from '../../types'
 import { useStore, uid } from '../../lib/store'
 import { useBrand } from '../../lib/brand'
 import { probIndex } from '../../lib/probIndex'
 import { pickDrillProblems, type WrongRef } from '../../lib/drill'
-import { dateKey, todayKey } from '../../lib/dates'
+import { groupSaveResults } from '../../lib/gradeCorrect'
 import { typeName } from '../../data/curriculum'
 import MathText, { isImageUrl } from '../MathText'
+import { numberLabels } from '../../lib/essayGroup'
 
 /* 그룹 채점 + 통합 오답관리 (2026-11-20)
    · 학습지 한 장을 받은 반 학생들의 채점 칸을 나란히 — 칸을 누르면 ○ → ✕ → 지움, 학생별 «전체 정답»
@@ -30,6 +31,7 @@ export default function GroupGrade({ ws, students, onClose }: { ws: Worksheet; s
   const { problems, gradings, assignments, upsertGrading, saveWorksheet, addAssignment } = useStore()
   const brand = useBrand()
   const list = useMemo(() => { const m = probIndex(problems); return ws.problemIds.map(id => m.get(id)).filter((p): p is Problem => !!p) }, [problems, ws])
+  const noOf = useMemo(() => numberLabels(list).map(l => l.short), [list])   // ⏳ T12: 묶음 하위문제는 «3(1)» — 종이 번호와 같게
   const [hideAns, setHideAns] = useState(false)
   const [wrongOpen, setWrongOpen] = useState(false)
   const [way, setWay] = useState<Way>('both')
@@ -47,29 +49,34 @@ export default function GroupGrade({ ws, students, onClose }: { ws: Worksheet; s
     return out
   }, [gradings, students, ws])
 
-  // 한 학생의 표시를 바꿔 저장 — 오늘 기록이 있으면 그 줄을 고치고, 없으면 최신 기록을 이어받아 오늘 줄을 새로 만든다
+  // 한 학생의 표시를 바꿔 저장 — 화면이 읽은 그 기록(최신) 안에서 바꾼 칸만 고친다 (정밀점검 T11·T10, lib/gradeCorrect.ts)
+  //  · 예전엔 표시 있는 칸만으로 결과를 새로 만들어 학생 답·풀이 사진·화면 밖 문항이 지워졌고,
+  //    오늘 기록이 없으면 지난 결과 전부를 오늘 기록으로 또 만들어 문항 수·포인트가 두 번 셌다.
+  //  · 지난 날 기록을 고칠 때도 날짜는 그대로 둔다.
+  //  · 연달아 빨리 눌러도 앞 클릭을 잃지 않게, 방금 저장한 기록을 따로 들고 있는다(store 반영 전 화면 값이 옛것일 수 있음).
+  const lastSaved = useRef(new Map<string, Grading>())
+  const seenGradings = useRef(gradings)
+  if (seenGradings.current !== gradings) { seenGradings.current = gradings; lastSaved.current.clear() }   // store 가 따라잡으면 store 값을 믿는다
   function save(s: Student, change: (m: Map<string, Mark>) => void) {
-    const base = latestOf(gradings, s.id, ws.id)
-    const prev = new Map<string, GradeResult>()
-    base?.results.forEach((r, i) => { const id = r.itemId ?? ws.problemIds[i]; if (id) prev.set(id, { ...r, itemId: id }) })
-    const m = new Map(marks.get(s.id) ?? [])
+    const fromStore = latestOf(gradings, s.id, ws.id)
+    const mine = lastSaved.current.get(s.id)
+    const base = mine ?? fromStore
+    const before = new Map<string, Mark>()
+    base?.results.forEach((r, i) => { const id = r.itemId ?? ws.problemIds[i]; if (id) before.set(id, r.correct ? 'o' : 'x') })
+    const m = new Map(before)
     change(m)
-    const results: GradeResult[] = []
-    for (const p of list) {
-      const v = m.get(p.id)
-      if (!v) continue
-      const old = prev.get(p.id)
-      const same = old && old.correct === (v === 'o')
-      results.push(same ? old : { itemId: p.id, typeId: p.typeId, correct: v === 'o', at: new Date().toISOString() })
-    }
-    const today = base && dateKey(base.date) === todayKey()
-    void upsertGrading({
-      ...(today ? base : {}),
-      id: today ? base.id : uid('g'),
+    const now = new Date().toISOString()
+    const results = groupSaveResults(base?.results ?? [], ws.problemIds, list, before, m, now)
+    if (!base && results.length === 0) return
+    const rec: Grading = {
+      ...(base ?? {}),
+      id: base?.id ?? uid('g'),
       studentId: s.id, source: '학습지', worksheetId: ws.id,
-      date: today ? base.date : new Date().toISOString(),
+      date: base?.date ?? now,   // 지난 날 기록을 고쳐도 날짜 그대로(오늘로 옮기면 그날 보고서·포인트가 바뀜)
       results,
-    })
+    } as Grading
+    lastSaved.current.set(s.id, rec)
+    void upsertGrading(rec)
   }
   const cycle = (s: Student, pid: string) => save(s, m => { const v = m.get(pid); if (!v) m.set(pid, 'o'); else if (v === 'o') m.set(pid, 'x'); else m.delete(pid) })
   const allRight = (s: Student) => save(s, m => { for (const p of list) if (!m.has(p.id)) m.set(p.id, 'o') })
@@ -154,7 +161,7 @@ export default function GroupGrade({ ws, students, onClose }: { ws: Worksheet; s
               return (
                 <tr key={p.id} className="border-b border-line/60 last:border-0">
                   <td className="sticky left-0 z-10 bg-white px-3 py-1.5" title={`${typeName(p.typeId)} · ${DIFF_LABEL[p.diff]}`}>
-                    <b className="tabular-nums text-pine-dark">{String(i + 1).padStart(2, '0')}</b>
+                    <b className="tabular-nums text-pine-dark">{noOf[i].includes('(') ? noOf[i] : noOf[i].padStart(2, '0')}</b>
                   </td>
                   {!hideAns && (
                     <td className="max-w-40 truncate px-2 py-1.5 text-xs">

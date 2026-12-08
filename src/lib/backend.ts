@@ -1,10 +1,11 @@
+import type { RowPatch } from './rowMerge'
 import { supabase } from './supabase'
 import type { MasteryState } from './mastery'
 import type { Retries } from './masteryRetry'
 import * as outbox from './outbox'
 import type { AssignmentCmd } from './assignmentCmds'
 import type {
-  AcademyProfile, Assignment, Branch, BugReport, Counsel, DailyConfig, DailyNote, DiffMatrix, Grading, LecturePlan, MyBook, MyList, PointEntry, PointSettlement, Problem, SavedReport, SheetTemplate, SolveFeedback, Student, Teacher, StudentAppConfig, UploadRec, Workbook, WBItem, Worksheet, SchoolExam,
+  AcademyProfile, Assignment, Branch, BugReport, Counsel, DailyConfig, DailyNote, DiffMatrix, Grading, LecturePlan, MyBook, MyList, PointEntry, PointSettlement, Problem, SavedReport, SheetTemplate, SolveFeedback, StudentOpinion, Student, Teacher, StudentAppConfig, UploadRec, Workbook, WBItem, Worksheet, SchoolExam,
 } from '../types'
 
 // 각 컬렉션 ↔ Supabase 테이블 (테이블 = id text + data jsonb)
@@ -51,6 +52,7 @@ export interface CloudData {
   lectureLog: Record<string, string>           // 강의 출제·시청 기록 (settings 'lectureLog', 키=`a|학생|과정|강의id` 출제 · `w|학생|과정|강의id` 시청)
   ttChecks: Record<string, true>               // 시간표 블록 완료 체크 (settings 'ttChecks', 키=`학생|날짜|블록idx`)
   reviewChecks: Record<string, true>           // 🏫 학교 복습 체크 (settings 'reviewChecks', 키=`학생|날짜|과목|solve|wrong`)
+  studentOpinions: Record<string, StudentOpinion>   // 💬 학생앱 의견 남기기 (settings 'studentOpinions', 키=의견 id) — S13
   routineChecks: Record<string, true>          // ✅ 선생님 하루 루틴 체크 (settings 'routineChecks', 키=`강사키|날짜|항목id`)
   schoolExams: SchoolExam[]                    // 🏫 학교 시험 일정 (settings 'schoolExams')
   masteries: Record<string, MasteryState>      // 🪜 유형 마스터 진행상태 (settings 'masteries', 키=`학생id|유형id`)
@@ -101,7 +103,7 @@ async function rows(table: string, onlyStudent?: string | null): Promise<{ rows:
     //    학생 화면은 본인 채점만 쓴다 → 학생 기기는 본인 것만 받는다(중앙값 89KB).
     if (table === T.gradings && onlyStudent) q = q.eq('data->>studentId', onlyStudent)
     if (table === T.settings) q = q.not('id', 'like', 'live_%').not('id', 'like', 'replay_%').not('id', 'like', 'rubric_%')
-      .not('id', 'like', 'qna_%').not('id', 'like', 'wcfg_%').not('id', 'like', 'wrong_%').not('id', 'like', 'prog_%')
+      .not('id', 'like', 'qna_%').not('id', 'like', 'wcfg_%').not('id', 'like', 'wrong_%').not('id', 'like', 'prog_%').not('id', 'like', 'aicap_%')
     const { data, error } = await q
     if (error) {
       console.warn('[load 실패]', table, error.message, `— ${out.length}행까지 받음. 이 표는 갱신하지 않는다.`)
@@ -115,7 +117,7 @@ async function rows(table: string, onlyStudent?: string | null): Promise<{ rows:
 }
 
 // 설정 테이블에서 실시간으로 다시 읽지 않는 행 — 전용 API 가 따로 읽는다(위 rows 의 제외 목록과 같다)
-const SKIP_SETTING = /^(live_|replay_|rubric_|qna_|wcfg_|wrong_|prog_)/   // wrong_ = 선생님앱 «틀린 문제» 피드(2026-10-19) · prog_ = «실시간 풀이 현황»(2026-10-21)
+const SKIP_SETTING = /^(live_|replay_|rubric_|qna_|wcfg_|wrong_|prog_|aicap_)/   // wrong_ = 선생님앱 «틀린 문제» 피드(2026-10-19) · prog_ = «실시간 풀이 현황»(2026-10-21) · aicap_ = AI 호출 상한 하루 기록(2026-12-02, api/ai-grade.ts)
 
 // ── 🔴 바뀐 줄만 다시 받기 (2026-10-01 「학습지앱이 중간에 먹통」) ─────────────────
 // 예전에는 어느 기기에서든 무엇 하나 저장되면 **접속한 모든 기기가 9개 표 전체를** 다시 받았다.
@@ -138,7 +140,7 @@ const SETTING_DEFAULT: Partial<Record<keyof CloudData, unknown>> = {
   favorites: [], diffMatrix: null, assignments: [], dailyConfigs: {}, dailyBooks: {}, counsels: [],
   studentAppConfig: null, klassOrder: [], academyProfile: null, savedReports: [], myBooks: [], uploads: [],
   sheetTemplates: [], lecturePlans: [], solveFeedbacks: [], bugReports: [], teachers: [], branches: [],
-  lectureLog: {}, ttChecks: {}, reviewChecks: {}, routineChecks: {}, schoolExams: [], masteries: {}, masteryRetries: {}, schoolBooks: {},
+  lectureLog: {}, ttChecks: {}, reviewChecks: {}, routineChecks: {}, studentOpinions: {}, schoolExams: [], masteries: {}, masteryRetries: {}, schoolBooks: {},
   pointEntries: [], pointSettlements: [],
 }
 
@@ -247,6 +249,7 @@ export async function loadAll(opts?: { gradingsOf?: string | null }): Promise<(C
     ttChecks: (settingsMap.get('ttChecks') as Record<string, true>) ?? {},
     reviewChecks: (settingsMap.get('reviewChecks') as Record<string, true>) ?? {},
     routineChecks: (settingsMap.get('routineChecks') as Record<string, true>) ?? {},
+    studentOpinions: (settingsMap.get('studentOpinions') as Record<string, StudentOpinion>) ?? {},
     schoolExams: (settingsMap.get('schoolExams') as SchoolExam[]) ?? [],
     masteries: (settingsMap.get('masteries') as CloudData['masteries']) ?? {},
     masteryRetries: (settingsMap.get('masteryRetries') as CloudData['masteryRetries']) ?? {},
@@ -286,6 +289,11 @@ export const cloud = {
       }
     }
     return ok
+  },
+  // 🔴 2026-12-01 정밀점검 T9: 일일 보고서처럼 행 자체가 자료인 표는 바꾼 칸만 서버 최신 행에 병합(CAS) (outbox rmerge)
+  async mergeRow(table: string, id: string, patch: RowPatch): Promise<boolean> {
+    if (!supabase) return true
+    return outbox.writeRowMerge(table, id, patch)
   },
   async del(table: string, id: string): Promise<boolean> {
     if (!supabase) return true

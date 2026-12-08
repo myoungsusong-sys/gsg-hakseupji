@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useStore } from '../../lib/store'
 import { typeName } from '../../data/curriculum'
 import MathText, { isImageUrl } from '../MathText'
+import { AI_FIRST_MSG, AI_STATE_LABEL, teacherReasonLine } from '../../lib/aiGradeView'
 
 // ── AI 1차 채점 승인 큐 (선생님) — 전역 플로팅 뱃지 + 패널 ──────────
 // 학생앱 제출 중 자동채점 불가 문항(서술형·이미지정답·과학)을 AI가 1차 판정(pending 'teacher')하면
@@ -41,6 +42,16 @@ export default function AiApprovalPanel() {
     return out.sort((a, b) => b.date.localeCompare(a.date))
   }, [gradings, worksheets, students])
 
+  // 최근 7일 «선생님 확인 완료» 수 — 승인하면 목록에서 빠지므로 얼마나 끝냈는지 머리에 보여 준다
+  const doneWeek = useMemo(() => {
+    const since = new Date(Date.now() - 7 * 864e5).toISOString()
+    let n = 0
+    for (const g of gradings) {
+      if (g.source !== '학습지') continue
+      for (const r of g.results) if (!r.pending && r.ai && r.approvedAt && r.approvedAt >= since) n++
+    }
+    return n
+  }, [gradings])
   if (rows.length === 0) return null
 
   // 확정: correct 지정, pending 제거, approvedAt 기록
@@ -114,6 +125,11 @@ export default function AiApprovalPanel() {
               </button>
               <button onClick={() => setOpen(false)} className="rounded-lg px-2 py-0.5 text-lg text-ink2 hover:bg-paper2">✕</button>
             </div>
+            <div className="flex flex-wrap items-center gap-2 border-b border-line bg-violet-50/60 px-4 py-2 text-xs">
+              <b className="text-violet-700">🤖 {AI_FIRST_MSG}</b>
+              <span className="text-ink2">— 학생 결과지에는 승인 전 «{AI_STATE_LABEL.checking}», 승인 뒤 «{AI_STATE_LABEL.done}»으로 보입니다.</span>
+              {doneWeek > 0 && <span className="ml-auto rounded-full bg-pine-soft px-2 py-0.5 font-bold text-pine-dark">최근 7일 {AI_STATE_LABEL.done} {doneWeek}문항</span>}
+            </div>
             <div className="min-h-0 grow overflow-y-auto p-4">
               <div className="grid gap-3">
                 {rows.map(({ gId, rIdx, student, wsTitle, date, r }) => (
@@ -124,6 +140,7 @@ export default function AiApprovalPanel() {
                       <span className="text-xs text-ink2">{date.slice(5, 10)}</span>
                       {r.typeId && <span className="rounded bg-paper2 px-1.5 py-0.5 text-[10px] text-ink2">{typeName(r.typeId)}</span>}
                       <div className="grow" />
+                      <span className="rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-black text-violet-700">{AI_STATE_LABEL.checking}</span>
                       {r.pending === 'ai' ? (
                         <span className="rounded bg-paper2 px-2 py-0.5 text-xs font-bold text-ink2">AI 판정 중…</span>
                       ) : r.ai ? (
@@ -164,7 +181,9 @@ export default function AiApprovalPanel() {
                         {r.workImg
                           ? <img src={r.workImg} alt="학생 풀이" className="max-h-56 w-auto max-w-full rounded-xl border border-line" />
                           : <div className="rounded-xl bg-paper2/60 px-3 py-2 text-xs text-ink2">풀이 이미지 없음 — 제출한 답: <b>{r.studentAnswer || '—'}</b></div>}
-                        {r.ai?.reason && <p className="mt-2 text-xs leading-relaxed text-ink2">{r.ai.reason}</p>}
+                        <p className="mt-2 text-xs leading-relaxed text-ink2" title={r.ai?.reason || undefined}>
+                          <b className="text-ink">왜 이렇게 채점했는지 · </b>{teacherReasonLine(r)}
+                        </p>
                         {r.claudeReview && (
                           <p className="mt-1 rounded bg-amber-soft px-2 py-1 text-xs leading-relaxed text-amber">
                             클로드 검수: {r.claudeReview.note || '선생님 확인이 필요해요'}

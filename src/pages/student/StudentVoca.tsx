@@ -7,6 +7,7 @@ import {
   vocaItemId, vocaLevelOf, vocaReviewQueue, vocaSessions, vocaSettingsOf, vocaWorkbookOf, type VocaFlat, type VocaMode,
 } from '../../lib/voca'
 import type { GradeResult } from '../../types'
+import { clearVocaDraft, readVocaDraft, vocaDraftKey, writeVocaDraft } from '../../lib/vocaDraft'
 
 // ── 🔤 영어 단어시험 (학생앱) ────────────────────────────────────────────
 //
@@ -73,11 +74,23 @@ export default function StudentVoca() {
   useEffect(() => {
     if (!flat || !target) return
     const list = target.kind === 'review' ? (queueRef.current?.[mode] ?? []) : flat.words.slice(target.from - 1, target.to)
-    setRows(list.map(x => ({ no: x.no, w: x.w, mean: x.mean, typed: '' })))
-    setPhase('write')
+    const fresh: Row[] = list.map(x => ({ no: x.no, w: x.w, mean: x.mean, typed: '' }))
+    // 💾 정밀점검 S12 — 새로고침 전에 쓰던 답이 있으면(오늘·같은 문항) 되살린다
+    const d = readVocaDraft(vocaDraftKey(me.id, `${targetKey}|${mode}`), today, fresh.map(r => r.no))
+    setRows(d ? fresh.map((r, i) => ({ ...r, typed: d.rows[i].typed, ok: d.rows[i].ok, retry: d.rows[i].retry, ok2: d.rows[i].ok2 })) : fresh)
+    setPhase(d ? d.phase : 'write')
     setRowsKey(`${targetKey}|${mode}`)
     setTimeout(() => firstRef.current?.focus(), 50)
   }, [flat, targetKey, mode])   // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 💾 쓰는 동안 임시저장(채점 끝 done 이면 save() 에서 지운다). rows 가 지금 시험 것일 때만.
+  useEffect(() => {
+    if (!target || !rowsKey || rowsKey !== `${targetKey}|${mode}` || phase === 'done') return
+    writeVocaDraft(vocaDraftKey(me.id, rowsKey), {
+      date: today, phase, nos: rows.map(r => r.no),
+      rows: rows.map(r => ({ no: r.no, typed: r.typed, ok: r.ok, retry: r.retry, ok2: r.ok2 })),
+    })
+  }, [rows, phase, rowsKey])   // eslint-disable-line react-hooks/exhaustive-deps
 
   const cur = target?.kind === 'range'
     ? sessions.find(s => s.from === target.from && s.to === target.to && dateKey(s.date) === today)
@@ -124,6 +137,7 @@ export default function StudentVoca() {
 
   function save(final: Row[]) {
     if (!target || !final.length) return
+    clearVocaDraft(vocaDraftKey(me.id, `${targetKey}|${mode}`))
     const review = target.kind === 'review'
     const wbId = book?.id ?? addWorkbook({
       name: settings.book.name, publisher: '쎄듀', grade: me.grade, studentId: me.id, subject: '영어' })

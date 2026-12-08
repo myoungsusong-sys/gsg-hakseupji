@@ -1,3 +1,4 @@
+import type { RowPatch } from '../../lib/rowMerge'
 import { reportGradings, confirmedOnly, pendingCount } from '../../lib/reportFeed'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import PeriodReport from './PeriodReport'
@@ -252,16 +253,27 @@ function DailyReport({ student, subject, initialDate }: { student: Student; subj
       [subject]: { comment: m.comment, nextPlan: m.nextPlan, ...(hasAt ? { attitude: at } : {}) },
     }
     noteRef.current = m
+    // 🔴 정밀점검 T9 (12/01): 행 전체가 아니라 «이번에 바꾼 칸만» 보낸다 — 서버 최신 행 위에 얹어(CAS)
+    //    화면을 열어 둔 사이 다른 과목 선생님이 쓴 한마디·등하원·보강일을 지우지 않는다.
+    const rp: RowPatch = { set: { studentId: student.id, date }, del: [], sub: {} }
+    if ('comment' in patch || 'nextPlan' in patch || 'attitude' in patch) {
+      rp.sub.bySubject = { [subject]: m.bySubject[subject] }
+      // 레거시 최상위 필드에는 수학 값을 그대로 유지 — 옛 버전 앱·기존 기록과 호환
+      if (subject === '수학') Object.assign(rp.set, { comment: m.comment, nextPlan: m.nextPlan })
+    }
+    for (const k of ['checkIn', 'checkOut', 'makeupDate'] as const) {
+      if (!(k in patch)) continue
+      if (m[k]) rp.set[k] = m[k]; else rp.del.push(k)
+    }
     saveDailyNote({
       studentId: student.id, date,
-      // 레거시 최상위 필드에는 수학 값을 그대로 유지 — 옛 버전 앱·기존 기록과 호환
       comment: m.bySubject['수학']?.comment ?? '',
       nextPlan: m.bySubject['수학']?.nextPlan ?? '',
       bySubject: m.bySubject,
       checkIn: m.checkIn || undefined,
       checkOut: m.checkOut || undefined,
       makeupDate: m.makeupDate || undefined,
-    })
+    }, rp)
   }
 
   // 다음 수업일 — 보강일이 있으면 우선(수업 변경), 없으면 수업 요일 기준 자동 계산

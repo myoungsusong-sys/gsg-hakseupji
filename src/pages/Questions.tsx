@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { allQuestions, isTestQuestion, stuckMinutes, workerBeats, type Question, type QnaStatus, type WorkerBeat } from '../lib/qna'
+import { allQuestions, isTestQuestion, stuckMinutes, teacherAnswer, workerBeats, type Question, type QnaStatus, type WorkerBeat } from '../lib/qna'
 import { SUPABASE_ON } from '../lib/supabase'
+import { useStore } from '../lib/store'
+import { opinionView } from '../lib/opinions'
 
 // ── 선생님 질문함 — 학생이 올린 질문과 자동 생성된 해설 노트 ─────────
 // 자동이 원칙이다(선생님이 먼저 눌러야 하는 일은 없다). 여기는 «보는» 곳이고,
@@ -73,6 +75,8 @@ export default function Questions() {
           </button>
         ))}
       </div>
+
+      <StudentOpinions />
 
       {beats === undefined ? null : beats.length === 0 ? <WorkerStatus beat={null} />
         // 하루 넘게 소식 없는 맥(치운 맥)은 숨긴다 — 전부 그렇다면 가장 최근 것 하나만 🔴 로 보인다
@@ -157,6 +161,8 @@ export default function Questions() {
                       </p>
                     )}
                     {q.status !== '완료' && q.error && <p className="mt-1 break-words text-xs text-rose-600">{q.error}</p>}
+                    {q.answeredBy === '선생님' && <p className="mt-1 text-xs font-bold text-pine-dark">✍️ 선생님이 직접 답함</p>}
+                    {(q.status === '실패' || q.status === '보류') && <DirectAnswer q={q} onDone={() => void load()} />}
                   </div>
                   {q.answerUrl && (
                     <button onClick={() => setZoom(q.answerUrl!)} className="shrink-0">
@@ -175,6 +181,40 @@ export default function Questions() {
           <img src={zoom} alt="크게 보기" className="mx-auto max-w-6xl rounded-xl bg-white" />
         </div>
       )}
+    </div>
+  )
+}
+
+// ✍️ 정밀점검 T17 — 배지가 «직접 답변 필요»라고만 하고 답할 단추가 없었다. 글로 답해 학생 질문함에 보낸다.
+function DirectAnswer({ q, onDone }: { q: Question; onDone: () => void }) {
+  const [open, setOpen] = useState(false)
+  const [text, setText] = useState(q.problem?.answer ? `정답은 ${q.problem.answer} 입니다. ` : '')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  if (!open) return (
+    <button onClick={() => setOpen(true)} data-direct-answer={q.id}
+      className="mt-2 rounded-lg border border-pine px-3 py-1.5 text-xs font-bold text-pine-dark hover:bg-pine-soft">✍️ 직접 답변하기</button>
+  )
+  async function send() {
+    setBusy(true); setMsg('')
+    try {
+      const ok = await teacherAnswer(q, text)
+      if (ok) { setOpen(false); onDone() }
+      else { setMsg('그 사이 자동 해설이 먼저 갔거나 다시 만드는 중이라 보내지 않았어요. 새로 고친 목록을 확인해 주세요.'); onDone() }
+    } catch (e) { setMsg(e instanceof Error ? e.message : String(e)) }
+    finally { setBusy(false) }
+  }
+  return (
+    <div className="mt-2 rounded-xl border border-line bg-paper2/50 p-2.5">
+      <textarea value={text} onChange={e => setText(e.target.value)} rows={3} maxLength={2000} autoFocus
+        placeholder="학생에게 보낼 답 — 핵심 한두 줄과 정답" className="w-full rounded-lg border border-line bg-white p-2 text-sm" />
+      <div className="mt-1.5 flex items-center gap-2">
+        <button onClick={() => void send()} disabled={busy || !text.trim()}
+          className="rounded-lg bg-pine px-3 py-1.5 text-xs font-bold text-paper disabled:opacity-40">{busy ? '보내는 중…' : '학생에게 보내기'}</button>
+        <button onClick={() => setOpen(false)} className="text-xs text-ink2 hover:text-ink">취소</button>
+        <span className="text-[11px] text-ink2">학생 질문함에 글로 도착합니다(폰 알림은 안 갑니다).</span>
+      </div>
+      {msg && <p className="mt-1 text-xs text-rose-600">{msg}</p>}
     </div>
   )
 }
@@ -236,6 +276,49 @@ function WorkerStatus({ beat }: { beat: WorkerBeat | null | undefined }) {
           <div className="text-ink2">워커 시작 {beat.시작?.slice(0, 16).replace('T', ' ') ?? '-'} · 설정 v{beat.설정버전 ?? '-'}</div>
         </div>
       )}
+    </div>
+  )
+}
+
+// ── 💬 학생 의견 — 정밀점검 S13 (12/01). 학생앱 «의견 남기기»가 여기로 온다(예전엔 학생 기기에만 쌓였다).
+//    안 읽은 것부터, 읽은 것은 접어 둔다. «확인»은 표시만 바꾸고 지우지 않는다.
+function StudentOpinions() {
+  const { studentOpinions, students, markOpinionRead } = useStore()
+  const [showRead, setShowRead] = useState(false)
+  const ids = useMemo(() => new Set(students.map(s => s.id)), [students])
+  const { unread, read } = useMemo(() => opinionView(studentOpinions, ids), [studentOpinions, ids])
+  if (unread.length + read.length === 0) return null
+  const row = (o: (typeof unread)[number]) => {
+    const full = studentOpinions[o.id]
+    return (
+      <div key={o.id} className={`flex items-start gap-3 rounded-xl border px-3 py-2 text-sm ${o.readAt ? 'border-line bg-white text-ink2' : 'border-pine/30 bg-pine-soft/40'}`}>
+        <div className="min-w-0 grow">
+          <div className="text-xs text-ink2"><b className="text-ink">{full?.name}</b> · {new Date(o.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>
+          <div className="whitespace-pre-wrap break-words">{full?.text}</div>
+        </div>
+        <button onClick={() => markOpinionRead(o.id, !o.readAt)}
+          className="shrink-0 rounded-lg border border-line bg-white px-2.5 py-1 text-xs font-semibold text-ink2 hover:text-ink">
+          {o.readAt ? '안 읽음으로' : '✓ 확인'}
+        </button>
+      </div>
+    )
+  }
+  return (
+    <div className="mb-4 rounded-2xl border border-line bg-paper2/40 p-4">
+      <div className="mb-2 flex items-center gap-2">
+        <b>💬 학생 의견</b>
+        <span className="text-sm text-ink2">학생앱 «의견 남기기» · 안 읽음 {unread.length}</span>
+        <div className="grow" />
+        {read.length > 0 && (
+          <button onClick={() => setShowRead(v => !v)} className="text-xs font-semibold text-ink2 underline">
+            {showRead ? '읽은 것 접기' : `읽은 것 ${read.length}개 보기`}
+          </button>
+        )}
+      </div>
+      <div className="grid gap-2">
+        {unread.slice(0, 30).map(row)}
+        {showRead && read.slice(0, 50).map(row)}
+      </div>
     </div>
   )
 }

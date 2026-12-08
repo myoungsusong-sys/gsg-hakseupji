@@ -6,6 +6,7 @@ import { DIFF_LABEL } from '../../types'
 import { useStore, uid } from '../../lib/store'
 import { useBrand } from '../../lib/brand'
 import { dateKey, todayKey } from '../../lib/dates'
+import { sheetClearedResult } from '../../lib/gradeCorrect'
 import { typeName, stripCountTag, coursesForWorksheet } from '../../data/curriculum'
 import { problemCoursesOf } from '../../data/problemCourses'
 import MathText from '../MathText'
@@ -17,6 +18,7 @@ import OneClickReport from './OneClickReport'
 import { problemReportKey } from '../../lib/lectureLog'
 import PeriodWrongModal from './PeriodWrongModal'
 import { hasTag, tagCounts } from '../../lib/tagFilter'
+import { numberLabels } from '../../lib/essayGroup'
 
 const CIRCLED = ['①', '②', '③', '④', '⑤']
 
@@ -454,6 +456,9 @@ export function WorksheetGrade({ student, ws, onBack }: { student: Student; ws: 
     const m = new Map(problems.map(p => [p.id, p]))
     return ws.problemIds.map(id => m.get(id)).filter((p): p is Problem => !!p)
   }, [problems, ws.problemIds])
+  // ⏳ 정밀점검 T12: 서술형 묶음(본문제+하위문제)은 종이에 «3»·«(1)(2)»로 나가는데 채점판은 i+1 로 세어 번호가 밀렸다.
+  //    종이·학생 화면과 같은 numberLabels 의 짧은 번호(«3», «3(1)»)를 쓴다.
+  const noOf = useMemo(() => numberLabels(list).map(l => l.short), [list])
 
   const [marks, setMarks] = useState<Record<string, SheetMark>>({})
   // 연타 유실 방지: 같은 틱에 여러 셀을 클릭해도 항상 최신 marks 위에서 갱신 (GradePanel 동일)
@@ -501,11 +506,20 @@ export function WorksheetGrade({ student, ws, onBack }: { student: Student; ws: 
   const flushRef = useRef(flushSave)
   flushRef.current = flushSave
 
-  function queueSave(next: Record<string, SheetMark>) {
+  // 화면에 띄운(프리필한) 기록 id — 고치기는 이 기록 안에서 한다(그 사이 학생이 새로 낸 기록을 건드리지 않게)
+  const seedIdRef = useRef<string | null>(null)
+  function queueSave(next: Record<string, SheetMark>, before: Record<string, SheetMark> = {}) {
     if (list.length === 0) return
     const today = todayKey()
-    const exist = gradingsRef.current.find(g =>
-      g.studentId === student.id && g.source === '학습지' && g.worksheetId === ws.id && dateKey(g.date) === today)
+    // 🔴 고치는 대상 = 화면에 띄운 그 기록(이 학습지의 가장 최근 기록). 오늘 것이 아니어도 그 기록 안에서 고친다.
+    //    예전엔 오늘 기록이 없으면 화면 표시 전부로 오늘 기록을 새로 만들어, 어제 채점을 한 칸 고치면
+    //    문항 수·오답 수·포인트가 두 번 셌다 (정밀점검 T10, 2026-12-01 · lib/gradeCorrect.ts)
+    const mineWs = (g: Grading) => g.studentId === student.id && g.source === '학습지' && g.worksheetId === ws.id
+    const pend = pendingRef.current && mineWs(pendingRef.current) ? pendingRef.current : null
+    let exist: Grading | undefined = pend ?? undefined
+    if (!exist && gidRef.current) exist = gradingsRef.current.find(g => g.id === gidRef.current)
+    if (!exist && seedIdRef.current) exist = gradingsRef.current.find(g => g.id === seedIdRef.current)
+    const isToday = !!exist && dateKey(exist.date) === today
 
     // 🔴 기존 결과에 **덮어쓰지 말고 합친다.**
     //    예전에는 마킹된 문항만으로 results 를 새로 만들어 같은 id 에 upsert 했다 →
@@ -518,7 +532,13 @@ export function WorksheetGrade({ student, ws, onBack }: { student: Student; ws: 
     for (const p of list) {
       const m = next[p.id]
       const prev = prevById.get(p.id)
-      if (m == null) { if (prev) results.push(prev); continue }   // 선생님이 안 건드린 문항은 원본 보존
+      if (m == null && before[p.id] == null) { if (prev) results.push(prev); continue }   // 선생님이 안 건드린 문항은 원본 보존
+      if (m == null) {
+        // 화면에 표시가 있던 문항을 선생님이 지웠다(미채점·전체 취소) → 기록에서도 뺀다.
+        // 단 학생 답·풀이 사진이 붙어 있으면 버리지 않고 «선생님 확인 대기»로 되돌린다.
+        if (prev) { const kept = sheetClearedResult(prev); if (kept) results.push(kept) }
+        continue
+      }
       // 선생님이 표시했다 = 사람이 확정한 것. 승인 대기였다면 여기서 확정된다.
       results.push({
         ...prev,
@@ -539,7 +559,8 @@ export function WorksheetGrade({ student, ws, onBack }: { student: Student; ws: 
       //    자동 오답학습지 멱등 마커(autoDrill)가 소리 없이 지워져 중복 생성이 재발화한다 (2026-08-16 리뷰).
       ...exist,
       id, studentId: student.id, source: '학습지', worksheetId: ws.id,
-      date: new Date().toISOString(), results,
+      // 지난 날 기록을 고칠 때는 날짜를 그대로 둔다 — 오늘로 옮기면 그날 보고서·포인트에서 빠지고 오늘로 몰린다
+      date: exist && !isToday ? exist.date : new Date().toISOString(), results,
     }
     setSaveState('saving')
     if (timerRef.current) clearTimeout(timerRef.current)
@@ -554,6 +575,7 @@ export function WorksheetGrade({ student, ws, onBack }: { student: Student; ws: 
       if (g.studentId !== student.id || g.source !== '학습지' || g.worksheetId !== ws.id) continue
       if (!latest || g.date > latest.date) latest = g
     }
+    seedIdRef.current = latest?.id ?? null
     const seeded: Record<string, SheetMark> = {}
     latest?.results.forEach((r, i) => {
       const pid = r.itemId ?? ws.problemIds[i]
@@ -583,10 +605,11 @@ export function WorksheetGrade({ student, ws, onBack }: { student: Student; ws: 
 
   // marks 갱신은 반드시 이 함수를 통해서 — ref 동기 갱신으로 연타 유실 없음
   function applyMarks(mutate: (prev: Record<string, SheetMark>) => Record<string, SheetMark>) {
-    const next = mutate(marksRef.current)
+    const before = marksRef.current
+    const next = mutate(before)
     marksRef.current = next
     setMarks(next)
-    queueSave(next)
+    queueSave(next, before)
   }
   function cycle(pid: string) {
     applyMarks(prev => {
@@ -655,7 +678,7 @@ export function WorksheetGrade({ student, ws, onBack }: { student: Student; ws: 
   }
 
   // [🔔 문제 오류 신고] — 문항 정보를 담은 메일 작성 (오류 신고 채널)
-  function reportProblem(no: number, p: Problem) {
+  function reportProblem(no: string, p: Problem) {
     const reason = prompt(`${ws.title} ${no}번 「${typeName(p.typeId)}」 문제 오류 신고\n오류 내용을 적어주세요 (오탈자·정답 오류·그림 문제 등)`)
     if (!reason?.trim()) return
     // 관리 > 추가 관리의 «문제 오류 신고»에 모인다
@@ -746,13 +769,13 @@ export function WorksheetGrade({ student, ws, onBack }: { student: Student; ws: 
             return (
               <div key={p.id} className={`border-b border-line/50 transition-colors last:border-0 ${m ? SHEET_ROW_CLASS[m] : 'bg-white'}`}>
                 <div className="flex items-center gap-3 px-4 py-1.5">
-                  <b className="w-11 shrink-0 text-sm">{i + 1}번</b>
+                  <b className="w-11 shrink-0 text-sm">{noOf[i]}번</b>
                   <div className="min-w-0 grow py-1 text-sm">
                     {hideAnswers ? <span className="tracking-widest text-ink2/40">•••</span> : <SheetAnswer p={p} />}
                     <div className="text-[10px] text-ink2/80">{typeName(p.typeId)}</div>
                   </div>
                   {p.videoUrl && (
-                    <button onClick={() => setVideo({ src: p.videoUrl!, subtitle: p.subtitleUrl, title: `${i + 1}번 풀이영상` })}
+                    <button onClick={() => setVideo({ src: p.videoUrl!, subtitle: p.subtitleUrl, title: `${noOf[i]}번 풀이영상` })}
                       title="풀이영상"
                       className="shrink-0 rounded-full border border-pine px-2 py-0.5 text-[11px] font-bold text-pine hover:bg-pine-soft">
                       ▶
@@ -763,7 +786,7 @@ export function WorksheetGrade({ student, ws, onBack }: { student: Student; ws: 
                     {open ? '문제 접기' : '문제 보기'}
                   </button>
                   {/* ○/✕ 토글 셀 */}
-                  <button onClick={() => cycle(p.id)} aria-label={`${i + 1}번 채점`}
+                  <button onClick={() => cycle(p.id)} aria-label={`${noOf[i]}번 채점`}
                     className="flex h-9 w-20 shrink-0 items-center justify-center rounded-lg border border-line/70 bg-white/60 hover:border-pine">
                     <span className={`text-xl font-black leading-none ${m ? SHEET_MARK_CLASS[m] : 'text-ink2/25'}`}>
                       {m ? SHEET_ICON[m] : '○'}
@@ -774,9 +797,9 @@ export function WorksheetGrade({ student, ws, onBack }: { student: Student; ws: 
                 {open && (
                   <div className="border-t border-line/40 bg-white px-4 py-3 pl-[3.75rem]">
                     <div className="mb-1 flex items-center gap-2">
-                      <span className="text-xs font-black text-ink2">{i + 1}번 문제</span>
+                      <span className="text-xs font-black text-ink2">{noOf[i]}번 문제</span>
                       <div className="grow" />
-                      <button onClick={() => reportProblem(i + 1, p)} title="문제 오류 신고"
+                      <button onClick={() => reportProblem(noOf[i], p)} title="문제 오류 신고"
                         className="rounded border border-line px-2 py-0.5 text-[11px] font-semibold text-ink2 hover:bg-paper2">
                         🔔 문제 오류 신고
                       </button>
@@ -784,7 +807,7 @@ export function WorksheetGrade({ student, ws, onBack }: { student: Student; ws: 
                     <ProblemContent p={p} />
                     {p.solution && (
                       <div className="mt-3 border-t border-line/40 pt-2">
-                        <div className="mb-1 text-xs font-black text-ink2">{i + 1}번 해설</div>
+                        <div className="mb-1 text-xs font-black text-ink2">{noOf[i]}번 해설</div>
                         {/^https?:/.test(p.solution)
                           ? <img src={p.solution} alt="해설" loading="lazy" className="w-full max-w-[465px]" />
                           : <MathText text={p.solution} className="text-[13px] leading-relaxed" />}

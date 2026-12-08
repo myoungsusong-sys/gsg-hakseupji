@@ -1,8 +1,11 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { carryResultAt } from './wrongTypes'
+import { withBlockHistory } from './points'
+import { todayKey } from './dates'
+import { applyAssignmentCmds, type AssignmentCmd } from './assignmentCmds'
 import type { ReactNode, SetStateAction } from 'react'
 import type {
-  AcademyProfile, Assignment, Branch, BugReport, Counsel, DailyConfig, DailyNote, DiffMatrix, Grading, LecturePlan, MyBook, MyList, PointEntry, PointSettlement, Problem, SavedReport, SheetTemplate, SolveFeedback, Student, Teacher, StudentAppConfig, UploadRec, Workbook, WBItem, Worksheet, SchoolExam,
+  AcademyProfile, Assignment, Branch, BugReport, Counsel, DailyConfig, DailyNote, DiffMatrix, Grading, LecturePlan, MyBook, MyList, PointEntry, PointSettlement, Problem, SavedReport, SheetTemplate, SolveFeedback, StudentOpinion, Student, Teacher, StudentAppConfig, UploadRec, Workbook, WBItem, Worksheet, SchoolExam,
 } from '../types'
 import { DEFAULT_DIFF_MATRIX, DEFAULT_SHEET_OPTIONS, DEFAULT_STUDENT_APP_CONFIG, isScheduledLater } from '../types'
 import { SEED_PROBLEMS } from '../data/problems'
@@ -16,6 +19,7 @@ import { useAuthEmail } from './auth'
 import { isStudentEmail, matchStudentByEmail } from './role'
 import { cloud, loadAll, loadChanged, loadStudentsOnly, noteId, type CloudData, type CloudPatch, type LoadFail, type RowChange } from './backend'
 import { ALL, setBranch, useBranchScope } from './branch'
+import { applyRowPatch, type RowPatch } from './rowMerge'
 
 const LS_KEY = 'gsg-hakseupji-v1'
 
@@ -58,6 +62,7 @@ interface Persisted {
   reviewChecks: Record<string, true>
   /** ✅ 선생님 하루 루틴 체크 — 키 `강사키|날짜|항목id`, 호출 기록 `강사키|날짜|call|학생id` (lib/routine.ts) */
   routineChecks: Record<string, true>
+  studentOpinions: Record<string, StudentOpinion>
   /** 🏫 학교 시험 일정 — 학생이 직접 입력(settings 'schoolExams', lib/exam.ts) */
   schoolExams: SchoolExam[]
   /** 🪜 유형 마스터 진행상태 — 키는 `학생id|유형id`. 기기를 바꿔도 이어서 올라간다 */
@@ -91,6 +96,7 @@ const EMPTY: Persisted = {
   ttChecks: {},
   reviewChecks: {},
   routineChecks: {},
+  studentOpinions: {},
   schoolExams: [],
   masteries: {},
   masteryRetries: {},
@@ -132,9 +138,12 @@ interface Store extends Persisted {
   //    (못 올라가도 outbox 가 계속 재시도하므로 데이터는 잃지 않는다 — lib/outbox.ts)
   saveGrading: (g: Omit<Grading, 'id'>) => Promise<boolean>
   upsertGrading: (g: Grading) => Promise<boolean>   // 같은 id면 교체 — 실시간 자동 저장용
-  saveDailyNote: (n: DailyNote) => void
+  /** patch 를 주면 바꾼 칸만 서버 최신 행에 병합(정밀점검 T9) — 화면에도 그 칸만 얹는다 */
+  saveDailyNote: (n: DailyNote, patch?: RowPatch) => void
   setLecturePlan: (p: LecturePlan) => void          // 진도표 저장/갱신 (학생×교재 1개)
   removeLecturePlan: (id: string) => void
+  addStudentOpinion: (o: StudentOpinion) => void            // S13 학생 의견 — 서버로(바꾼 칸만 병합)
+  markOpinionRead: (id: string, read: boolean) => void
   saveSolveFeedback: (f: SolveFeedback) => void      // 학생 풀이 AI 피드백 저장 (학생×학습지×문항 최신 1개)
   saveBugReport: (r: BugReport) => void              // 🛠 AI 점검 오류 보고 접수/갱신 (최근 200건 유지)
   // ── 지점(Branch) — 당진·내포처럼 나눠 운영하는 단위. 자세한 설계는 types.ts Branch 주석 ──
@@ -213,6 +222,21 @@ function normWorksheet(w: Worksheet): Worksheet {
   return { ...w, title, options: { ...DEFAULT_SHEET_OPTIONS, ...w.options }, listIds: w.listIds ?? [], conceptIds: w.conceptIds ?? [] }
 }
 
+/**
+ * 🔴 2026-11-30 정밀점검 5번 — 선생님 기기 백업 13.5MB(그중 채점 12.1MB·13,544건).
+ *    한 사이트 저장 한도(5~10MB)를 넘어 백업이 늘 실패하고, 실패해도 1분마다 다시 13MB 를 JSON 으로 만들었다.
+ *    클라우드 모드에선 채점 원본이 Supabase(줄마다 upsert)이므로 **기기 백업에만** 최근 기록을 남긴다
+ *    (60일 → 쿼터에 막히면 14일). 화면 상태(state)는 그대로이고, 클라우드를 다시 받으면 전부 돌아온다.
+ *    ⚠️ 풀이 사진(dataURL)은 일부러 빼지 않는다 — 사진 빠진 사본을 읽은 기기에서 그 채점을 고치면
+ *       upsert 가 클라우드 원본 사진을 지울 수 있다(기록 단위로 «덜어낸 사본» 표시가 생기기 전까지 보류).
+ */
+export const GRADING_KEEP_DAYS = 60
+export const GRADING_KEEP_DAYS_TIGHT = 14
+export function recentGradingsForDevice<T extends { date?: string }>(gradings: T[], days: number, now: number = Date.now()): T[] {
+  const cut = new Date(now - days * 864e5).toISOString().slice(0, 10)
+  return gradings.filter((g) => !g.date || String(g.date).slice(0, 10) >= cut)   // 날짜 없는 옛 기록은 남긴다(보수적으로)
+}
+
 function load(): Persisted {
   try {
     const raw = localStorage.getItem(LS_KEY)
@@ -268,6 +292,7 @@ function fromCloud(r: CloudData & { __failed?: LoadFail }, prev?: Persisted): Pe
     ttChecks: keep('ttChecks', r.ttChecks ?? {}, f.settings),
     reviewChecks: keep('reviewChecks', r.reviewChecks ?? {}, f.settings),
     routineChecks: keep('routineChecks', r.routineChecks ?? {}, f.settings),
+    studentOpinions: keep('studentOpinions', r.studentOpinions ?? {}, f.settings),
     schoolExams: keep('schoolExams', r.schoolExams ?? [], f.settings),
     masteries: keep('masteries', r.masteries ?? {}, f.settings),
     masteryRetries: keep('masteryRetries', r.masteryRetries ?? {}, f.settings),
@@ -357,7 +382,7 @@ function toCloud(s: Persisted): CloudData {
     myBooks: s.myBooks, uploads: s.uploads, sheetTemplates: s.sheetTemplates,
     lecturePlans: s.lecturePlans, solveFeedbacks: s.solveFeedbacks, teachers: s.teachers, branches: s.branches,
     bugReports: s.bugReports,
-    lectureLog: s.lectureLog, ttChecks: s.ttChecks, reviewChecks: s.reviewChecks, routineChecks: s.routineChecks, schoolExams: s.schoolExams, masteries: s.masteries, masteryRetries: s.masteryRetries, schoolBooks: s.schoolBooks,
+    lectureLog: s.lectureLog, ttChecks: s.ttChecks, reviewChecks: s.reviewChecks, routineChecks: s.routineChecks, studentOpinions: s.studentOpinions, schoolExams: s.schoolExams, masteries: s.masteries, masteryRetries: s.masteryRetries, schoolBooks: s.schoolBooks,
     pointEntries: s.pointEntries, pointSettlements: s.pointSettlements,
   }
 }
@@ -529,14 +554,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   //       다시 훑어 중복을 제거했다. 과정이 20여 개면 같은 문항을 20번 다시 검사하는 셈이라
   //       메인 스레드가 통째로 멈춘다(실측: 총 23.1초, 한 번에 6.9초).
   //       이미 합친 과정은 건너뛰고 **새로 온 과정만** 뒤에 붙인다 — 결과 배열은 완전히 같다.
-  const mergedPoolRef = useRef<{ courses: Set<string>; seen: Set<string>; out: Problem[] }>(
-    { courses: new Set(), seen: new Set(), out: [] })
+  //    (정밀점검 S10, 12/01) 반쪽으로 받았던 과정을 다시 받아 갈아 끼우면 배열이 바뀐다 → 그 과정만 다시 훑어
+  //    새 문항을 뒤에 붙인다(반쪽 결과의 문항은 새 결과에도 있으니 빠지는 것은 없다).
+  const mergedPoolRef = useRef<{ courses: Map<string, Problem[]>; seen: Set<string>; out: Problem[] }>(
+    { courses: new Map(), seen: new Set(), out: [] })
   const poolProblems = useMemo(() => {
     const m = mergedPoolRef.current
     let added = false
     for (const [course, arr] of Object.entries(pools)) {
-      if (m.courses.has(course)) continue
-      m.courses.add(course); added = true
+      if (m.courses.get(course) === arr) continue
+      m.courses.set(course, arr); added = true
       for (const p of arr) {
         if (m.seen.has(p.id)) continue
         m.seen.add(p.id); m.out.push(p)
@@ -590,7 +617,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (snapTimerRef.current) { clearTimeout(snapTimerRef.current); snapTimerRef.current = null }
     if (Date.now() < snapBlockedUntil.current) return
     const st = stateRef.current
-    const snapshot = cloud.on ? { ...st, customProblems: [] } : st
+    const snapshot = cloud.on ? { ...st, customProblems: [], gradings: recentGradingsForDevice(st.gradings, GRADING_KEEP_DAYS) } : st
     try {
       localStorage.setItem(LS_KEY, JSON.stringify(snapshot))
     } catch {
@@ -599,7 +626,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       //    화면이 비어 보인다. **가장 무거운 표(교재 문항)를 덜어 한 번 더 시도**한다 —
       //    wbItems 는 클라우드에서 다시 받으면 되는 파생 데이터라 버려도 안전하다.
       try {
-        localStorage.setItem(LS_KEY, JSON.stringify({ ...snapshot, wbItems: [] }))
+        localStorage.setItem(LS_KEY, JSON.stringify({ ...snapshot, wbItems: [],
+          ...(cloud.on ? { gradings: recentGradingsForDevice(st.gradings, GRADING_KEEP_DAYS_TIGHT) } : {}) }))
       } catch { snapBlockedUntil.current = Date.now() + 60_000 /* 그래도 안 되면 포기 — 클라우드가 원본이다 */ }
     }
   }
@@ -712,7 +740,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     // 학생 기기: 반 전체가 같이 쓰는 큰 설정 행(승강제 진행·체크표·피드백 등)은 1분에 한 번만 다시 받는다.
     // 학생 본인 칸은 이 기기가 쓴 것이라 이미 최신이고, 남의 칸은 학생 화면에 안 쓰인다.
     // (승강제를 반 전체가 풀면 한 문제마다 이 행이 바뀌어, 그때마다 전 기기가 큰 행을 다시 받게 된다)
-    const SLOW_FOR_STUDENT = new Set(['masteries', 'masteryRetries', 'lectureLog', 'ttChecks', 'reviewChecks', 'routineChecks', 'solveFeedbacks',
+    const SLOW_FOR_STUDENT = new Set(['masteries', 'masteryRetries', 'lectureLog', 'ttChecks', 'reviewChecks', 'routineChecks', 'solveFeedbacks', 'studentOpinions',
       'bugReports', 'pointEntries', 'pointSettlements', 'counsels', 'savedReports', 'uploads'])
     const SLOW_MS = 60_000
     const slow = new Set<string>()
@@ -962,6 +990,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     updateStudent: (id, patch) => {
       const cur = stateRef.current.students.find(x => x.id === id); if (!cur) return
       const next = { ...cur, ...patch }
+      // 정밀점검 T15 — 시간표를 바꾸면 바뀌기 전 요일별 칸 수를 남겨 지난 날 포인트가 다시 계산되지 않게
+      if (patch.timetable) next.timetable = withBlockHistory(cur.timetable, patch.timetable, todayKey())
       set(s => ({ ...s, students: s.students.map(x => x.id === id ? next : x) })); cloud.upsert(cloud.T.students, id, next)
     },
     importBulk: (students, gradings) => {
@@ -996,16 +1026,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     // 🔴 add/remove 를 연달아 부르면 안 된다. stateRef 는 렌더 뒤에야 갱신돼서
     //    두 번째 호출이 첫 번째의 결과를 지운다 (2026-08-07 실측). 한 번에 계산한다.
     syncAssignments: (worksheetId, studentIds, kind = '수업', reveal, exam, scheduledAt) => {
-      const keep = new Set(studentIds)
-      const now = scheduledAt || new Date().toISOString()
-      const kept = stateRef.current.assignments
-        .filter(a => a.worksheetId !== worksheetId || keep.has(a.studentId))
-        .map(a => (a.worksheetId === worksheetId ? { ...a, reveal, exam, scheduledAt } : a))   // 공개 설정·시험 규칙·예약 시각은 이 학습지 전체에 같게
-      const has = new Set(kept.filter(a => a.worksheetId === worksheetId && a.kind === kind).map(a => a.studentId))
+      const at = new Date().toISOString()
+      const now = scheduledAt || at
+      const has = new Set(stateRef.current.assignments.filter(a => a.worksheetId === worksheetId && a.kind === kind && studentIds.includes(a.studentId)).map(a => a.studentId))
       const fresh: Assignment[] = studentIds.filter(sid => !has.has(sid))
         .map(sid => ({ id: uid('as'), worksheetId, studentId: sid, date: now, kind, reveal, exam, ...(scheduledAt ? { scheduledAt } : {}) }))
-      set(s => ({ ...s, assignments: [...kept, ...fresh] }))
-      cloud.assignmentOps([{ type: 'sync', worksheetId, studentIds, kind, reveal, exam, scheduledAt, items: fresh }])
+      // 공개 설정·시험 규칙은 이 학습지 전체에 같게, 예약 시각은 아직 안 열린 배정만 (T14 — 로컬·서버 같은 규칙)
+      const cmd: AssignmentCmd = { type: 'sync', worksheetId, studentIds, kind, reveal, exam, scheduledAt, items: fresh, at }
+      set(s => ({ ...s, assignments: applyAssignmentCmds(s.assignments, [cmd]) }))
+      cloud.assignmentOps([cmd])
     },
     removeAssignment: (worksheetId, studentId, kind) => {
       // kind 지정 시 그 종류만 제거 (숙제 취소가 수업 출제까지 지우던 버그 방지)
@@ -1043,6 +1072,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     removeSchoolExam: id => {
       const next = stateRef.current.schoolExams.filter(x => x.id !== id)
       { const __p = stateRef.current.schoolExams; set(s => ({ ...s, schoolExams: next })); saveDiff('schoolExams', __p, next) }
+    },
+    addStudentOpinion: o => {
+      set(s => ({ ...s, studentOpinions: { ...s.studentOpinions, [o.id]: o } }))
+      cloud.mergeSettingKeys('studentOpinions', { [o.id]: o })
+    },
+    markOpinionRead: (id, read) => {
+      const cur = stateRef.current.studentOpinions[id]; if (!cur) return
+      const next: StudentOpinion = { ...cur }
+      if (read) next.readAt = new Date().toISOString(); else delete next.readAt
+      set(s => ({ ...s, studentOpinions: { ...s.studentOpinions, [id]: next } }))
+      cloud.mergeSettingKeys('studentOpinions', { [id]: next })
     },
     setRoutineCheck: (key, on) => {
       const cur = stateRef.current.routineChecks
@@ -1198,9 +1238,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       set(s => ({ ...s, gradings: exists ? s.gradings.map(x => x.id === g.id ? g : x) : [g, ...s.gradings] }))
       return cloud.upsert(cloud.T.gradings, g.id, g)
     },
-    saveDailyNote: n => {
-      set(s => ({ ...s, dailyNotes: [...s.dailyNotes.filter(x => !(x.studentId === n.studentId && x.date === n.date)), n] }))
-      cloud.upsert(cloud.T.dailyNotes, noteId(n), n)
+    saveDailyNote: (n, patch) => {
+      const same = (x: DailyNote) => x.studentId === n.studentId && x.date === n.date
+      const next = (cur: DailyNote | undefined): DailyNote => patch ? applyRowPatch(cur ?? n, patch) as unknown as DailyNote : n
+      set(s => ({ ...s, dailyNotes: [...s.dailyNotes.filter(x => !same(x)), next(s.dailyNotes.find(same))] }))
+      if (patch) void cloud.mergeRow(cloud.T.dailyNotes, noteId(n), patch)
+      else cloud.upsert(cloud.T.dailyNotes, noteId(n), n)
     },
     setLecturePlan: p => {
       const next = [...stateRef.current.lecturePlans.filter(x => x.id !== p.id), p]

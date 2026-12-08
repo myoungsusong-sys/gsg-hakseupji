@@ -706,7 +706,7 @@ export default function WorksheetList({ view }: { view: View }) {
         const who = [...(assignedByWs.get(target.id) ?? [])]
           .map(sid => students.find(s => s.id === sid))
           .filter((x): x is Student => !!x)
-          .map(x => ({ id: x.id, name: x.name }))
+          .map(x => ({ id: x.id, name: x.name, klass: x.klass }))
         const names = who.map(x => x.name)
         return (
           <WorksheetOutputDialog mode={outDialog} ws={target} extraWs={targets.slice(1)} studentNames={names} studentList={who}

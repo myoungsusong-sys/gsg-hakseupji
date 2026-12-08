@@ -305,6 +305,9 @@ export interface StudentTimetable {
   resources: TTResource[]
   blocks: Record<string, TTBlock[]>     // 요일별 배치 결과 (수동 삭제 반영)
   updatedAt: string
+  // 정밀점검 T15 — 시간표를 바꾸기 전 요일별 칸 수. until 날짜(YYYY-MM-DD) 전의 날은 이 칸 수로
+  // 포인트를 계산한다(시간표를 고쳐도 지난 날 포인트가 다시 계산되지 않게). 오래된 것부터.
+  blockHistory?: { until: string; counts: Record<string, number> }[]
 }
 
 // ── 포인트 리워드 (1포인트 = 1원, 월말 현금 정산) ──────────────────
@@ -553,6 +556,17 @@ export interface LecturePlan {
 }
 
 // 학생 풀이 AI 피드백 (학생×학습지×문항) — 태블릿 풀이 사진/필기에 대한 단계별 피드백
+// 정밀점검 S13 (12/01) — 학생앱 «의견 남기기». 예전엔 그 기기 localStorage 에만 쌓이고 아무도 못 봤다.
+// settings 'studentOpinions' 한 행에 «의견 id → 의견» 칸으로 모은다(동시에 내도 서로 안 지움 — kmerge).
+export interface StudentOpinion {
+  id: string
+  studentId: string
+  name: string
+  text: string
+  at: string
+  readAt?: string          // 선생님이 «확인» 누른 시각
+}
+
 export interface SolveFeedback {
   id: string            // `${studentId}_${worksheetId}_${problemId}`
   studentId: string

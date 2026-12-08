@@ -4,6 +4,7 @@ import { DIFF_LABEL, THEMES } from '../../types'
 import { useStore } from '../../lib/store'
 import { bigUnitNameOfType, typeName } from '../../data/curriculum'
 import { isStaleChunkError } from '../../lib/staleChunk'
+import { numberLabels } from '../../lib/essayGroup'
 
 /* 원클릭 보고서 — 학습지 1장의 결과를 A4 한 장으로 (2026-11-20)
    · 위: 종합 등급 · 점수 · 맞은 수
@@ -12,7 +13,7 @@ import { isStaleChunkError } from '../../lib/staleChunk'
    · 문항별 결과표
    출력은 학습지와 같은 길(.mf-page 를 그림으로 떠 진짜 PDF) — 내려받기 / 인쇄 */
 
-type Row = { p: Problem; no: number; ok: boolean | null }
+type Row = { p: Problem; no: string; ok: boolean | null }   // no: 종이와 같은 번호(«3», 묶음 하위 «3(1)») — T12
 
 // 이 학습지의 학생별 최신 채점 → 문항 id 별 정오 (옛 기록은 순서로 해석)
 function marksOf(g: Grading | undefined, ws: Worksheet): Map<string, boolean> {
@@ -47,7 +48,8 @@ export default function OneClickReport({ student, ws, list, onClose }: {
 
   const data = useMemo(() => {
     const mine = marksOf(latestOf(gradings, student.id, ws.id), ws)
-    const rows: Row[] = list.map((p, i) => ({ p, no: i + 1, ok: mine.has(p.id) ? mine.get(p.id)! : null }))
+    const labels = numberLabels(list)
+    const rows: Row[] = list.map((p, i) => ({ p, no: labels[i].short, ok: mine.has(p.id) ? mine.get(p.id)! : null }))
     const graded = rows.filter(r => r.ok != null)
     const correct = graded.filter(r => r.ok).length
     const score = pct(correct, graded.length)
@@ -227,7 +229,7 @@ export default function OneClickReport({ student, ws, list, onClose }: {
                   <tbody>
                     {part.map(r => (
                       <tr key={r.no} style={{ background: r.ok === false ? '#fdf1ee' : undefined }}>
-                        <td style={{ ...td, fontSize: '8.5pt', padding: '1mm 1.5mm', fontWeight: 700, color: theme.main }}>{String(r.no).padStart(2, '0')}</td>
+                        <td style={{ ...td, fontSize: '8.5pt', padding: '1mm 1.5mm', fontWeight: 700, color: theme.main }}>{r.no.includes('(') ? r.no : r.no.padStart(2, '0')}</td>
                         <td style={{ ...td, fontSize: '8pt', padding: '1mm 1.5mm', textAlign: 'left', maxWidth: '52mm', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{typeName(r.p.typeId) === r.p.typeId ? '유형 미분류' : typeName(r.p.typeId)}</td>
                         <td style={{ ...td, fontSize: '8pt', padding: '1mm 1.5mm' }}>{DIFF_LABEL[r.p.diff]}</td>
                         <td style={{ ...td, fontSize: '9pt', padding: '1mm 1.5mm', fontWeight: 800, color: r.ok == null ? '#b9b9b2' : r.ok ? '#2b7de9' : '#d9422e' }}>{r.ok == null ? '—' : r.ok ? '○' : '✕'}</td>
