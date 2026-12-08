@@ -23,6 +23,9 @@ import {
   FLOOR_NAME, FLOOR_DESC, UP_STREAK, progressPercent,
   type MasteryState, type ConceptBlank, type Floor,
 } from '../lib/mastery'
+import HoedokPanel, { useHoedok } from './HoedokPanel'
+import SolutionText from './SolutionText'
+import { HOEDOK_PASS, canSkip, problemNo } from '../lib/hoedok'
 
 /**
  * 🪜 유형 마스터 — 학생 화면 (2026-09-05 명수쌤 지시)
@@ -248,6 +251,9 @@ export default function MasteryRunner({
     setInks(prev => ({ ...prev, [inkId]: [] }))
     setRedos(prev => ({ ...prev, [inkId]: [] }))
   }
+  // 📒 회독 칸 — 이 문항을 지금까지 몇 번 풀어 몇 번 맞혔나(승강제·다시 풀기 기록에서 센다. 읽기만) (2026-12-01)
+  const hoedok = useHoedok(studentId, typeId)
+  const curHoedok = current ? hoedok.find((r) => r.problemId === current.id) : undefined
   const toolBtn = (on: boolean) =>
     `flex h-9 w-9 items-center justify-center rounded-lg border text-sm font-bold transition ${
       on ? 'border-pine bg-pine text-paper' : 'border-line bg-white text-ink2 hover:text-ink'}`
@@ -284,7 +290,7 @@ export default function MasteryRunner({
   if (needChoice) {
     const repFloor = Math.min(2, top) as MasteryState['floor']
     return (
-      <Frame typeName={typeName} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade}>
+      <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade}>
         <div className="py-6 text-center">
           <p className="text-base font-black text-pine-dark">어떻게 시작할까요?</p>
           <div className="mx-auto mt-4 flex max-w-sm flex-col gap-3">
@@ -311,7 +317,7 @@ export default function MasteryRunner({
     // 🎉 막 마스터한 순간(event '마스터')에만 색종이·축하음 — 다시 들어올 때는 조용히(2026-11-26 명수쌤 «성취감을 느낄수있게»)
     const fresh = event === '마스터'
     return (
-      <Frame typeName={typeName} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade}>
+      <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade}>
         {fresh && <Celebrate />}
         <div className="py-10 text-center">
           <div className={`text-5xl ${fresh ? 'animate-bounce' : ''}`}>🏆</div>
@@ -329,7 +335,7 @@ export default function MasteryRunner({
   }
   if (state.needsTeacher) {
     return (
-      <Frame typeName={typeName} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade}>
+      <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade}>
         <div className="py-8 text-center">
           <div className="text-3xl">🙋</div>
           <p className="mt-3 text-base font-black text-amber">선생님을 불러 주세요</p>
@@ -351,7 +357,7 @@ export default function MasteryRunner({
   //    개념 빈칸(0층)보다는 «앞»이다. 상한에 닿았는데 새 유형의 개념만 계속 넘기게 두면 끊은 뜻이 없다.
   if (capped && judged === null && !revealed) {
     return (
-      <Frame typeName={typeName} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade}>
+      <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade}>
         <div className="py-8 text-center">
           <div className="text-3xl">🌙</div>
           <p className="mt-3 text-base font-black text-pine-dark">오늘 몫을 다 풀었어요</p>
@@ -383,14 +389,14 @@ export default function MasteryRunner({
   // ── 0층: 개념 빈칸 ────────────────────────────────────────────────────
   if (state.floor === 0 && lecture === undefined) {
     return (
-      <Frame typeName={typeName} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade}>
+      <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade}>
         <div className="py-10 text-center text-sm text-ink2">개념 강의를 불러오는 중…</div>
       </Frame>
     )
   }
   if (state.floor === 0 && lecture && lecStage === 'lec') {
     return (
-      <Frame typeName={typeName} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade}>
+      <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade}>
         {msg && <Banner event={event} msg={msg} />}
         <TypeLecture lecture={lecture} watched={!!state.lecDone} startAt={lecStart} onProgress={onLecProgress}
           onWatched={() => setState((s) => (s.lecDone ? s : { ...s, lecDone: true }))}
@@ -401,7 +407,7 @@ export default function MasteryRunner({
   if (state.floor === 0) {
     const b: ConceptBlank | undefined = blanks[blankIdx] ?? blanks[0]
     return (
-      <Frame typeName={typeName} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade}>
+      <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade}>
         {msg && <Banner event={event} msg={msg} />}
         {!b ? (
           <div className="py-8 text-center text-sm text-ink2">
@@ -468,7 +474,7 @@ export default function MasteryRunner({
 
   // ── 1~4층: 문제 풀이 ──────────────────────────────────────────────────
   return (
-    <Frame typeName={typeName} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade}>
+    <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade}>
       {msg && <Banner event={event} msg={msg} />}
       {!current ? (
         <div className="py-10 text-center text-sm text-ink2">
@@ -490,6 +496,12 @@ export default function MasteryRunner({
             </span>
             <span className="rounded bg-paper2 px-2 py-0.5">{DIFF_LABEL[current.diff]}</span>
             <span className="text-ink2">{FLOOR_DESC[state.floor]}</span>
+            <span className="rounded bg-paper2 px-2 py-0.5 tabular-nums text-ink2" data-hoedok-chip title="문항번호로 풀이 기록과 다시 풀기가 이어집니다">
+              문항번호 {problemNo(current.id)} · 회독 {curHoedok?.ok ?? 0}/{curHoedok?.n ?? 0}
+            </span>
+            {canSkip(curHoedok) && (
+              <span className="rounded bg-pine-soft px-2 py-0.5 font-bold text-pine-dark" data-hoedok-pass>✅ {HOEDOK_PASS}번 맞힌 문제 — 이 문제는 넘어가도 됩니다</span>
+            )}
             {/* ❓ 학생 화면에서만 보인다(선생님 화면의 승강제는 학생 컨텍스트가 없어 버튼이 안 그려진다) */}
             <span className="ml-auto">
               <AskProblemButton p={current} where="승강제" label={`${typeName} · ${FLOOR_NAME[state.floor]}`}
@@ -694,9 +706,7 @@ export default function MasteryRunner({
                   : <MathText text={String(current.answer ?? '')} />}
               </div>
               {current.solution && !current.solution.startsWith('http') && (
-                <div className="mt-2 whitespace-pre-wrap text-xs leading-relaxed text-ink2">
-                  <MathText text={current.solution} />
-                </div>
+                <SolutionText typeId={typeId} solution={current.solution} />
               )}
               {current.solution?.startsWith('http') && (
                 <img src={current.solution} alt="해설" className="mt-2 w-full max-w-[430px]" />
@@ -723,8 +733,8 @@ function noAnswerText(answer: unknown): boolean {
 
 // ── 껍데기 ────────────────────────────────────────────────────────────────
 
-function Frame({ typeName, state, top, sets, onClose, onPrint, onGrade, children }: {
-  typeName: string; state: MasteryState; top: Floor
+function Frame({ typeName, studentId, typeId, state, top, sets, onClose, onPrint, onGrade, children }: {
+  typeName: string; studentId: string; typeId: string; state: MasteryState; top: Floor
   sets?: TodaySet                      // 🪜 오늘 몫 — 몇 세트째 · 오늘 몇/몇 문제
   onClose?: () => void; onPrint?: () => void; onGrade?: () => void; children: React.ReactNode
 }) {
@@ -793,6 +803,8 @@ function Frame({ typeName, state, top, sets, onClose, onPrint, onGrade, children
       )}
 
       {children}
+      {/* 📒 문항별 풀이 기록 — 회독 칸·문항번호·«틀린 것만 다시 풀기» (2026-12-01). 풀기·결과(마스터·오늘 몫 끝) 화면 어디서나 같은 자리 */}
+      <HoedokPanel studentId={studentId} typeId={typeId} />
     </div>
   )
 }

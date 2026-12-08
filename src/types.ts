@@ -36,6 +36,12 @@ export interface Problem {
   choices?: string[]
   answer: string
   solution: string
+  /** 🧾 보기별 사유 한 줄씩(보기 순서) — 비면 해설 칸에서 통째로 숨긴다(«사유 준비 중» 문구 안 씀). 12/2 뒤 생성분부터 채움 (2026-12-02 유튜브 조사 반영) */
+  choiceReasons?: string[]
+  /** 🧾 정답 근거 낱말·공식 한 줄 */
+  keyTerm?: string
+  /** 🧾 계산 과정 단계(수학·과학만 펼침으로 보임) */
+  steps?: string[]
   source: string
   twinGroup?: string     // 같은 템플릿(숫자 변형) 그룹
   isNew?: boolean        // 신경향

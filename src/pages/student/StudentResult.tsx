@@ -3,7 +3,11 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import type { GradeResult, Problem } from '../../types'
 import { DIFF_LABEL } from '../../types'
 import { useStore } from '../../lib/store'
-import { coursesForWorksheet, typeName } from '../../data/curriculum'
+import { coursesForWorksheet, typeName, subjectOfType } from '../../data/curriculum'
+import { ExplainBlock, PidTag } from '../../components/student/StudyAid'
+import SolutionText from '../../components/SolutionText'
+import { engSolution } from '../../lib/engType3'
+import { explainParts, summary3, causeOf, RESULT_CLOSING, type ResultRow } from '../../lib/studyAid'
 import { problemCoursesOf } from '../../data/problemCourses'
 import ProblemContent from '../../components/ProblemContent'
 import VideoModal from '../../components/VideoModal'
@@ -45,6 +49,7 @@ export default function StudentResult() {
   const [single, setSingle] = useState(false)              // [한문제씩] 모드
   const [idx, setIdx] = useState(0)
   const [showStatus, setShowStatus] = useState(false)      // 문제 풀이 현황 패널
+  const [aiOn, setAiOn] = useState(false)                  // 🤖 «왜 틀렸는지 AI에게 물어보기» — 누른 뒤에만 AI 분석 단추를 연다(자동으로 안 돌림)
 
   const ws = worksheets.find(w => w.id === wsId && !w.deletedAt)
   const g = ws ? latestGradingFor(gradings, me.id, ws.id) : undefined
@@ -96,6 +101,19 @@ export default function StudentResult() {
     }))
   }, [ws, g, problems])
 
+  // 🔎 이어서 풀 문제 — 틀린 문항과 같은 유형의 다른 문항(이 학습지에 없는 것) 하나씩 (2026-12-02 유튜브 조사 반영)
+  const nextOf = useMemo(() => {
+    const m = new Map<string, Problem>()
+    const need = new Set(items.filter(x => x.r && !x.r.correct && !x.r.pending && x.p).map(x => x.p!.typeId))
+    if (!need.size) return m
+    const inWs = new Set(ws?.problemIds ?? [])
+    for (const q of problems) {
+      if (need.has(q.typeId) && !m.has(q.typeId) && !inWs.has(q.id)) m.set(q.typeId, q)
+      if (m.size === need.size) break
+    }
+    return m
+  }, [items, problems, ws])
+
   if (!ws) return <Navigate to="/student/worksheets" replace />
   if (!g) return <Navigate to={`/student/solve/${ws.id}`} replace />
 
@@ -120,8 +138,17 @@ export default function StudentResult() {
   // 문항 카드 공통 본문 (내 답 · 답 · 해설 · 풀이영상 · 비공개 안내)
   function ItemBody({ no, p, r }: { no: number; p?: Problem; r?: GradeResult }) {
     const correct = !!r?.correct
+    const subj = p ? subjectOfType(p.typeId) : undefined
+    const wrongDone = !!r && !correct && !r.pending
+    const nx = p && wrongDone ? nextOf.get(p.typeId) : undefined
     return (
       <div className="grid gap-2.5 text-sm">
+        {p && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <PidTag id={p.id} />
+            {wrongDone && <span data-cause="1" className="rounded bg-red-50 px-1.5 py-0.5 text-[10px] font-black text-clay">원인 · {causeOf(p, subj, r?.studentAnswer)}</span>}
+          </div>
+        )}
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-semibold text-ink2">내 답 :</span>
           {r?.studentAnswer
@@ -173,7 +200,7 @@ export default function StudentResult() {
         )}
         {p && (cfg.showSolution || (cfg.showVideo && p.videoUrl)) && (
           <div className="flex flex-wrap items-center gap-2 border-t border-line/50 pt-2.5">
-            {cfg.showSolution && p.solution && (
+            {cfg.showSolution && (p.solution || explainParts(p, subj, !cfg.showAnswer).length > 0) && (
               <button onClick={() => toggleSolution(p.id)}
                 className="rounded-lg border border-line px-2.5 py-1 text-xs font-bold text-ink2 hover:bg-paper2">
                 {openSolution.has(p.id) ? '해설 접기' : '해설'}
@@ -188,10 +215,22 @@ export default function StudentResult() {
           </div>
         )}
         {p && cfg.showSolution && openSolution.has(p.id) && (
-          <div className="rounded-xl bg-paper2/50 p-3">
-            {isImgAnswer(p.solution) || /^https?:/.test(p.solution)
+          <div className="grid gap-2 rounded-xl bg-paper2/50 p-3" data-solution-box="1">
+            {/* 🧾 해설 칸 순서(2026-12-02): (영어 빈칸이면 점검 줄) → 정답 번호 → 보기별 사유 → 근거 낱말·공식 → 계산 과정 펼침(수학·과학) → 해설 글 → 왜 이 답 */}
+            {(() => { const c = engSolution(p.typeId, p.solution).check; return c ? (
+              <p className="rounded-lg bg-amber-soft px-2.5 py-1.5 text-xs font-bold text-amber" data-eng3-check>✔ 먼저 점검 — {c}</p>) : null })()}
+            <ExplainBlock p={p} hideAnswer={!cfg.showAnswer} />
+            {p.solution && (isImgAnswer(p.solution) || /^https?:/.test(p.solution)
               ? <img src={p.solution} alt="해설" className="w-full max-w-[465px]" />
-              : <MathText text={p.solution} className="text-[13px] leading-relaxed" />}
+              : <SolutionText typeId={p.typeId} solution={p.solution} hideCheck className="whitespace-pre-wrap text-[13px] leading-relaxed" />)}
+          </div>
+        )}
+        {nx && !preview.on && (
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line px-3 py-2 text-xs" data-next-problem="1">
+            <b className="text-ink2">이어서 풀 문제</b><PidTag id={nx.id} />
+            <span className="text-ink2">{typeName(nx.typeId)}</span>
+            <button type="button" onClick={() => nav(`/student/mastery?type=${encodeURIComponent(nx.typeId)}&base=${encodeURIComponent(nx.id)}`)}
+              className="ml-auto rounded-lg border border-pine px-2.5 py-1 font-bold text-pine hover:bg-pine-soft">풀기 →</button>
           </div>
         )}
         {!anyOpen && (
@@ -274,6 +313,41 @@ export default function StudentResult() {
                 </span>
               )}
             </div>
+            {/* 📋 채점 직후 3줄 요약 (2026-12-02 유튜브 조사 반영) — 화면 표시만 더한다. 채점·승강제·1·3·7일 재확인·회독 칸 기록은 그대로 */}
+            {(() => {
+              const rows: ResultRow[] = items.filter(x => x.r && !x.r.pending).map(x => {
+                const tid = x.r!.typeId ?? x.p?.typeId
+                return { no: x.no, typeId: tid, typeLabel: (tid && typeName(tid)) || '유형 미상', correct: !!x.r!.correct }
+              })
+              if (!rows.length) return null
+              const s3 = summary3(rows)
+              const wrongItems = items.filter(x => x.r && !x.r.correct && !x.r.pending && x.p)
+              return (
+                <div className="mt-4 rounded-xl border border-line bg-paper2/40 p-4" data-summary3="1">
+                  <div className="grid gap-1 text-sm">
+                    <div><b className="mr-2 text-pine-dark">👍 잘한 유형</b>{s3.good}</div>
+                    <div><b className="mr-2 text-clay">🔍 더 봐야 할 유형</b>{s3.weak}</div>
+                    <div><b className="mr-2 text-amber">📌 먼저 다시 볼 문항 번호</b>{s3.first}</div>
+                  </div>
+                  {wrongItems.length > 0 && <p className="mt-2 text-xs text-ink2">{RESULT_CLOSING}.</p>}
+                  {wrongItems.length > 0 && !preview.on && (
+                    <button type="button" onClick={() => setAiOn(v => !v)} data-ai-btn="1"
+                      className="mt-3 rounded-lg border border-pine/40 bg-white px-3 py-1.5 text-xs font-bold text-pine-dark hover:bg-pine-soft/50">
+                      🤖 왜 틀렸는지 AI에게 물어보기 {aiOn ? '접기' : ''}
+                    </button>
+                  )}
+                  {aiOn && !preview.on && (
+                    <div className="mt-2 grid gap-1.5 rounded-lg bg-white p-3" data-ai-panel="1">
+                      <p className="text-xs text-ink2">물어볼 문항을 고르세요. 문항 단추를 눌러야 AI가 분석해요.</p>
+                      {wrongItems.slice(0, 5).map(x => (
+                        <div key={x.no} className="flex flex-wrap items-center gap-2 text-xs"><b>{x.no}번</b><PidTag id={x.p!.id} />
+                          <AskProblemButton p={x.p!} studentAnswer={x.r?.studentAnswer} correct={false} where="채점 결과" label={`${ws.title} · ${x.no}번`} /></div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )
+            })()}
             {/* 🪜 모든 오답은 승강제에서 (2026-10-02 명수쌤) — 틀린 유형만 줄 세워 개념→최상까지 */}
             {wrongTypeCount > 0 && (
               <button type="button" disabled={preview.on}
