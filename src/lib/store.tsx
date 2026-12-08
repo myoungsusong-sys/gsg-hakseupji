@@ -9,6 +9,7 @@ import { SEED_PROBLEMS } from '../data/problems'
 import type { MasteryState } from './mastery'
 import { addRetryResult, retryKey, staleRetryKeys, type Retries, type RetryItem } from './masteryRetry'
 import { addHoedok, hoedokKey, type HoedokMap } from './hoedok'
+import { addHintTap, cleanNote, studyKey, type HintTapMap, type StudyNoteMap } from './studyHint'
 import { loadWbMatch, deriveWBItems, courseOfGrade, type MatchData } from '../data/wbMatch'
 import { loadPool, poolFailed } from '../data/pool'
 import { coursesForWorksheet, defaultCurriculumForGrade, stripCountTag } from '../data/curriculum'
@@ -67,6 +68,10 @@ interface Persisted {
   masteryRetries: Retries
   /** 📒 «틀린 것만 다시 풀기»로 푼 회독 — 키는 `학생id|문항id` (lib/hoedok.ts). 승강제·다시 풀기 기록과 따로 둔다 */
   masteryHoedok: HoedokMap
+  /** 💡 틀린 문항 «힌트 보기» 누른 횟수 — 키 `학생id|문항id` (lib/studyHint.ts). 채점·승강제·회독과 따로 둔다 */
+  studyHintTaps: HintTapMap
+  /** ✏️ «다음에 볼 점 한 줄» — 키 `학생id|문항id` (lib/studyHint.ts) */
+  studyNotes: StudyNoteMap
   /** 🏫 학교별 교과서 — `학교명` → 과목 → 교과서(출판사·저자). 국어·영어는 학교마다 다르다 */
   schoolBooks: Record<string, Record<string, string>>
   pointEntries: PointEntry[]
@@ -98,6 +103,8 @@ const EMPTY: Persisted = {
   masteries: {},
   masteryRetries: {},
   masteryHoedok: {},
+  studyHintTaps: {},
+  studyNotes: {},
   schoolBooks: {},
   pointEntries: [],
   pointSettlements: [],
@@ -177,6 +184,10 @@ interface Store extends Persisted {
   saveRetryResult: (studentId: string, day: string, fromDay: string, item: RetryItem) => void
   /** 📒 «틀린 것만 다시 풀기» 결과 한 개 — 그 문항의 회독 칸에만 더한다(승강제 층·log, 다시 풀기 기록은 그대로) */
   saveHoedok: (studentId: string, problemId: string, typeId: string, floor: number, correct: boolean) => void
+  /** 💡 «힌트 보기» 한 번 누름 — studyHintTaps 칸에만 더한다 */
+  saveHintTap: (studentId: string, problemId: string) => void
+  /** ✏️ «다음에 볼 점 한 줄» 저장(빈 글이면 지움) — studyNotes 칸에만 */
+  saveStudyNote: (studentId: string, problemId: string, note: string) => void
   setSchoolBook: (school: string, subject: string, book: string) => void
   // 포인트 — 수동 가감(선생님)·학부모 용돈 등록, 월말 정산 저장
   addPointEntry: (e: Omit<PointEntry, 'id'>) => void
@@ -278,6 +289,8 @@ function fromCloud(r: CloudData & { __failed?: LoadFail }, prev?: Persisted): Pe
     masteries: keep('masteries', r.masteries ?? {}, f.settings),
     masteryRetries: keep('masteryRetries', r.masteryRetries ?? {}, f.settings),
     masteryHoedok: keep('masteryHoedok', r.masteryHoedok ?? {}, f.settings),
+    studyHintTaps: keep('studyHintTaps', r.studyHintTaps ?? {}, f.settings),
+    studyNotes: keep('studyNotes', r.studyNotes ?? {}, f.settings),
     schoolBooks: keep('schoolBooks', r.schoolBooks ?? {}, f.settings),
     pointEntries: keep('pointEntries', r.pointEntries ?? [], f.settings),
     pointSettlements: keep('pointSettlements', r.pointSettlements ?? [], f.settings),
@@ -364,7 +377,7 @@ function toCloud(s: Persisted): CloudData {
     myBooks: s.myBooks, uploads: s.uploads, sheetTemplates: s.sheetTemplates,
     lecturePlans: s.lecturePlans, solveFeedbacks: s.solveFeedbacks, teachers: s.teachers, branches: s.branches,
     bugReports: s.bugReports,
-    lectureLog: s.lectureLog, ttChecks: s.ttChecks, reviewChecks: s.reviewChecks, routineChecks: s.routineChecks, schoolExams: s.schoolExams, masteries: s.masteries, masteryRetries: s.masteryRetries, masteryHoedok: s.masteryHoedok, schoolBooks: s.schoolBooks,
+    lectureLog: s.lectureLog, ttChecks: s.ttChecks, reviewChecks: s.reviewChecks, routineChecks: s.routineChecks, schoolExams: s.schoolExams, masteries: s.masteries, masteryRetries: s.masteryRetries, masteryHoedok: s.masteryHoedok, studyHintTaps: s.studyHintTaps, studyNotes: s.studyNotes, schoolBooks: s.schoolBooks,
     pointEntries: s.pointEntries, pointSettlements: s.pointSettlements,
   }
 }
@@ -719,7 +732,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     // 학생 기기: 반 전체가 같이 쓰는 큰 설정 행(승강제 진행·체크표·피드백 등)은 1분에 한 번만 다시 받는다.
     // 학생 본인 칸은 이 기기가 쓴 것이라 이미 최신이고, 남의 칸은 학생 화면에 안 쓰인다.
     // (승강제를 반 전체가 풀면 한 문제마다 이 행이 바뀌어, 그때마다 전 기기가 큰 행을 다시 받게 된다)
-    const SLOW_FOR_STUDENT = new Set(['masteries', 'masteryRetries', 'masteryHoedok', 'lectureLog', 'ttChecks', 'reviewChecks', 'routineChecks', 'solveFeedbacks',
+    const SLOW_FOR_STUDENT = new Set(['masteries', 'masteryRetries', 'masteryHoedok', 'studyHintTaps', 'studyNotes', 'lectureLog', 'ttChecks', 'reviewChecks', 'routineChecks', 'solveFeedbacks',
       'bugReports', 'pointEntries', 'pointSettlements', 'counsels', 'savedReports', 'uploads'])
     const SLOW_MS = 60_000
     const slow = new Set<string>()
@@ -1047,6 +1060,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const k = hoedokKey(studentId, problemId)
       const one = addHoedok(cur[k], typeId, floor, correct, new Date().toISOString())
       set(s => ({ ...s, masteryHoedok: { ...s.masteryHoedok, [k]: one } })); cloud.mergeSettingKeys('masteryHoedok', { [k]: one })
+    },
+    saveHintTap: (studentId, problemId) => {
+      const k = studyKey(studentId, problemId)
+      const one = addHintTap(stateRef.current.studyHintTaps[k], new Date().toISOString())
+      set(s => ({ ...s, studyHintTaps: { ...s.studyHintTaps, [k]: one } })); cloud.mergeSettingKeys('studyHintTaps', { [k]: one })
+    },
+    saveStudyNote: (studentId, problemId, note) => {
+      const k = studyKey(studentId, problemId)
+      const t = cleanNote(note)
+      if (!t) {
+        if (!stateRef.current.studyNotes[k]) return
+        set(s => { const n = { ...s.studyNotes }; delete n[k]; return { ...s, studyNotes: n } }); cloud.mergeSettingKeys('studyNotes', {}, [k])
+        return
+      }
+      const one = { problemId, note: t, at: new Date().toISOString() }
+      set(s => ({ ...s, studyNotes: { ...s.studyNotes, [k]: one } })); cloud.mergeSettingKeys('studyNotes', { [k]: one })
     },
     saveSchoolExam: e => {
       const next = [...stateRef.current.schoolExams.filter(x => x.id !== e.id), e]
