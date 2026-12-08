@@ -17,15 +17,60 @@ import { useStore } from '../lib/store'
 import { dateKey } from '../lib/dates'
 import { todaySet, type TodaySet } from '../lib/masterySet'
 import MathAnswerField, { levelFromCourse } from './student/MathAnswerField'
+import SoloSolve from './student/SoloSolve'
 import { answerUnit } from '../lib/mathAnswer'
 import {
   newMastery, normalizeMastery, step, passConcept, pickForFloor, conceptBlanks, topFloorOf, effectiveTop, lectureFloorFor, resumeFloorFor,
   FLOOR_NAME, FLOOR_DESC, UP_STREAK, progressPercent,
-  type MasteryState, type ConceptBlank, type Floor,
+  WRONG_TAGS, dueRecheck, pickSolo, addSolo, finishRecheck, soloRate, rateVerdict, SOLO_RULE_MSG,
+  type MasteryState, type ConceptBlank, type Floor, type WrongTag,
 } from '../lib/mastery'
 import HoedokPanel, { useHoedok } from './HoedokPanel'
 import SolutionText from './SolutionText'
 import { HOEDOK_PASS, canSkip, problemNo } from '../lib/hoedok'
+
+/** 오답 뒤 흐름 — 틀린 이유 고르기 → 힌트 한 단계 → 단계별 풀이(정답은 여기서 처음 보인다) → 혼자 다시 풀어 보기 */
+type WrongStage = 'tag' | 'hint' | 'steps' | 'solo'
+
+/** 힌트 한 단계 — 풀이 **첫 문장**(정답 값이 들어 있으면 쓰지 않는다), 없으면 이 유형 개념 빈칸 문장, 그것도 없으면 일반 안내.
+ *  🔴 2026-11-23 화면 검수: 예전엔 «풀이 첫 줄»을 통째로 써서, 풀이가 한 줄짜리면 «…가장 큰 수는 9» 처럼 정답이 힌트에 샜다.
+ *     객관식은 정답이 ⑤ 라 문자열 비교로는 못 잡았다 → 보기 글(9)로 바꿔 숫자 경계까지 보고 거른다. */
+const CIRCLED = '①②③④⑤⑥⑦⑧⑨⑩'   // 12/04 codex 검수: ⑩ 정답 보기 값도 거른다
+const normMath = (x: string) => x.replace(/\$/g, '').replace(/\\[a-zA-Z]+/g, '').replace(/[{}\s]/g, '')
+function answerValues(p: Problem): string[] {
+  const ans = String(p.answer ?? '').trim()
+  if (!ans) return []
+  const out = [ans]
+  const picks = [...ans].map((ch) => CIRCLED.indexOf(ch)).filter((i) => i >= 0)
+  if (picks.length && p.choices?.length) for (const i of picks) if (p.choices[i]) out.push(String(p.choices[i]))
+  return out.map(normMath).filter((v) => v.length > 0)
+}
+function leaksAnswer(sentence: string, vals: string[]): boolean {
+  const s = normMath(sentence)
+  return vals.some((v) => {
+    // 숫자 답은 «식의 한 조각»(9+□, 2×9)이면 정답 노출로 보지 않는다 — «…는 9이다»·«=9» 처럼 결론 자리일 때만
+    if (/^-?\d+(\.\d+)?$/.test(v)) return new RegExp(`(^|[^0-9.+\\-×÷*/^(])${v.replace('.', '\\.')}(?![0-9+\\-×÷*/^□a-zA-Z(]|\\.\\d)`).test(s)
+    return s.includes(v)
+  })
+}
+function hintOf(p: Problem, typeId: string): string {
+  const sol = typeof p.solution === 'string' && !p.solution.startsWith('http') ? p.solution : ''
+  // 문장 단위로 자르되 $…$ 수식 안의 마침표는 건드리지 않는다
+  const sentences: string[] = []
+  let buf = '', inMath = false
+  for (const ch of sol) {
+    if (ch === '$') inMath = !inMath
+    buf += ch
+    if (!inMath && (ch === '\n' || ch === '.')) { if (buf.trim()) sentences.push(buf.trim()); buf = '' }
+  }
+  if (buf.trim()) sentences.push(buf.trim())
+  const first = sentences.find((x) => x.replace(/\$/g, '').length >= 4) ?? ''
+  const vals = answerValues(p)
+  if (first && first.length <= 140 && !leaksAnswer(first, vals) && !/^(답|정답|따라서)/.test(first)) return first
+  const b = conceptBlanks(typeId)[0]
+  if (b) return `${b.title} — ${b.text}`
+  return '문제에서 «구하는 것»과 «주어진 것»에 밑줄을 긋고, 어떤 공식·개념을 쓸지 먼저 정해 보세요.'
+}
 
 /**
  * 🪜 유형 마스터 — 학생 화면 (2026-09-05 명수쌤 지시)
@@ -40,7 +85,7 @@ import { HOEDOK_PASS, canSkip, problemNo } from '../lib/hoedok'
  */
 
 export default function MasteryRunner({
-  typeId, typeName, base, pool, studentId, initial, onChange, onClose, onSkip, skipLabel, course, onPrint, startFloor, endFloor, onGrade,
+  typeId, typeName, base, pool, studentId, initial, onChange, onClose, onSkip, skipLabel, course, onPrint, startFloor, endFloor, onGrade, onBlank,
 }: {
   typeId: string
   typeName: string
@@ -64,6 +109,8 @@ export default function MasteryRunner({
   endFloor?: number
   /** ✏️ 선생님 화면 — 종이에 푼 답 채점으로 바로 (2026-11-29 윤자혜 선생님 «선생님이 채점하려면 어디로 들어가야 하는지 모름») */
   onGrade?: () => void
+  /** 📝 백지 시험 열기(2026-11-23) */
+  onBlank?: () => void
 }) {
   // 🔴 저장된 상태는 빈 칸을 채워서 쓴다(normalizeMastery) — 덜 찬 상태로 화면이 죽던 것(2026-10-02 최다혜)
   // 처음 여는 유형인가(아직 한 문제도 안 푼 기록) — 아래 «시작 방식 고르기»와 같은 판정
@@ -103,6 +150,12 @@ export default function MasteryRunner({
   const [revealed, setRevealed] = useState(false)
   const [msg, setMsg] = useState<string>('')
   const [event, setEvent] = useState<string>('')
+  // 🧍 오답 뒤 흐름(2026-11-23) — 정답은 단계별 풀이에서야 처음 보인다
+  const [wrongStage, setWrongStage] = useState<WrongStage>('tag')
+  const [wrongTag, setWrongTag] = useState<WrongTag | null>(null)
+  const [soloDone, setSoloDone] = useState(false)
+  // 💡 풀기 전에 힌트를 봤나(2026-11-24) — 보고 맞히면 승강(연속 정답·혼자 정답률)에 안 들어간다
+  const [preHint, setPreHint] = useState(false)
 
   // ✏️ 문제 위 필기 (2026-10-09 명수쌤 「학생이 수학 승강제풀이를 패드로 하는데 풀이를 쓸 수 없대」)
   //    학습지 풀이 화면(StudentSolve)에는 펜 필기가 있는데 **승강제 화면에는 쓸 자리가 아예 없었다.**
@@ -187,6 +240,7 @@ export default function MasteryRunner({
       return
     }
     setPicked(null); setRevealed(false); setInput(''); setSel(''); setPartVals([]); setJudged(null)
+    setWrongStage('tag'); setWrongTag(null); setSoloDone(false); setPreHint(false)
     // 오늘 몫을 다 썼으면 다음 문제를 뽑지 않는다 — 뽑아 두면 servedIds 에 들어가 내일 그 문제를 잃는다
     if (cappedRef.current) { setCurrent(null); return }
     const kept = curKey ? readSticky<{ floor: number; n: number; pid: string }>(curKey) : undefined
@@ -268,11 +322,30 @@ export default function MasteryRunner({
     if (pid && pid === current.id) mark(false)
   }, [current?.id])   // eslint-disable-line react-hooks/exhaustive-deps
 
-  function mark(correct: boolean) {
+  function mark(correct: boolean, tag?: WrongTag, base: MasteryState = state) {
     if (!current) return
     if (pendKey) try { localStorage.removeItem(pendKey) } catch { /* 무시 */ }
-    apply(step(state, current.id, correct, new Date().toISOString(), top, startF))
+    apply(step(base, current.id, correct, new Date().toISOString(), top, startF, tag, preHint))
   }
+
+  // 🧍 혼자 다시 풀어 보기에 낼 «같은 유형 다른 문제» (숫자·조건이 다른 쌍둥이 문항)
+  const soloP = useMemo(
+    () => (current && judged === false ? pickSolo(typeId, pool, current.id, state) : null),
+    [current?.id, judged]    // eslint-disable-line react-hooks/exhaustive-deps
+  )
+  const hint = useMemo(() => (current ? hintOf(current, typeId) : ''), [current?.id, typeId])   // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 🔁 1·3·7일 뒤 재확인 — 차례가 된 것이 있으면 문제 풀이보다 먼저 낸다
+  const nowIso = new Date().toISOString()
+  const dueItem = judged === null ? dueRecheck(state, nowIso) : undefined
+  const recheckP = useMemo(
+    () => (dueItem ? pickSolo(typeId, pool, dueItem.fromId, state) : null),
+    [dueItem?.due, dueItem?.day, dueItem?.fromId, state.solo?.length]   // eslint-disable-line react-hooks/exhaustive-deps
+  )
+  // 낼 문제가 아예 없는 재확인은 승급을 영원히 막지 않도록 조용히 닫는다
+  useEffect(() => {
+    if (dueItem && !recheckP) setState((st) => ({ ...st, recheck: (st.recheck ?? []).map((r) => (r.due === dueItem.due && r.day === dueItem.day && r.fromId === dueItem.fromId ? { ...r, done: true } : r)) }))
+  }, [dueItem?.due, dueItem?.day, recheckP?.id])   // eslint-disable-line react-hooks/exhaustive-deps
 
   /** 학생 답을 채점한다. **맞으면 곧바로 다음 단계로 넘어간다.**
    *  틀렸을 때만 정답·해설을 띄우고 [다음 문제로] 를 한 번 누르게 한다 —
@@ -290,7 +363,7 @@ export default function MasteryRunner({
   if (needChoice) {
     const repFloor = Math.min(2, top) as MasteryState['floor']
     return (
-      <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade}>
+      <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade} onBlank={onBlank}>
         <div className="py-6 text-center">
           <p className="text-base font-black text-pine-dark">어떻게 시작할까요?</p>
           <div className="mx-auto mt-4 flex max-w-sm flex-col gap-3">
@@ -317,7 +390,7 @@ export default function MasteryRunner({
     // 🎉 막 마스터한 순간(event '마스터')에만 색종이·축하음 — 다시 들어올 때는 조용히(2026-11-26 명수쌤 «성취감을 느낄수있게»)
     const fresh = event === '마스터'
     return (
-      <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade}>
+      <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade} onBlank={onBlank}>
         {fresh && <Celebrate />}
         <div className="py-10 text-center">
           <div className={`text-5xl ${fresh ? 'animate-bounce' : ''}`}>🏆</div>
@@ -335,7 +408,7 @@ export default function MasteryRunner({
   }
   if (state.needsTeacher) {
     return (
-      <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade}>
+      <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade} onBlank={onBlank}>
         <div className="py-8 text-center">
           <div className="text-3xl">🙋</div>
           <p className="mt-3 text-base font-black text-amber">선생님을 불러 주세요</p>
@@ -352,12 +425,25 @@ export default function MasteryRunner({
     )
   }
 
+  // ── 🔁 재확인 차례 ────────────────────────────────────────────────────
+  if (dueItem && recheckP) {
+    return (
+      <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade} onBlank={onBlank}>
+        <div className="mb-3 rounded-lg border border-amber bg-amber/10 px-3 py-2 text-xs font-semibold text-amber">
+          📅 {dueItem.day}일 전에 «{dueItem.tag}»로 틀렸던 유형이에요. 힌트 없이 혼자 풀어 보세요.
+        </div>
+        <SoloSolve key={recheckP.id + dueItem.day} p={recheckP} course={course} doneLabel="확인 끝 — 이어서 풀기"
+          onDone={(ok) => setState((st) => finishRecheck(st, dueItem, recheckP.id, ok, new Date().toISOString(), st.floor))} />
+      </Frame>
+    )
+  }
+
   // ── 오늘 몫을 다 썼다 ─────────────────────────────────────────────────
   // 🔴 마스터·선생님 호출보다 «뒤»에 둔다 — 마지막 문제로 마스터했으면 축하를 먼저 보여 준다.
   //    개념 빈칸(0층)보다는 «앞»이다. 상한에 닿았는데 새 유형의 개념만 계속 넘기게 두면 끊은 뜻이 없다.
   if (capped && judged === null && !revealed) {
     return (
-      <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade}>
+      <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade} onBlank={onBlank}>
         <div className="py-8 text-center">
           <div className="text-3xl">🌙</div>
           <p className="mt-3 text-base font-black text-pine-dark">오늘 몫을 다 풀었어요</p>
@@ -389,14 +475,14 @@ export default function MasteryRunner({
   // ── 0층: 개념 빈칸 ────────────────────────────────────────────────────
   if (state.floor === 0 && lecture === undefined) {
     return (
-      <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade}>
+      <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade} onBlank={onBlank}>
         <div className="py-10 text-center text-sm text-ink2">개념 강의를 불러오는 중…</div>
       </Frame>
     )
   }
   if (state.floor === 0 && lecture && lecStage === 'lec') {
     return (
-      <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade}>
+      <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade} onBlank={onBlank}>
         {msg && <Banner event={event} msg={msg} />}
         <TypeLecture lecture={lecture} watched={!!state.lecDone} startAt={lecStart} onProgress={onLecProgress}
           onWatched={() => setState((s) => (s.lecDone ? s : { ...s, lecDone: true }))}
@@ -407,7 +493,7 @@ export default function MasteryRunner({
   if (state.floor === 0) {
     const b: ConceptBlank | undefined = blanks[blankIdx] ?? blanks[0]
     return (
-      <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade}>
+      <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade} onBlank={onBlank}>
         {msg && <Banner event={event} msg={msg} />}
         {!b ? (
           <div className="py-8 text-center text-sm text-ink2">
@@ -474,7 +560,7 @@ export default function MasteryRunner({
 
   // ── 1~4층: 문제 풀이 ──────────────────────────────────────────────────
   return (
-    <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade}>
+    <Frame typeName={typeName} studentId={studentId} typeId={typeId} state={state} top={top} sets={sets} onClose={onClose} onPrint={onPrint} onGrade={onGrade} onBlank={onBlank}>
       {msg && <Banner event={event} msg={msg} />}
       {!current ? (
         <div className="py-10 text-center text-sm text-ink2">
@@ -504,9 +590,9 @@ export default function MasteryRunner({
             )}
             {/* ❓ 학생 화면에서만 보인다(선생님 화면의 승강제는 학생 컨텍스트가 없어 버튼이 안 그려진다) */}
             <span className="ml-auto">
-              <AskProblemButton p={current} where="승강제" label={`${typeName} · ${FLOOR_NAME[state.floor]}`}
+              {!(judged === false && (wrongStage === 'tag' || wrongStage === 'hint')) && <AskProblemButton p={current} where="승강제" label={`${typeName} · ${FLOOR_NAME[state.floor]}`}
                 studentAnswer={judged !== null ? (picked !== null ? '①②③④⑤⑥⑦⑧⑨⑩'[picked] : sel || input.trim() || undefined) : undefined}
-                correct={judged === null ? undefined : judged === true} />
+                correct={judged === null ? undefined : judged === true} />}
             </span>
           </div>
 
@@ -617,6 +703,24 @@ export default function MasteryRunner({
             )}
           </div>
 
+          {/* 💡 풀기 전 힌트(2026-11-24) — 봐도 되지만, 보고 맞힌 문제는 승강에 안 들어간다 */}
+          {judged === null && (
+            !preHint ? (
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <button type="button" data-testid="pre-hint" onClick={() => setPreHint(true)}
+                  className="rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-bold text-ink2 hover:bg-paper2">
+                  💡 막히면 힌트 보기
+                </button>
+                <span className="text-[11px] text-ink2">힌트를 보고 맞힌 문제는 승강에 안 들어가요 — {SOLO_RULE_MSG}</span>
+              </div>
+            ) : (
+              <div data-testid="pre-hint-box" className="mt-3 rounded-lg border border-amber/40 bg-amber/5 p-2.5 text-sm">
+                <span className="font-bold text-amber">힌트 </span><MathText text={hint} />
+                <p className="mt-1 text-[11px] text-ink2">이 문제는 힌트를 봤어요 — 맞혀도 연속 정답·혼자 푼 정답률에 들어가지 않아요.</p>
+              </div>
+            )
+          )}
+
           {/* 채점 — 학생이 답을 넣으면 **자동으로** 맞는지 보고 단계를 옮긴다 */}
           {judged === null && !isChoice && !isSelfGraded(current) && nParts > 0 && (
             <form className="mt-3 flex items-end gap-2"
@@ -695,28 +799,81 @@ export default function MasteryRunner({
             )
           )}
 
-          {/* 틀렸을 때만 멈춰서 정답·해설을 보여 준다 */}
+          {/* 🧍 틀렸을 때 — 정답부터 보여 주지 않는다(2026-11-23 유튜브 조사 반영).
+              ① 틀린 이유 한 번 누르기 → ② 힌트 보기 → ③ 단계별 풀이 보기(정답은 여기서) → ④ 혼자 다시 풀어 보기(힌트 없이 같은 유형 1문제) */}
           {judged === false && (
             <div className="mt-3 rounded-xl border border-clay/40 bg-red-50/60 p-3">
               <p className="text-sm font-bold text-clay">✕ 틀렸습니다</p>
-              <div className="mt-2 text-sm">
-                <b>정답</b>{' '}
-                {isImgAnswer(String(current.answer ?? ''))
-                  ? <img src={String(current.answer)} alt="정답" className="inline-block max-h-6 align-middle" />
-                  : <MathText text={String(current.answer ?? '')} />}
-              </div>
-              {current.solution && !current.solution.startsWith('http') && (
-                <SolutionText typeId={typeId} solution={current.solution} />
+
+              {wrongStage === 'tag' && (
+                <div className="mt-2">
+                  <p className="text-xs text-ink2">왜 틀렸을까요? 가장 가까운 것을 하나만 눌러 주세요.</p>
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    {WRONG_TAGS.map((t) => (
+                      <button key={t} type="button" onClick={() => { setWrongTag(t); setWrongStage('hint') }}
+                        className="rounded-lg border border-clay/40 bg-white py-2.5 text-sm font-bold text-clay hover:bg-red-50">
+                        {t}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               )}
-              {current.solution?.startsWith('http') && (
-                <img src={current.solution} alt="해설" className="mt-2 w-full max-w-[430px]" />
+
+              {wrongStage !== 'tag' && wrongTag && (
+                <p className="mt-1 text-[11px] text-ink2">틀린 이유: <b>{wrongTag}</b></p>
               )}
-              <button type="button" onClick={() => mark(false)}
-                className="mt-3 w-full rounded-lg bg-clay py-2.5 text-sm font-bold text-white">
-                {state.floor > lectureFloorFor(startF)
-                  ? `해설을 봤습니다 — ${FLOOR_NAME[(state.floor - 1) as Floor]} 단계로 내려가기`
-                  : '해설을 봤습니다 — 유형 강의 들으러 가기'}
-              </button>
+
+              {wrongStage === 'hint' && (
+                <div className="mt-2">
+                  <p className="text-xs text-ink2">정답은 아직 안 보여 드려요. 힌트를 보고 한 번 더 생각해 보세요.</p>
+                  <HintBox hint={hint} onSteps={() => setWrongStage('steps')} />
+                </div>
+              )}
+
+              {(wrongStage === 'steps' || wrongStage === 'solo') && (
+                <div className="mt-2">
+                  <div className="rounded-lg bg-white p-2 text-xs"><span className="font-bold text-pine-dark">힌트 </span><MathText text={hint} /></div>
+                  <div className="mt-2 text-sm">
+                    <b>정답</b>{' '}
+                    {isImgAnswer(String(current.answer ?? ''))
+                      ? <img src={String(current.answer)} alt="정답" className="inline-block max-h-6 align-middle" />
+                      : <MathText text={String(current.answer ?? '')} />}
+                  </div>
+                  {current.solution && !current.solution.startsWith('http') && (
+                    <SolutionText typeId={typeId} solution={current.solution} />
+                  )}
+                  {current.solution?.startsWith('http') && (
+                    <img src={current.solution} alt="해설" className="mt-2 w-full max-w-[430px]" />
+                  )}
+                </div>
+              )}
+
+              {wrongStage === 'steps' && (
+                soloP ? (
+                  <button type="button" onClick={() => setWrongStage('solo')}
+                    className="mt-3 w-full rounded-lg bg-pine py-2.5 text-sm font-bold text-paper hover:bg-pine-dark">
+                    혼자 다시 풀어 보기 — 힌트 없이 같은 유형 1문제
+                  </button>
+                ) : (
+                  <button type="button" onClick={() => mark(false, wrongTag ?? undefined)}
+                    className="mt-3 w-full rounded-lg bg-clay py-2.5 text-sm font-bold text-white">
+                    풀이를 봤습니다 — 개념부터 다시
+                  </button>
+                )
+              )}
+
+              {wrongStage === 'solo' && soloP && !soloDone && (
+                <div className="mt-3 border-t border-clay/30 pt-3">
+                  <p className="mb-2 text-xs font-bold text-pine-dark">🧍 혼자 다시 풀어 보기 — 힌트도 해설도 없어요</p>
+                  <SoloSolve key={soloP.id} p={soloP} course={course} doneLabel="결과 기록하고 개념부터 다시"
+                    onDone={(ok) => {
+                      setSoloDone(true)
+                      const now = new Date().toISOString()
+                      const withSolo = addSolo(state, { at: now, kind: '혼자', problemId: soloP.id, correct: ok, floor: state.floor, ...(wrongTag ? { tag: wrongTag } : {}) })
+                      mark(false, wrongTag ?? undefined, withSolo)
+                    }} />
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -731,12 +888,28 @@ function noAnswerText(answer: unknown): boolean {
   return a === '' || a === '.' || /^(해설|풀이)\s*참조\.?$/.test(a)
 }
 
+function HintBox({ hint, onSteps }: { hint: string; onSteps: () => void }) {
+  const [shown, setShown] = useState(false)
+  return !shown ? (
+    <button type="button" onClick={() => setShown(true)}
+      className="mt-2 w-full rounded-lg border border-pine bg-white py-2.5 text-sm font-bold text-pine hover:bg-pine-soft">힌트 보기</button>
+  ) : (
+    <div className="mt-2">
+      <div className="rounded-lg bg-white p-2.5 text-sm"><span className="font-bold text-pine-dark">힌트 </span><MathText text={hint} /></div>
+      <button type="button" onClick={onSteps}
+        className="mt-2 w-full rounded-lg border border-line bg-white py-2.5 text-sm font-bold text-ink2 hover:bg-paper2">
+        그래도 모르겠어요 — 단계별 풀이 보기
+      </button>
+    </div>
+  )
+}
+
 // ── 껍데기 ────────────────────────────────────────────────────────────────
 
-function Frame({ typeName, studentId, typeId, state, top, sets, onClose, onPrint, onGrade, children }: {
+function Frame({ typeName, studentId, typeId, state, top, sets, onClose, onPrint, onGrade, onBlank, children }: {
   typeName: string; studentId: string; typeId: string; state: MasteryState; top: Floor
   sets?: TodaySet                      // 🪜 오늘 몫 — 몇 세트째 · 오늘 몇/몇 문제
-  onClose?: () => void; onPrint?: () => void; onGrade?: () => void; children: React.ReactNode
+  onClose?: () => void; onPrint?: () => void; onGrade?: () => void; onBlank?: () => void; children: React.ReactNode
 }) {
   const pct = progressPercent(state, top)
   const steps = Array.from({ length: top + 1 }, (_, i) => i as Floor)
@@ -749,6 +922,18 @@ function Frame({ typeName, studentId, typeId, state, top, sets, onClose, onPrint
             {top + 1}단계 중 {state.floor + 1}단계 · {FLOOR_NAME[state.floor]} · 연속 {state.streak}/{UP_STREAK}
             {state.log.length > 0 && ` · 지금까지 ${state.log.length}문제`}
           </p>
+          {(() => {
+            const r = soloRate(state)
+            if (!r.n) return null
+            const v = rateVerdict(r.rate)
+            return (
+              <p data-testid="solo-rate" className="text-[11px] text-ink2">
+                🧍 혼자 푼 정답률 <b className={v === '올림' ? 'text-pine-dark' : v === '유지' ? 'text-amber' : 'text-clay'}>{Math.round(r.rate * 100)}%</b>
+                {` (최근 ${r.n}문제 중 ${r.ok}문제${r.hinted ? ` · 힌트 보고 푼 ${r.hinted}문제 뺌` : ''})`}
+                {' · 90% 이상 올림 · 70~90% 유지 · 틀리면 개념부터'}
+              </p>
+            )
+          })()}
           {sets && (
             <p className="mt-0.5 text-[11px] font-semibold text-pine-dark">
               {sets.setNo}세트 · 오늘 {sets.done}/{sets.cap}문제
@@ -762,15 +947,21 @@ function Frame({ typeName, studentId, typeId, state, top, sets, onClose, onPrint
             ✏️ 종이 답 채점
           </button>
         )}
+        {onBlank && (
+          <button type="button" onClick={onBlank} title="개념 정리의 숫자·식을 가리고 직접 적어 보기"
+            className={`${onGrade ? '' : 'ml-auto '}shrink-0 rounded-lg border border-pine px-2.5 py-1 text-xs font-bold text-pine hover:bg-pine-soft`}>
+            📝 백지로 외워 보기
+          </button>
+        )}
         {onPrint && (
           <button type="button" onClick={onPrint} title="이 유형 문항을 종이 문제지로 인쇄"
-            className={`${onGrade ? '' : 'ml-auto '}shrink-0 rounded-lg border border-line px-2.5 py-1 text-xs font-bold text-ink2 hover:bg-paper2`}>
+            className={`${onGrade || onBlank ? '' : 'ml-auto '}shrink-0 rounded-lg border border-line px-2.5 py-1 text-xs font-bold text-ink2 hover:bg-paper2`}>
             🖨 문제지 출력
           </button>
         )}
         {onClose && (
           <button type="button" onClick={onClose}
-            className={`${onPrint || onGrade ? '' : 'ml-auto '}rounded-lg px-2 py-1 text-ink2 hover:bg-paper2`}>✕</button>
+            className={`${onPrint || onGrade || onBlank ? '' : 'ml-auto '}rounded-lg px-2 py-1 text-ink2 hover:bg-paper2`}>✕</button>
         )}
       </div>
 

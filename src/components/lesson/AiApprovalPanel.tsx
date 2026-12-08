@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useStore } from '../../lib/store'
 import { typeName } from '../../data/curriculum'
 import MathText, { isImageUrl } from '../MathText'
+import EssayVerdict from '../EssayVerdict'
 
 // ── AI 1차 채점 승인 큐 (선생님) — 전역 플로팅 뱃지 + 패널 ──────────
 // 학생앱 제출 중 자동채점 불가 문항(서술형·이미지정답·과학)을 AI가 1차 판정(pending 'teacher')하면
@@ -159,6 +160,14 @@ export default function AiApprovalPanel() {
                         </div>
                       )
                     })()}
+                    {/* ✍️ 학생 화면과 같은 순서 — ① AI 초벌 → ② 근거 한 줄 → ③ 빠진 낱말 → ④ 아래 단추로 확정 (2026-11-24) */}
+                    {r.pending === 'teacher' && (r.ai || r.score != null) && (
+                      <div className="mb-2">
+                        <EssayVerdict teacher p={r.itemId ? probOf.get(r.itemId) : undefined} studentAnswer={r.studentAnswer ?? ''}
+                          v={{ verdict: r.ai?.verdict ?? null, score: r.score, maxScore: r.maxScore, criteria: r.criteria,
+                               feedback: r.feedback, feedbackBy: r.feedbackBy, basis: r.basis, missing: r.missing }} />
+                      </div>
+                    )}
                     <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
                       <div className="min-w-0">
                         {r.workImg
@@ -218,7 +227,7 @@ export default function AiApprovalPanel() {
                         {r.ai && r.ai.verdict !== null && r.pending === 'teacher' && (
                           <button onClick={() => decide(gId, rIdx, r.ai!.verdict === true, 'keep')}
                             className="rounded-lg bg-violet-600 px-3 py-2 text-xs font-bold text-white hover:brightness-110">
-                            ✓ AI대로 승인
+                            ✓ AI대로 확정
                           </button>
                         )}
                         <button onClick={() => decide(gId, rIdx, true, 'full')}

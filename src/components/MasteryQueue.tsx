@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useStore } from '../lib/store'
 import { CURRICULA } from '../data/curriculum'
-import { FLOOR_NAME } from '../lib/mastery'
+import { FLOOR_NAME, WRONG_TAGS, tagCounts, pendingRechecks, type WrongTag } from '../lib/mastery'
 import { wrongTypesOf, recentWrongGradings, type WrongTypeRow } from '../lib/wrongTypes'
 import { dateKey } from '../lib/dates'
 
@@ -93,8 +93,20 @@ export default function MasteryQueue({ studentId, onPick, onRestart, limit = 12,
       </div>
     )
   }
+  // 🏷 틀린 이유 집계 — 보이는 유형 전체 합계 (2026-11-23 유튜브 조사 반영)
+  const total: Partial<Record<WrongTag, number>> = {}
+  for (const r of rows) for (const [t, n] of Object.entries(tagCounts(r.state))) total[t as WrongTag] = (total[t as WrongTag] ?? 0) + (n ?? 0)
+  const totalN = Object.values(total).reduce((a, b) => a + (b ?? 0), 0)
   return (
     <section className="rounded-2xl border border-line bg-white p-5">
+      {totalN > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-1.5 rounded-lg bg-paper2/60 px-3 py-2 text-xs">
+          <b className="text-ink">틀린 이유</b>
+          {WRONG_TAGS.filter((t) => total[t]).map((t) => (
+            <span key={t} className="rounded-full bg-white px-2 py-0.5 font-bold text-ink2 ring-1 ring-line">{t} {total[t]}</span>
+          ))}
+        </div>
+      )}
       <div className="mb-2 flex flex-wrap items-baseline gap-2">
         {scoped ? (
           <>
@@ -121,6 +133,12 @@ export default function MasteryQueue({ studentId, onPick, onRestart, limit = 12,
                 오답 {r.wrong} · {r.sources.join('+')} · {r.lastAt.slice(5).replace('-', '/')}
                 {r.state && !r.state.mastered ? ` · 지금 ${FLOOR_NAME[r.state.floor]}층` : ` · ${FLOOR_NAME[r.startFloor]}부터`}
               </span>
+              {WRONG_TAGS.filter((t) => tagCounts(r.state)[t]).map((t) => (
+                <span key={t} className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-bold text-clay">{t} {tagCounts(r.state)[t]}</span>
+              ))}
+              {r.state && pendingRechecks(r.state).length > 0 && (
+                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">🔁 재확인 {pendingRechecks(r.state).length}번 남음</span>
+              )}
               <button
                 type="button"
                 onClick={() => onPick(r)}

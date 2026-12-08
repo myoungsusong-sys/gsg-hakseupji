@@ -3,6 +3,7 @@ import type { Problem } from '../types'
 import { DIFF_LABEL } from '../types'
 import ProblemContent from './ProblemContent'
 import MathText from './MathText'
+import { buildBlankSheet, type BlankLine } from '../lib/blankTest'
 import { newMastery, pickForFloor, conceptBlanks, topFloorOf, effectiveTop, type ConceptBlank, type Floor, type MasteryState } from '../lib/mastery'
 import MasteryPaperGrade, { type PaperItem } from './MasteryPaperGrade'
 
@@ -17,7 +18,7 @@ import MasteryPaperGrade, { type PaperItem } from './MasteryPaperGrade'
  *    번호를 매겨 한 장에 싣고, 정답·해설은 뒷장에. 풀기 화면의 🖨 단추는 이쪽으로 연다.
  */
 
-export type PrintKind = '문제지' | '승강제'
+export type PrintKind = '문제지' | '승강제' | '백지'
 
 const FLOORS: { f: Floor; tag: string; name: string }[] = [
   { f: 1, tag: 'B', name: '기본' },
@@ -39,6 +40,8 @@ export default function MasteryPrint({ typeId, typeName, base, pool, onClose, in
 }) {
   const [kind, setKind] = useState<PrintKind>(initialKind)
   const blanks = useMemo(() => conceptBlanks(typeId), [typeId])
+  // 📝 백지 양식(2026-11-23) — 앱 «백지로 외워 보기»와 같은 칸
+  const bsheet = useMemo(() => buildBlankSheet(typeId), [typeId])
 
   // 층마다 2문항씩 — 앱이 뽑는 것과 같은 함수를 쓰되, 이미 쓴 문항은 빼 가며 8개를 채운다
   const sheet = useMemo(() => {
@@ -104,6 +107,10 @@ export default function MasteryPrint({ typeId, typeName, base, pool, onClose, in
             className={`border-l border-line px-3 py-2 font-bold ${kind === '승강제' ? 'bg-ink text-paper' : 'bg-white text-ink2 hover:bg-paper2'}`}>
             승강제 종이판 <span className="font-normal opacity-70">{nItems}문항·화살표</span>
           </button>
+          <button type="button" onClick={() => setKind('백지')} aria-pressed={kind === '백지'}
+            className={`border-l border-line px-3 py-2 font-bold ${kind === '백지' ? 'bg-ink text-paper' : 'bg-white text-ink2 hover:bg-paper2'}`}>
+            백지 양식 <span className="font-normal opacity-70">{bsheet.items.length}칸·따라쓰기</span>
+          </button>
         </div>
         <button type="button" onClick={() => window.print()}
           className="rounded-lg bg-pine px-4 py-2 text-sm font-bold text-paper">인쇄</button>
@@ -116,7 +123,9 @@ export default function MasteryPrint({ typeId, typeName, base, pool, onClose, in
       </div>
       {gradeFirst && gradeBlock}
 
-      {kind === '문제지' ? (
+      {kind === '백지' ? (
+        <BlankSheetPrint typeName={typeName} lines={bsheet.lines} total={bsheet.items.length} />
+      ) : kind === '문제지' ? (
         <>
           <h1 className="text-xl font-bold text-ink">{typeName}</h1>
           <div className="mt-2 flex flex-wrap gap-x-8 gap-y-1 border-b border-line pb-2 text-sm text-ink2">
@@ -265,6 +274,49 @@ function AnswerBlock({ p, label }: { p: Problem; label: string }) {
       {p.solution && (p.solution.startsWith('http')
         ? <img src={p.solution} alt="해설" className="mt-1 w-full max-w-[420px]" />
         : <div className="mt-1 text-[13px] leading-relaxed text-ink2"><MathText text={p.solution} /></div>)}
+    </div>
+  )
+}
+
+/** 📝 백지 양식 — 왼쪽 모범답안(원문 그대로) · 오른쪽 같은 줄에서 숫자·식만 빈칸(따라쓰기·백지 외우기) */
+function BlankSheetPrint({ typeName, lines, total }: { typeName: string; lines: BlankLine[]; total: number }) {
+  return (
+    <div data-testid="blank-print">
+      <h1 className="text-xl font-bold text-ink">백지로 외워 보기 · {typeName}</h1>
+      <div className="mt-2 flex flex-wrap gap-x-8 gap-y-1 border-b border-line pb-2 text-sm text-ink2">
+        <span>이름 <span className="inline-block w-28 border-b border-ink2/60" /></span>
+        <span>날짜 <span className="inline-block w-24 border-b border-ink2/60" /></span>
+        <span>맞은 칸 <span className="inline-block w-12 border-b border-ink2/60" /> / {total}</span>
+      </div>
+      <p className="mt-2 rounded-lg border border-line bg-paper2/50 p-2 text-[13px] leading-relaxed text-ink2">
+        <b className="text-ink">쓰는 법</b> — ① 왼쪽 모범답안을 보며 오른쪽 빈칸을 한 번 따라 쓴다.
+        ② 왼쪽을 접어 가리고 아래 빈 줄에 <b>백지로</b> 다시 적는다. ③ 펴서 빨간 펜으로 맞춰 보고 틀린 칸은 세 번 더 따라 쓰시기 바랍니다.
+      </p>
+      {!lines.length ? (
+        <p className="mt-4 text-sm text-ink2">이 유형은 백지로 외울 개념 정리(숫자·식)가 아직 없습니다.</p>
+      ) : (
+        <table className="mt-4 w-full table-fixed border-collapse text-[13px] leading-relaxed">
+          <thead>
+            <tr>
+              <th className="w-1/2 border border-line bg-paper2 p-1.5 text-left font-bold">모범답안</th>
+              <th className="w-1/2 border border-line bg-paper2 p-1.5 text-left font-bold">빈칸 채우기 · 따라쓰기</th>
+            </tr>
+          </thead>
+          <tbody>
+            {lines.map((ln, i) => (
+              <tr key={i} className="mp-item align-top">
+                <td className="border border-line p-2"><MathText text={ln.full} /></td>
+                <td className="border border-line p-2">
+                  {ln.parts.map((p, k) => p.t === 'text'
+                    ? <MathText key={k} text={p.s} />
+                    : <span key={k} className={`mx-0.5 inline-block border-b border-ink align-bottom ${p.math ? 'w-24' : 'w-8'}`}>&nbsp;</span>)}
+                  <div className="mt-2 h-6 border-b border-dashed border-line" />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </div>
   )
 }

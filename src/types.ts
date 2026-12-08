@@ -372,6 +372,9 @@ export interface GradeResult {
   rubricAt?: string      // 그때 쓴 루브릭 판본 (정본이 수정돼도 과거 점수는 안 변한다)
   feedback?: string      // 학생이 읽는 첨삭 글 (ai.reason 은 선생님용이라 학생에게 보이지 않는다)
   feedbackBy?: 'ai' | 'teacher' | 'claude'
+  // ── ✍️ 서술형 «AI 초벌 → 근거 한 줄 → 빠진 낱말 → 교사 확정» (2026-11-24 유튜브 조사 반영) ──
+  basis?: string         // 학생용 점수 근거 한 줄 (없으면 화면이 criteria 로 만든다)
+  missing?: string[]     // 학생 답에 빠진 핵심 낱말 (없으면 화면이 모범답안 낱말과 대조해 만든다)
   // ── 클로드 2차 검수 (2026-11-15 명수쌤 «AI 채점 → 클로드가 한번 검수해서 반영») ──
   // 워커 맥의 클로드가 15분마다 pending:'teacher' 를 검수한다. approve/fix 면 확정(pending 해제),
   // teacher 면 pending 그대로 두고 note 만 남겨 선생님 승인 화면에 «클로드: 애매함» 으로 보인다.

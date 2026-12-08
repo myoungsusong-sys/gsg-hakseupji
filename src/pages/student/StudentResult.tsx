@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
+import EssayVerdict from '../../components/EssayVerdict'
+import { isMachineGradable } from '../../lib/aiGrade'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import type { GradeResult, Problem } from '../../types'
 import { DIFF_LABEL } from '../../types'
@@ -14,6 +16,7 @@ import VideoModal from '../../components/VideoModal'
 import AskProblemButton from '../../components/student/AskProblemButton'
 import MathText from '../../components/MathText'
 import { useStudentSelf } from './StudentShell'
+import { readReal, leaveLine } from '../../lib/realExam'
 import { latestGradingFor, statusOf, summaryOf, AnswerText, isImgAnswer, usePreview, examOf } from './common'
 import { useSupplement, supplementKindOf, SUPPLEMENT_RULE_MSG, WRONG_DONE_MSG, ONE_CLICK_OFF_MSG } from './supplement'
 
@@ -160,7 +163,14 @@ export default function StudentResult() {
         {/* ✍️ 서술형 부분점수 + 첨삭 — 점수가 있는 기록에만 뜬다.
             옛 기록은 score 가 undefined 라 이 블록이 통째로 안 그려진다(예전 화면 그대로).
             🔴 r.ai.reason 은 선생님용 문장이라 여기 절대 노출하지 않는다 — feedback 만 보여준다. */}
-        {r?.score != null && r?.maxScore != null && (
+        {r && p && !r.self && !isMachineGradable(p) && (r.ai || r.score != null) ? (
+          /* ✍️ 서술형 — «AI 초벌 → 근거 한 줄 → 빠진 낱말 → 선생님 확정» 순서(2026-11-24 유튜브 조사 반영).
+             선생님 확정 전(pending)에는 «채점 보조(선생님 확인 전)», 확정 뒤엔 «✔ 선생님 확정» */
+          <EssayVerdict p={p} studentAnswer={r.studentAnswer ?? ''}
+            v={{ verdict: r.pending ? (r.ai?.verdict ?? null) : r.correct, score: r.score, maxScore: r.maxScore, criteria: r.criteria,
+                 feedback: r.feedback, feedbackBy: r.feedbackBy, basis: r.basis, missing: r.missing }}
+            confirmedAt={r.pending ? undefined : (r.approvedAt ?? r.claudeReview?.at ?? g?.date ?? r.ai?.at ?? 'confirmed')} />
+        ) : r?.score != null && r?.maxScore != null && (
           <div className="grid gap-1.5 rounded-xl bg-paper2/70 px-3 py-2.5">
             <div className="flex flex-wrap items-center gap-2">
               <span className={`rounded-lg px-2 py-0.5 text-sm font-black ${
@@ -292,6 +302,18 @@ export default function StudentResult() {
               <span className="text-ink2">|</span>
               <span className="font-semibold text-pine-dark">맞은 문제 {sum.correct}</span>
               {sum.skipped > 0 && <span className="text-xs text-ink2">미입력 {sum.skipped}문제는 채점에서 뺐어요</span>}
+              {(() => {
+                // ⏱ 실전 모드로도 풀었으면 결과지에 «이탈 n회» 한 줄(실전 기록은 이 채점과 따로 — 읽기만)
+                const real = readReal(me.id, ws.id)
+                const r0 = real?.rounds[0]
+                if (!real || !r0?.endedAt) return null
+                const right = r0.ids.filter(id => r0.results?.[id] === true).length
+                return (
+                  <span className="rounded-lg bg-red-50 px-3 py-1.5 text-xs font-bold text-clay" data-testid="result-real-line">
+                    ⏱ 실전 모드 {r0.ids.length}문제 중 {right}문제 · {leaveLine(real)}
+                  </span>
+                )
+              })()}
               {(() => {
                 // ⏱ 문항별 풀이 시간 합계 — 기록이 있는 문항이 하나라도 있을 때만
                 const tot = g.results.reduce((a, r) => a + (r.sec ?? 0), 0)
