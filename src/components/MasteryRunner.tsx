@@ -20,7 +20,7 @@ import MathAnswerField, { levelFromCourse } from './student/MathAnswerField'
 import SoloSolve from './student/SoloSolve'
 import { answerUnit } from '../lib/mathAnswer'
 import {
-  newMastery, normalizeMastery, step, passConcept, pickForFloor, conceptBlanks, topFloorOf, effectiveTop, lectureFloorFor, resumeFloorFor,
+  newMastery, normalizeMastery, step, passConcept, pickForFloor, conceptBlanks, topFloorOf, effectiveTop, resumeFloorFor,
   FLOOR_NAME, FLOOR_DESC, UP_STREAK, progressPercent,
   WRONG_TAGS, dueRecheck, pickSolo, addSolo, finishRecheck, soloRate, rateVerdict, SOLO_RULE_MSG,
   type MasteryState, type ConceptBlank, type Floor, type WrongTag,
