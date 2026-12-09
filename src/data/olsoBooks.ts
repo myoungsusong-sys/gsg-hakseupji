@@ -3,7 +3,7 @@
 // 대표 문제처럼 쪽 범위로만 표기된 섹션은 문항 수로 균등 배분해 쪽을 매겼다.
 export interface OlsoBook { key: string; name: string; publisher: string; grade: string; course: string; count: number; subject: "사회" | "역사" }
 export const OLSO_BOOKS: OlsoBook[] = [
-  { key: "올쏘 중학 사회①-1|비상교육", name: "올쏘 중학 사회①-1", publisher: "비상교육", grade: "중1-1", course: "m-soc1-1", count: 309, subject: "사회" },
+  { key: "올쏘 중학 사회①-1|비상교육", name: "올쏘 중학 사회①-1", publisher: "비상교육", grade: "중1-1", course: "m-soc1-1", count: 331, subject: "사회" },
   { key: "올쏘 중학 사회①-2|비상교육", name: "올쏘 중학 사회①-2", publisher: "비상교육", grade: "중1-2", course: "m-soc1-2", count: 286, subject: "사회" },
   { key: "올쏘 중학 사회②-1|비상교육", name: "올쏘 중학 사회②-1", publisher: "비상교육", grade: "중2-1", course: "m-soc2-1", count: 282, subject: "사회" },
   { key: "올쏘 중학 사회②-2|비상교육", name: "올쏘 중학 사회②-2", publisher: "비상교육", grade: "중2-2", course: "m-soc2-2", count: 270, subject: "사회" },
