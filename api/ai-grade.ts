@@ -716,7 +716,9 @@ export default async function handler(req: any, res: any) {
           let score = j.score as number   // 틀 검사를 통과했으니 0~max 정수
           const got: number[] = Array.isArray(j.got) ? j.got.map((n: any) => Math.round(Number(n) || 0)) : []
           // got 이 기준과 길이가 다르거나 합이 score 와 안 맞으면 got 만 버린다(어느 쪽이 틀렸는지 모른다)
-          const okGot = got.length === rb!.criteria.length
+          // 판단 불가(verdict null)면 총점을 0으로 두므로 기준별 점수도 0 — 총점 0·기준 합 3 같은 어긋남을 막는다(12/13)
+          const okGot = out.verdict !== null
+            && got.length === rb!.criteria.length
             && got.every((n, i) => n >= 0 && n <= rb!.criteria[i].weight)
             && got.reduce((a, b) => a + b, 0) === score
           if (out.verdict === null) score = 0
