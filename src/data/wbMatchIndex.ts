@@ -502,7 +502,7 @@ export const WB_MATCH_BOOKS: WbMatchBook[] = [
   { key: "풍산자 필수유형_실전북 중등수학1(하)|지학사", name: "풍산자 필수유형_실전북 중등수학1(하)", publisher: "지학사", grade: "중1-2", course: "m1-2", count: 224 },
   { key: "유형만렙_기출북 중등수학1(하)|비상", name: "유형만렙_기출북 중등수학1(하)", publisher: "비상", grade: "중1-2", course: "m1-2", count: 202 },
   { key: "절대강자 개념_대단원 평가 중등수학1(하)|에듀왕", name: "절대강자 개념_대단원 평가 중등수학1(하)", publisher: "에듀왕", grade: "중1-2", course: "m1-2", count: 192 },
-  { key: "개념 해결의 법칙_단원 종합 문제 중등수학1(하)|천재교육", name: "개념 해결의 법칙_단원 종합 문제 중등수학1(하)", publisher: "천재교육", grade: "중1-2", course: "m1-2", count: 101, noAnswer: true },
+  { key: "개념 해결의 법칙_단원 종합 문제 중등수학1(하)|천재교육", name: "개념 해결의 법칙_단원 종합 문제 중등수학1(하)", publisher: "천재교육", grade: "중1-2", course: "m1-2", count: 101 },
   { key: "라이트쎈_부록 중등수학1(하)|좋은책신사고", name: "라이트쎈_부록 중등수학1(하)", publisher: "좋은책신사고", grade: "중1-2", course: "m1-2", count: 100 },
   { key: "리피트 개념_개념책 중등수학1(하)|미래엔", name: "리피트 개념_개념책 중등수학1(하)", publisher: "미래엔", grade: "중1-2", course: "m1-2", count: 695 },
   { key: "적중 100 수학 기출문제집 중등수학1(하)|베스트콜렉션", name: "적중 100 수학 기출문제집 중등수학1(하)", publisher: "베스트콜렉션", grade: "중1-2", course: "m1-2", count: 1231, noAnswer: true },
