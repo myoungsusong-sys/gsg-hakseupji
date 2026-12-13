@@ -1,7 +1,7 @@
 // 자동 생성 — 22개정 시중교재 인덱스 (초 12학기+중 6학기+고 7과목, 문항별 번호·유형·정답 포함). 매칭은 /wb-match-<course>.json
 export interface WbMatchBook { key: string; name: string; publisher: string; grade: string; course: string; count: number; noAnswer?: boolean }
 export const WB_MATCH_BOOKS: WbMatchBook[] = [
-  { key: "디딤돌수학 개념기본 공통수학1|디딤돌", name: "디딤돌수학 개념기본 공통수학1", publisher: "디딤돌", grade: "공통수학1", course: "h-cm1", count: 3131, noAnswer: true },
+  { key: "디딤돌수학 개념기본 공통수학1|디딤돌", name: "디딤돌수학 개념기본 공통수학1", publisher: "디딤돌", grade: "공통수학1", course: "h-cm1", count: 3131 },
   { key: "수력충전(2026) 공통수학1|수경출판사", name: "수력충전(2026) 공통수학1", publisher: "수경출판사", grade: "공통수학1", course: "h-cm1", count: 2638 },
   { key: "수력충전 공통수학1|수경출판사", name: "수력충전 공통수학1", publisher: "수경출판사", grade: "공통수학1", course: "h-cm1", count: 2617 },
   { key: "수매씽 문제 기본서 공통수학1|동아출판", name: "수매씽 문제 기본서 공통수학1", publisher: "동아출판", grade: "공통수학1", course: "h-cm1", count: 2164 },
@@ -73,7 +73,7 @@ export const WB_MATCH_BOOKS: WbMatchBook[] = [
   { key: "수학의 바이블 유형ON 라이트 공통수학1|이투스북", name: "수학의 바이블 유형ON 라이트 공통수학1", publisher: "이투스북", grade: "공통수학1", course: "h-cm1", count: 1330, noAnswer: true },
   { key: "풍산자반복수학 공통수학1|지학사", name: "풍산자반복수학 공통수학1", publisher: "지학사", grade: "공통수학1", course: "h-cm1", count: 1388 },
   { key: "플래티넘 공통수학1|꿈을담는틀", name: "플래티넘 공통수학1", publisher: "꿈을담는틀", grade: "공통수학1", course: "h-cm1", count: 512, noAnswer: true },
-  { key: "디딤돌수학 개념기본 공통수학2|디딤돌", name: "디딤돌수학 개념기본 공통수학2", publisher: "디딤돌", grade: "공통수학2", course: "h-cm2", count: 3119, noAnswer: true },
+  { key: "디딤돌수학 개념기본 공통수학2|디딤돌", name: "디딤돌수학 개념기본 공통수학2", publisher: "디딤돌", grade: "공통수학2", course: "h-cm2", count: 3119 },
   { key: "수력충전 공통수학2|수경출판사", name: "수력충전 공통수학2", publisher: "수경출판사", grade: "공통수학2", course: "h-cm2", count: 3025 },
   { key: "마플시너지 공통수학2|희망에듀", name: "마플시너지 공통수학2", publisher: "희망에듀", grade: "공통수학2", course: "h-cm2", count: 2382 },
   { key: "수매씽 문제 기본서 공통수학2|동아출판", name: "수매씽 문제 기본서 공통수학2", publisher: "동아출판", grade: "공통수학2", course: "h-cm2", count: 2296, noAnswer: true },
