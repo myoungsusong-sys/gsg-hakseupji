@@ -724,7 +724,7 @@ export const WB_MATCH_BOOKS: WbMatchBook[] = [
   { key: "풍산자 필수유형_워크북 중등수학3(상)|지학사", name: "풍산자 필수유형_워크북 중등수학3(상)", publisher: "지학사", grade: "중3-1", course: "m3-1", count: 226 },
   { key: "개념 해결의 법칙_단원 종합 문제 중등수학3(상)|천재교육", name: "개념 해결의 법칙_단원 종합 문제 중등수학3(상)", publisher: "천재교육", grade: "중3-1", course: "m3-1", count: 118 },
   { key: "라이트쎈_부록 중등수학3(상)|좋은책신사고", name: "라이트쎈_부록 중등수학3(상) (2015개정)", publisher: "좋은책신사고", grade: "중3-1", course: "m3-1", count: 100 },
-  { key: "수력충전 중등수학3(상)|수경출판사", name: "수력충전 중등수학3(상)", publisher: "수경출판사", grade: "중3-1", course: "m3-1", count: 2379, noAnswer: true },
+  { key: "수력충전 중등수학3(상)|수경출판사", name: "수력충전 중등수학3(상)", publisher: "수경출판사", grade: "중3-1", course: "m3-1", count: 2379 },
   { key: "수학의 바이블 개념ON 중등수학3(상)|이투스북", name: "수학의 바이블 개념ON 중등수학3(상)", publisher: "이투스북", grade: "중3-1", course: "m3-1", count: 1260 },
   { key: "수학의바이블 유형ON 중등수학3(상)|이투스북", name: "수학의바이블 유형ON 중등수학3(상)", publisher: "이투스북", grade: "중3-1", course: "m3-1", count: 1696 },
   { key: "연산 더블클릭 중등수학3(상)|천재교육", name: "연산 더블클릭 중등수학3(상)", publisher: "천재교육", grade: "중3-1", course: "m3-1", count: 1749, noAnswer: true },
