@@ -335,7 +335,7 @@ export const WB_MATCH_BOOKS: WbMatchBook[] = [
   { key: "디딤돌수학 개념연산A 중등수학1(상)|디딤돌", name: "디딤돌수학 개념연산A 중등수학1(상)", publisher: "디딤돌", grade: "중1-1", course: "m1-1", count: 1564 },
   { key: "자이스토리 중등수학1(상)|수경출판사", name: "자이스토리 중등수학1(상)", publisher: "수경출판사", grade: "중1-1", course: "m1-1", count: 1523 },
   { key: "베이직쎈 중등수학1(상)|좋은책신사고", name: "베이직쎈 중등수학1(상)", publisher: "좋은책신사고", grade: "중1-1", course: "m1-1", count: 1516 },
-  { key: "디딤돌수학 개념연산B 중등수학1(상)|디딤돌", name: "디딤돌수학 개념연산B 중등수학1(상)", publisher: "디딤돌", grade: "중1-1", course: "m1-1", count: 1476, noAnswer: true },
+  { key: "디딤돌수학 개념연산B 중등수학1(상)|디딤돌", name: "디딤돌수학 개념연산B 중등수학1(상)", publisher: "디딤돌", grade: "중1-1", course: "m1-1", count: 1476 },
   { key: "수학의 바이블 유형ON 중등수학1(상)|이투스북", name: "수학의 바이블 유형ON 중등수학1(상)", publisher: "이투스북", grade: "중1-1", course: "m1-1", count: 1417 },
   { key: "체크체크 유형체크 N제 중등수학1(상)|천재교육", name: "체크체크 유형체크 N제 중등수학1(상)", publisher: "천재교육", grade: "중1-1", course: "m1-1", count: 1409 },
   { key: "개념 해결의 법칙 중등수학1(상)|천재교육", name: "개념 해결의 법칙 중등수학1(상)", publisher: "천재교육", grade: "중1-1", course: "m1-1", count: 1372 },
