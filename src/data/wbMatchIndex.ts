@@ -386,7 +386,7 @@ export const WB_MATCH_BOOKS: WbMatchBook[] = [
   { key: "리피트 개념_반복첵 중등수학1(상)|미래엔", name: "리피트 개념_반복첵 중등수학1(상)", publisher: "미래엔", grade: "중1-1", course: "m1-1", count: 761 },
   { key: "절대강자 유형 중등수학1(상)|에듀왕", name: "절대강자 유형 중등수학1(상)", publisher: "에듀왕", grade: "중1-1", course: "m1-1", count: 754 },
   { key: "숨마쿰라우데 개념기본서 중등수학1(상)|이룸이앤비", name: "숨마쿰라우데 개념기본서 중등수학1(상)", publisher: "이룸이앤비", grade: "중1-1", course: "m1-1", count: 748 },
-  { key: "수학만 기출문제집 중등수학1(상) 중간|비상", name: "수학만 기출문제집 중등수학1(상) 중간", publisher: "비상", grade: "중1-1", course: "m1-1", count: 739, noAnswer: true },
+  { key: "수학만 기출문제집 중등수학1(상) 중간|비상", name: "수학만 기출문제집 중등수학1(상) 중간", publisher: "비상", grade: "중1-1", course: "m1-1", count: 739 },
   { key: "EBS 중학 뉴런_개념책 중등수학1(상)|EBS한국교육방송공사", name: "EBS 중학 뉴런_개념책 중등수학1(상)", publisher: "EBS한국교육방송공사", grade: "중1-1", course: "m1-1", count: 738, noAnswer: true },
   { key: "완자 기출PICK 중등수학1(상)|비상", name: "완자 기출PICK 중등수학1(상)", publisher: "비상", grade: "중1-1", course: "m1-1", count: 720, noAnswer: true },
   { key: "쎈B 중등수학1(상)|좋은책신사고", name: "쎈B 중등수학1(상)", publisher: "좋은책신사고", grade: "중1-1", course: "m1-1", count: 717 },
