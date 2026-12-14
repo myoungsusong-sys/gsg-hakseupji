@@ -112,7 +112,7 @@ export const WB_MATCH_BOOKS: WbMatchBook[] = [
   { key: "더 개념 블랙라벨 공통수학2|진학사", name: "더 개념 블랙라벨 공통수학2", publisher: "진학사", grade: "공통수학2", course: "h-cm2", count: 829 },
   { key: "우공비Q+Q 표준+발전편 공통수학2|좋은책신사고", name: "우공비Q+Q 표준+발전편 공통수학2", publisher: "좋은책신사고", grade: "공통수학2", course: "h-cm2", count: 799 },
   { key: "유형+내신 고쟁이 공통수학2|이투스북", name: "유형+내신 고쟁이 공통수학2", publisher: "이투스북", grade: "공통수학2", course: "h-cm2", count: 780 },
-  { key: "우공비Q+Q 기본+표준편_워크북 공통수학2|좋은책신사고", name: "우공비Q+Q 기본+표준편_워크북 공통수학2", publisher: "좋은책신사고", grade: "공통수학2", course: "h-cm2", count: 765, noAnswer: true },
+  { key: "우공비Q+Q 기본+표준편_워크북 공통수학2|좋은책신사고", name: "우공비Q+Q 기본+표준편_워크북 공통수학2", publisher: "좋은책신사고", grade: "공통수학2", course: "h-cm2", count: 765 },
   { key: "개념쎈라이트 공통수학2|좋은책신사고", name: "개념쎈라이트 공통수학2", publisher: "좋은책신사고", grade: "공통수학2", course: "h-cm2", count: 724 },
   { key: "100발 100중 기출문제집 2학기 중간 공통수학2|에듀원", name: "100발 100중 기출문제집 2학기 중간 공통수학2", publisher: "에듀원", grade: "공통수학2", course: "h-cm2", count: 684 },
   { key: "100발 100중 기출문제집 2학기 기말 공통수학2|에듀원", name: "100발 100중 기출문제집 2학기 기말 공통수학2", publisher: "에듀원", grade: "공통수학2", course: "h-cm2", count: 679 },
