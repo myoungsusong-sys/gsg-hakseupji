@@ -447,7 +447,7 @@ export const WB_MATCH_BOOKS: WbMatchBook[] = [
   { key: "풍산자 필수유형_유형북 중등수학1(하)|지학사", name: "풍산자 필수유형_유형북 중등수학1(하)", publisher: "지학사", grade: "중1-2", course: "m1-2", count: 973 },
   { key: "체크체크_진도교재 중등수학1(하)|천재교육", name: "체크체크_진도교재 중등수학1(하)", publisher: "천재교육", grade: "중1-2", course: "m1-2", count: 957 },
   { key: "풍산자 테스트북 중등수학1(하)|지학사", name: "풍산자 테스트북 중등수학1(하)", publisher: "지학사", grade: "중1-2", course: "m1-2", count: 949 },
-  { key: "100발 100중 기출문제집 중등수학1(하) 중간|에듀원", name: "100발 100중 기출문제집 중등수학1(하) 중간", publisher: "에듀원", grade: "중1-2", course: "m1-2", count: 944, noAnswer: true },
+  { key: "100발 100중 기출문제집 중등수학1(하) 중간|에듀원", name: "100발 100중 기출문제집 중등수학1(하) 중간", publisher: "에듀원", grade: "중1-2", course: "m1-2", count: 944 },
   { key: "절대강자 유형 중등수학1(하)|에듀왕", name: "절대강자 유형 중등수학1(하)", publisher: "에듀왕", grade: "중1-2", course: "m1-2", count: 919 },
   { key: "수학의 힘 개념 알파 중등수학1(하)|천재교육", name: "수학의 힘 개념 알파 중등수학1(하)", publisher: "천재교육", grade: "중1-2", course: "m1-2", count: 917 },
   { key: "EBS 한장 수학 중등수학1(하)|EBS한국교육방송공사", name: "EBS 한장 수학 중등수학1(하)", publisher: "EBS한국교육방송공사", grade: "중1-2", course: "m1-2", count: 914 },
