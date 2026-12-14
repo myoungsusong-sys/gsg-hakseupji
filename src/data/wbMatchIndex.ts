@@ -102,7 +102,7 @@ export const WB_MATCH_BOOKS: WbMatchBook[] = [
   { key: "풍산자 필수유형 공통수학2|지학사", name: "풍산자 필수유형 공통수학2", publisher: "지학사", grade: "공통수학2", course: "h-cm2", count: 1018 },
   { key: "개념루트 공통수학2|비상교육", name: "개념루트 공통수학2", publisher: "비상교육", grade: "공통수학2", course: "h-cm2", count: 992 },
   { key: "수매씽 개념 기본서 공통수학2|동아출판", name: "수매씽 개념 기본서 공통수학2", publisher: "동아출판", grade: "공통수학2", course: "h-cm2", count: 978 },
-  { key: "우공비Q+Q 기본+표준편 공통수학2|좋은책신사고", name: "우공비Q+Q 기본+표준편 공통수학2", publisher: "좋은책신사고", grade: "공통수학2", course: "h-cm2", count: 942, noAnswer: true },
+  { key: "우공비Q+Q 기본+표준편 공통수학2|좋은책신사고", name: "우공비Q+Q 기본+표준편 공통수학2", publisher: "좋은책신사고", grade: "공통수학2", course: "h-cm2", count: 942 },
   { key: "개념+유형 개념편 공통수학2|비상교육", name: "개념+유형 개념편 공통수학2", publisher: "비상교육", grade: "공통수학2", course: "h-cm2", count: 896 },
   { key: "쎈B 공통수학2|좋은책신사고", name: "쎈B 공통수학2", publisher: "좋은책신사고", grade: "공통수학2", course: "h-cm2", count: 880 },
   { key: "개념원리 공통수학2|개념원리", name: "개념원리 공통수학2", publisher: "개념원리", grade: "공통수학2", course: "h-cm2", count: 868 },
