@@ -91,6 +91,51 @@ export function pickProblems(
   return picked
 }
 
+// 유형별 균등 배분 + 난이도 비율 지키기 (2026-12-16)
+// 🔴 예전엔 pickProblems 결과(유형 순 → 쉬운 난이도 순으로 정렬됨)를 앞에서부터 유형 상한으로 잘라서
+//    유형마다 쉬운 문제만 남고 어려운 문제가 버려졌다. 모자란 몫도 같은 순서로 채워 또 쉬운 쪽으로 쏠렸다.
+//    → «중»을 골라도 하·중하가 늘었다(선생님 «난이도가 안 맞는다»). 이제 난이도별 목표 수를 먼저 채운다.
+export function pickEvenTypes(
+  pool: Problem[],
+  count: number,
+  focus: Diff,
+  kind: 'all' | Kind,
+  typeOrder: string[],
+  matrix: DiffMatrix,
+): Problem[] {
+  if (typeOrder.length === 0) return pickProblems(pool, count, focus, kind, typeOrder, matrix)
+  const ratio = matrix[focus]
+  const target: Record<Diff, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }
+  let assigned = 0
+  DIFFS.forEach((d, i) => { target[d] = Math.floor((count * ratio[i]) / 100); assigned += target[d] })
+  const order = [...DIFFS].sort((a, b) => ratio[DIFFS.indexOf(b)] - ratio[DIFFS.indexOf(a)])
+  let rest = count - assigned
+  for (const d of order) { if (rest <= 0) break; target[d]++; rest-- }
+
+  const cand = shuffleInPlace(pickProblems(pool, Math.max(count * 6, count + 60), focus, kind, typeOrder, matrix))
+  const per = new Map<string, number>()
+  const got: Record<Diff, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }
+  const have = new Set<string>()
+  const out: Problem[] = []
+  const cap0 = Math.ceil(count / typeOrder.length)
+  const take = (c: number, strict: boolean) => {
+    for (const p of cand) {
+      if (out.length >= count) break
+      if (have.has(p.id) || (per.get(p.typeId) ?? 0) >= c) continue
+      if (strict && got[p.diff] >= target[p.diff]) continue
+      have.add(p.id); per.set(p.typeId, (per.get(p.typeId) ?? 0) + 1); got[p.diff]++; out.push(p)
+    }
+  }
+  // 먼저 난이도 목표 안에서만 채운다 — 어려운 문제가 없는 유형이 있으면 다른 유형이 한 문제씩 더 맡는다(상한 +1)
+  take(cap0, true); take(cap0 + 1, true)
+  for (let c = cap0; out.length < count && c <= count; c++) take(c, false)
+  out.sort((a, b) => {
+    const ta = typeOrder.indexOf(a.typeId), tb = typeOrder.indexOf(b.typeId)
+    return ta !== tb ? ta - tb : a.diff - b.diff
+  })
+  return out
+}
+
 // 쌍둥이: 같은 템플릿(twinGroup) / 유사: 같은 유형
 export function twinProblems(pool: Problem[], current: Problem, usedIds: Set<string>): Problem[] {
   if (!current.twinGroup) return []

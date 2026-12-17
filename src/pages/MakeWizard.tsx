@@ -4,7 +4,7 @@ import { problemReportKey } from '../lib/lectureLog'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { CURRICULA, curriculumFor, typeName, typeSubUnitId, typeUnitName } from '../data/curriculum'
 import { conceptsForSubUnits } from '../data/concepts'
-import { pickProblems, twinProblems, similarProblems } from '../lib/select'
+import { pickEvenTypes, pickProblems, twinProblems, similarProblems } from '../lib/select'
 import { buildSixSet, subUnitMap, SIX_SLOTS } from '../lib/sixSet'
 import { useStore, uid } from '../lib/store'
 import { countByType, probIndex } from '../lib/probIndex'
@@ -299,31 +299,10 @@ export default function MakeWizard() {
   }, [cur, treeTarget])
 
   function goStep2() {
-    let picked = pickProblems(effectivePool, count, diffFocus, kind, selectedOrder, diffMatrix)
-    if (evenTypes && selectedOrder.length > 0) {
-      // 유형별 균등 배분: 유형별 최대 = ceil(문제 수 / 선택 유형 수) 상한 적용
-      const cap = Math.ceil(count / selectedOrder.length)
-      const per = new Map<string, number>()
-      picked = picked.filter(p => {
-        const n = per.get(p.typeId) ?? 0
-        if (n >= cap) return false
-        per.set(p.typeId, n + 1)
-        return true
-      })
-      // 🔴 12/03 점검: 상한으로 걸러 내기만 해서 고른 수보다 적게 나왔다 → 같은 조건의 다른 문제로 모자란 만큼 채운다
-      //    (문제가 적은 유형이 있으면 다른 유형 상한을 하나씩 올려 가며)
-      if (picked.length < count) {
-        const have = new Set(picked.map(p => p.id))
-        const cand = pickProblems(effectivePool, Math.max(count * 6, count + 60), diffFocus, kind, selectedOrder, diffMatrix).filter(p => !have.has(p.id))
-        for (let c = cap; picked.length < count && c <= count; c++) {
-          for (const p of cand) {
-            if (picked.length >= count) break
-            if (have.has(p.id) || (per.get(p.typeId) ?? 0) >= c) continue
-            have.add(p.id); per.set(p.typeId, (per.get(p.typeId) ?? 0) + 1); picked.push(p)
-          }
-        }
-      }
-    }
+    // 유형별 균등 배분도 난이도 비율을 지킨다(12/16 — 예전엔 유형 상한으로 자르며 어려운 문제가 빠졌다)
+    const picked = evenTypes && selectedOrder.length > 0
+      ? pickEvenTypes(effectivePool, count, diffFocus, kind, selectedOrder, diffMatrix)
+      : pickProblems(effectivePool, count, diffFocus, kind, selectedOrder, diffMatrix)
     if (keepItemsRef.current && items.length > 0) {
       // [⊞ 범위 변경] 복귀: 담아둔 문제 유지 + 부족분만 새 범위에서 보충
       keepItemsRef.current = false

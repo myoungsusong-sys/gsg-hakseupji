@@ -183,8 +183,13 @@ export function loadPool(course: string): Promise<Problem[]> {
             ? toWanjaProblem(k, r as WanjaRaw)
             // 키 정규화: 'mf' 접두 통일 (기존 학습지 problemIds가 mf<pid> 형식)
             : toProblem(k.startsWith('mf') ? k : 'mf' + k, r as Raw, host))
+        // 🔴 12/16 점검: 같은 매쓰플랫 문항이 «123»·«mf123» 두 키로 들어 있으면 같은 id 문제가 둘 생겨
+        //    한 학습지에 같은 문제가 두 번 나오고, 두 줄 난이도가 다르면 한 문제가 두 난이도로 뽑혔다(초·중1 214,528줄).
+        //    풀 파일은 mf 한 줄로 합쳤고, 여기서도 같은 id 는 처음 하나만 남긴다.
+        const seenId = new Set<string>()
+        const uniq = arr.filter(p => (seenId.has(p.id) ? false : (seenId.add(p.id), true)))
         // 12/02 점검: 정답이 문장인 주관식(과학 서술 등 약 900문항)은 스스로 채점으로
-        return arr.map(p => localSciFig(course, p)).map(p => (p.kind !== '객관식' && !p.selfGrade && isSentenceAnswer(p.answer) ? { ...p, selfGrade: true } : p))
+        return uniq.map(p => localSciFig(course, p)).map(p => (p.kind !== '객관식' && !p.selfGrade && isSentenceAnswer(p.answer) ? { ...p, selfGrade: true } : p))
       })
       // 12/02 점검: 와이파이가 잠깐 끊겨 못 받은 것(파일 없음 404 는 정상)을 «0문항»으로 굳히지 않게 표시해 둔다 — 아래에서 캐시하지 않고, store 가 다시 받는다
       .catch(err => { inflight.delete(course); if (!/ 404$/.test(String((err as Error)?.message ?? ''))) poolFailed.add(course); console.warn('pool', course, String(err).slice(0, 80)); return [] as Problem[] })
